@@ -1165,8 +1165,7 @@ HTTP/2.
 
 - `read_timeout` bounds one request. A request that does not end
   within it, counted from its `Request` event, gets a 408 on its
-  stream. The connection stays open, as it does after a 413 and a
-  501.
+  stream. The connection stays open, as it does after a 413 and a 501.
 - `max_requests_per_connection` does not apply. A connection serves
   streams until it is idle or the client leaves.
 - `on_request` runs in the process of the request, after the handler
