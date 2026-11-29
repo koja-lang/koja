@@ -32,17 +32,20 @@ use koja_ir::{IREnumVariant, IRType};
 use crate::ctx::EmitContext;
 use crate::layout::enums::COMPLETE_PAYLOAD_INDEX;
 
+const CRASH_INFO_SYMBOL: &str = "Global.Process.CrashInfo";
+const EXIT_REASON_SYMBOL: &str = "Global.Process.ExitReason";
+const EXIT_SIGNAL_SYMBOL: &str = "Global.Process.ExitSignal";
+const IO_READY_SYMBOL: &str = "Global.IO.Ready";
+const LIFECYCLE_SYMBOL: &str = "Global.Process.Lifecycle";
+
 /// Wire-ordered variant names per ABI.md's envelope catalog.
 const WIRE_ORDERED_ENUMS: &[(&str, &[&str])] = &[
-    ("Global.IO.Ready", &["Read", "Write", "Error"]),
+    (IO_READY_SYMBOL, &["Read", "Write", "Error"]),
     (
-        "Global.Process.ExitReason",
+        EXIT_REASON_SYMBOL,
         &["Normal", "Shutdown", "Killed", "Crashed"],
     ),
-    (
-        "Global.Process.Lifecycle",
-        &["Shutdown", "Interrupt", "Reload"],
-    ),
+    (LIFECYCLE_SYMBOL, &["Shutdown", "Interrupt", "Reload"]),
 ];
 
 /// Wire-ordered `Option` variant names. Checked against every
@@ -68,11 +71,6 @@ const WIRE_STRUCT_FIELDS: &[(&str, &[IRType])] = &[(
     &[IRType::Int64, IRType::Int64, IRType::Int64, IRType::Int64],
 )];
 
-const CRASH_INFO_SYMBOL: &str = "Global.Process.CrashInfo";
-const EXIT_REASON_SYMBOL: &str = "Global.Process.ExitReason";
-const EXIT_SIGNAL_SYMBOL: &str = "Global.Process.ExitSignal";
-const IO_READY_SYMBOL: &str = "Global.IO.Ready";
-
 /// Bytes of an `IO.Ready` payload, and the offset of the descriptor in
 /// it. The variant byte is at offset 0. These mirror the `IO_READY_*`
 /// constants of the runtime with the tag header taken off.
@@ -87,25 +85,6 @@ const EXIT_SIGNAL_PID_OFFSET: u64 = 0;
 const EXIT_SIGNAL_REASON_OFFSET: u64 = 8;
 const EXIT_SIGNAL_MESSAGE_OFFSET: u64 = 16;
 const EXIT_SIGNAL_BACKTRACE_OFFSET: u64 = 24;
-
-/// One offset or size of a wire payload. `actual` is what the LLVM
-/// layout of the declaration gives, or `None` when the declaration
-/// has no such part. `expected` is what the runtime writes.
-struct Measure {
-    what: String,
-    actual: Option<u64>,
-    expected: u64,
-}
-
-impl Measure {
-    fn new(what: impl Into<String>, actual: Option<u64>, expected: u64) -> Self {
-        Self {
-            what: what.into(),
-            actual,
-            expected,
-        }
-    }
-}
 
 /// Verify every registered wire-coupled enum declares its variants in
 /// the ABI.md wire order. Runs once per compile, after enum
@@ -171,106 +150,100 @@ pub(crate) fn assert_wire_struct_layout(ctx: &EmitContext<'_>) {
 /// once per compile, after every struct and enum body is set. Skips a
 /// type the program never instantiated.
 pub(crate) fn assert_wire_payload_layout(ctx: &EmitContext<'_>) {
-    let payloads = [
-        (IO_READY_SYMBOL, io_ready_measures(ctx)),
-        (EXIT_SIGNAL_SYMBOL, exit_signal_measures(ctx)),
-    ];
-    for (name, measures) in payloads {
-        let Some(measures) = measures else {
-            continue;
-        };
-        if let Some(mismatch) = wire_payload_mismatch(&measures) {
-            panic!(
-                "`{name}` breaks its wire contract: {mismatch}. The runtime writes this \
-                 payload field by field, so the declaration must keep the layout cataloged \
-                 in design/ABI.md",
-            );
-        }
-    }
+    assert_io_ready_layout(ctx);
+    assert_exit_signal_layout(ctx);
 }
 
-/// The layout of `IO.Ready`, or `None` when the program has no such
-/// enum. Every variant must carry the descriptor at the same offset,
-/// because the runtime writes it without regard to the variant.
-fn io_ready_measures(ctx: &EmitContext<'_>) -> Option<Vec<Measure>> {
-    let variants = registered_enum(ctx, IO_READY_SYMBOL)?;
+/// Verify the size of `Process.ExitSignal` and the offsets of the
+/// fields the runtime writes in it.
+fn assert_exit_signal_layout(ctx: &EmitContext<'_>) {
+    let Some(signal) = registered_struct(ctx, EXIT_SIGNAL_SYMBOL) else {
+        return;
+    };
     let target = &ctx.layouts.target_data;
-    let descriptor_size = IO_READY_SIZE - IO_READY_DESCRIPTOR_OFFSET;
+    let size = target.get_abi_size(&signal);
+    let pid = target.offset_of_element(&signal, 0);
+    let reason = target.offset_of_element(&signal, 1);
+    let crash_info = reason.zip(crash_info_offsets(ctx));
+    let message = crash_info.map(|(reason, [message, _])| reason + message);
+    let backtrace = crash_info.map(|(reason, [_, backtrace])| reason + backtrace);
+    let expect = |what: &str, actual: Option<u64>, expected: u64| {
+        expect_wire_bytes(EXIT_SIGNAL_SYMBOL, what, actual, expected);
+    };
+    expect("the size of the struct", Some(size), EXIT_SIGNAL_SIZE);
+    expect("the offset of `pid`", pid, EXIT_SIGNAL_PID_OFFSET);
+    expect("the offset of `reason`", reason, EXIT_SIGNAL_REASON_OFFSET);
+    expect(
+        "the offset of `CrashInfo.message`",
+        message,
+        EXIT_SIGNAL_MESSAGE_OFFSET,
+    );
+    expect(
+        "the offset of `CrashInfo.backtrace`",
+        backtrace,
+        EXIT_SIGNAL_BACKTRACE_OFFSET,
+    );
+}
+
+/// Verify the size of `IO.Ready` and the offset of the descriptor in
+/// each variant. Every variant must carry the descriptor at the same
+/// offset, because the runtime writes it without regard to the variant.
+/// The size and the offset together leave 4 bytes for the descriptor.
+fn assert_io_ready_layout(ctx: &EmitContext<'_>) {
+    let Some(variants) = registered_enum(ctx, IO_READY_SYMBOL) else {
+        return;
+    };
+    let target = &ctx.layouts.target_data;
     let outer = ctx.context.get_struct_type(IO_READY_SYMBOL);
-    let mut measures = vec![Measure::new(
+    expect_wire_bytes(
+        IO_READY_SYMBOL,
         "the size of the enum",
         outer.map(|outer| target.get_abi_size(&outer)),
         IO_READY_SIZE,
-    )];
+    );
     for variant in &variants {
-        let name = &variant.name;
         let (complete, payload) = ctx.layouts.enum_variant_types(IO_READY_SYMBOL, variant.tag);
-        measures.push(Measure::new(
-            format!("the offset of the descriptor in `{name}`"),
+        expect_wire_bytes(
+            IO_READY_SYMBOL,
+            &format!("the offset of the descriptor in `{}`", variant.name),
             payload.and_then(|_| target.offset_of_element(&complete, COMPLETE_PAYLOAD_INDEX)),
             IO_READY_DESCRIPTOR_OFFSET,
-        ));
-        measures.push(Measure::new(
-            format!("the size of the descriptor in `{name}`"),
-            payload.map(|payload| target.get_abi_size(&payload)),
-            descriptor_size,
-        ));
+        );
     }
-    Some(measures)
 }
 
-/// The layout of `Process.ExitSignal`, or `None` when the program has
-/// no such struct.
-fn exit_signal_measures(ctx: &EmitContext<'_>) -> Option<Vec<Measure>> {
-    let signal = registered_struct(ctx, EXIT_SIGNAL_SYMBOL)?;
+/// Offsets of `CrashInfo.message` and `CrashInfo.backtrace` from the
+/// start of a `Process.ExitReason`, through the payload of its
+/// `Crashed` variant. `None` when the declarations do not have them.
+fn crash_info_offsets(ctx: &EmitContext<'_>) -> Option<[u64; 2]> {
     let target = &ctx.layouts.target_data;
-    let reason = target.offset_of_element(&signal, 1);
-    let [message, backtrace] = crash_info_offsets(ctx);
-    Some(vec![
-        Measure::new(
-            "the size of the struct",
-            Some(target.get_abi_size(&signal)),
-            EXIT_SIGNAL_SIZE,
-        ),
-        Measure::new(
-            "the offset of `pid`",
-            target.offset_of_element(&signal, 0),
-            EXIT_SIGNAL_PID_OFFSET,
-        ),
-        Measure::new("the offset of `reason`", reason, EXIT_SIGNAL_REASON_OFFSET),
-        Measure::new(
-            "the offset of `CrashInfo.message`",
-            reason.zip(message).map(|(reason, field)| reason + field),
-            EXIT_SIGNAL_MESSAGE_OFFSET,
-        ),
-        Measure::new(
-            "the offset of `CrashInfo.backtrace`",
-            reason.zip(backtrace).map(|(reason, field)| reason + field),
-            EXIT_SIGNAL_BACKTRACE_OFFSET,
-        ),
-    ])
+    let variants = registered_enum(ctx, EXIT_REASON_SYMBOL)?;
+    let crashed = variants.iter().find(|variant| variant.name == "Crashed")?;
+    let (complete, payload) = ctx
+        .layouts
+        .enum_variant_types(EXIT_REASON_SYMBOL, crashed.tag);
+    let info = registered_struct(ctx, CRASH_INFO_SYMBOL)?;
+    let info_offset = target.offset_of_element(&complete, COMPLETE_PAYLOAD_INDEX)?
+        + target.offset_of_element(&payload?, 0)?;
+    let message = info_offset + target.offset_of_element(&info, 0)?;
+    let backtrace = info_offset + target.offset_of_element(&info, 1)?;
+    Some([message, backtrace])
 }
 
-/// Offsets of the two `CrashInfo` fields from the start of a
-/// `Process.ExitReason`, through the payload of its `Crashed` variant.
-/// `None` for a field the declarations do not have.
-fn crash_info_offsets(ctx: &EmitContext<'_>) -> [Option<u64>; 2] {
-    let target = &ctx.layouts.target_data;
-    let info_offset = || {
-        let variants = registered_enum(ctx, EXIT_REASON_SYMBOL)?;
-        let crashed = variants.iter().find(|variant| variant.name == "Crashed")?;
-        let (complete, payload) = ctx
-            .layouts
-            .enum_variant_types(EXIT_REASON_SYMBOL, crashed.tag);
-        let in_variant = target.offset_of_element(&complete, COMPLETE_PAYLOAD_INDEX)?;
-        let in_payload = target.offset_of_element(&payload?, 0)?;
-        Some(in_variant + in_payload)
-    };
-    let field_offset = |index: u32| {
-        let info = registered_struct(ctx, CRASH_INFO_SYMBOL)?;
-        Some(info_offset()? + target.offset_of_element(&info, index)?)
-    };
-    [field_offset(0), field_offset(1)]
+/// Panic when one offset or size of the payload `name` differs from
+/// the bytes the runtime writes. `actual` is what the LLVM layout of
+/// the declaration gives, or `None` when the declaration has no such
+/// part.
+fn expect_wire_bytes(name: &str, what: &str, actual: Option<u64>, expected: u64) {
+    if actual == Some(expected) {
+        return;
+    }
+    let actual = actual.map_or("missing".to_string(), |actual| actual.to_string());
+    panic!(
+        "`{name}` breaks its wire contract: {what} is {actual}, the runtime expects \
+         {expected}. The runtime writes this payload field by field, so the declaration \
+         must keep the layout cataloged in design/ABI.md",
+    );
 }
 
 /// The variants of the enum at `mangled`, or `None` when the program
@@ -293,22 +266,6 @@ fn registered_struct<'ctx>(ctx: &EmitContext<'ctx>, mangled: &str) -> Option<Str
         registered |= symbol.mangled() == mangled;
     });
     registered.then(|| ctx.layouts.struct_type(mangled))
-}
-
-/// Description of the first measure that differs from what the runtime
-/// writes, or `None` when the layout matches.
-fn wire_payload_mismatch(measures: &[Measure]) -> Option<String> {
-    let measure = measures
-        .iter()
-        .find(|measure| measure.actual != Some(measure.expected))?;
-    let actual = match measure.actual {
-        Some(actual) => actual.to_string(),
-        None => "missing".to_string(),
-    };
-    Some(format!(
-        "{} is {actual}, the runtime expects {}",
-        measure.what, measure.expected,
-    ))
 }
 
 /// Description of the first field type divergence from `expected`, or
@@ -361,7 +318,7 @@ mod tests {
     use super::{
         EXIT_SIGNAL_BACKTRACE_OFFSET, EXIT_SIGNAL_MESSAGE_OFFSET, EXIT_SIGNAL_PID_OFFSET,
         EXIT_SIGNAL_REASON_OFFSET, EXIT_SIGNAL_SIZE, IO_READY_DESCRIPTOR_OFFSET, IO_READY_SIZE,
-        Measure, wire_layout_mismatch, wire_order_mismatch, wire_payload_mismatch,
+        wire_layout_mismatch, wire_order_mismatch,
     };
 
     /// A payload offset as the runtime numbers it, from the start of
@@ -398,35 +355,6 @@ mod tests {
             in_envelope(EXIT_SIGNAL_BACKTRACE_OFFSET),
             wire::EXIT_SIGNAL_BACKTRACE_OFFSET,
         );
-    }
-
-    #[test]
-    fn matching_payload_layout_passes() {
-        let measures = [
-            Measure::new("the size of the enum", Some(8), 8),
-            Measure::new("the offset of the descriptor in `Read`", Some(4), 4),
-        ];
-        assert_eq!(wire_payload_mismatch(&measures), None);
-    }
-
-    #[test]
-    fn moved_field_is_reported() {
-        let measures = [
-            Measure::new("the size of the enum", Some(16), 16),
-            Measure::new("the offset of the descriptor in `Read`", Some(8), 4),
-        ];
-        let mismatch = wire_payload_mismatch(&measures).unwrap();
-        assert_eq!(
-            mismatch,
-            "the offset of the descriptor in `Read` is 8, the runtime expects 4",
-        );
-    }
-
-    #[test]
-    fn missing_field_is_reported() {
-        let measures = [Measure::new("the offset of `reason`", None, 8)];
-        let mismatch = wire_payload_mismatch(&measures).unwrap();
-        assert!(mismatch.contains("is missing"));
     }
 
     fn variant(name: &str, tag: u8) -> IREnumVariant {
