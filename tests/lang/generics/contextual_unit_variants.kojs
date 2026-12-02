@@ -35,9 +35,21 @@ fn failure -> Result<Int, String>
   identity(Result.Err("failed"))
 end
 
+fn missing(count: Int) -> (Int, Result<Option<String>, String>)
+  if count == 0
+    return (count, Result.Ok(Option.None))
+  end
+
+  (count, Result.Ok(Option.Some("found")))
+end
+
 value = static_duo(Thing{name: "thing"})
 value.first.name.print()
 value.second.none?().print()
 free_duo().second.none?().print()
 optional().none?().print()
 failure().err?().print()
+(_, absent) = missing(0)
+absent.unwrap().none?().print()
+(_, present) = missing(1)
+present.unwrap().unwrap().print()

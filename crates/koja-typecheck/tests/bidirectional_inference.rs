@@ -14,6 +14,9 @@
 //!   subset of params (`Result.Ok(x)` pinning `T` but not `E`,
 //!   `Result.Err(e)` pinning `E` but not `T`) fill the unconstrained
 //!   slots from expected before the "cannot infer" diagnostic fires.
+//! - The payload values of a variant take the declared payload types
+//!   as expected, after the enclosing expected type fills the type
+//!   params, so `Result.Ok(Option.None)` infers the inner `Option`.
 //!
 //! The kernel.koja `Option.map` / `Result.map` shapes are the real-
 //! world driver. These tests recreate them in a hermetic fixture so
@@ -426,6 +429,69 @@ fn option_none_in_enum_struct_variant_field_infers_from_declared_type() {
         e = Event.Tick{at: 1, hint: Option.None}
         ";
     typecheck(&dedent(source));
+}
+
+#[test]
+fn unit_variant_in_tuple_variant_payload_infers_from_annotation() {
+    typecheck("x: Result<Option<Int>, String> = Result.Ok(Option.None)\n");
+}
+
+#[test]
+fn unit_variant_in_tuple_variant_payload_infers_from_return_type() {
+    let source = "
+        fn lookup(n: Int, found: Result<Option<Int>, String>)
+          -> (Int, Result<Option<(Int, String)>, String>)
+
+          id =
+            match found
+              Result.Err(e) -> return (n, Result.Err(e))
+              Result.Ok(Option.None) -> return (n, Result.Ok(Option.None))
+              Result.Ok(Option.Some(id)) -> id
+            end
+
+          (n, Result.Ok(Option.Some((id, \"found\"))))
+        end
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn unit_variant_in_non_generic_tuple_variant_payload_infers_from_declared_type() {
+    let source = "
+        enum Msg
+          Reply(Option<Int>)
+        end
+
+        m = Msg.Reply(Option.None)
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn unit_variant_in_generic_struct_variant_field_infers_from_annotation() {
+    let source = "
+        enum Wrap<T>
+          Of{value: Option<T>}
+        end
+
+        w: Wrap<Int> = Wrap.Of{value: Option.None}
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn empty_list_in_tuple_variant_payload_infers_from_annotation() {
+    typecheck("x: Result<List<Int>, String> = Result.Ok([])\n");
+}
+
+#[test]
+fn unit_variant_in_tuple_variant_payload_without_expected_still_diagnoses() {
+    let source = "
+        fn standalone()
+          x = Result.Ok(Option.None)
+        end
+        ";
+    assert_script_fails_with(source, &["cannot infer type parameter"]);
 }
 
 #[test]

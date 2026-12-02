@@ -18,7 +18,7 @@
 //! shape-specific pair extraction.
 
 use koja_ast::ast::Diagnostic;
-use koja_ast::identifier::{GlobalRegistryId, Resolution, ResolvedType};
+use koja_ast::identifier::{GlobalRegistryId, Resolution, ResolvedType, TypeParamIndex};
 use koja_ast::span::Span;
 
 use super::ctx::{BoundContext, Callee};
@@ -162,6 +162,38 @@ fn fill_from_type(
     let mut scratch = subst.clone();
     if unify_into(template, actual, &mut scratch, registry).is_ok() {
         *subst = scratch;
+    }
+}
+
+/// A substitution for `callee` with the slots that the expected
+/// type fills. Struct and enum construction both start here.
+pub(super) fn seed_subst_from_expected(
+    callee: Callee<'_>,
+    expected: Option<&ResolvedType>,
+    registry: &GlobalRegistry,
+) -> Substitution {
+    let mut subst = Substitution::single(callee.id, callee.type_params.len());
+    if let Some(hint) = expected {
+        let template = canonical_template(callee.id, callee.type_params.len());
+        fill_from_expected(&template, hint, &mut subst, registry);
+    }
+    subst
+}
+
+/// The template `Named { Global(owner), [TypeParam(owner, 0..N)] }`
+/// of a generic struct or enum, for a [`fill_from_expected`] walk.
+pub(super) fn canonical_template(owner: GlobalRegistryId, arity: usize) -> ResolvedType {
+    ResolvedType::Named {
+        resolution: Resolution::Global(owner),
+        type_args: (0..arity)
+            .map(|index| ResolvedType::Named {
+                resolution: Resolution::TypeParam {
+                    owner,
+                    index: TypeParamIndex::new(index as u32),
+                },
+                type_args: Vec::new(),
+            })
+            .collect(),
     }
 }
 

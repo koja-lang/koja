@@ -18,9 +18,7 @@
 //! stable.
 
 use koja_ast::ast::{Diagnostic, EnumConstructionData, Expr, Name, name_texts, path_text};
-use koja_ast::identifier::{
-    AnonymousKind, GlobalRegistryId, Resolution, ResolvedType, TypeParamIndex,
-};
+use koja_ast::identifier::{AnonymousKind, GlobalRegistryId, Resolution, ResolvedType};
 use koja_ast::span::Span;
 
 use crate::pipeline::unify::{Conflict, Substitution, substitute};
@@ -32,9 +30,10 @@ use crate::registry::{
 
 use super::coercion::{check_compatible_stamping, mismatch_message};
 use super::ctx::{BoundContext, Callee, Resolver};
-use super::expr::resolve_expr;
+use super::expr::{resolve_expr, resolve_expr_with_expected};
 use super::inference::{
-    PhantomContext, fill_from_expected, finalize_inference, try_pre_seeded_subst, unify_pairs,
+    PhantomContext, canonical_template, fill_from_expected, finalize_inference,
+    seed_subst_from_expected, try_pre_seeded_subst, unify_pairs,
 };
 use super::structs::{validate_named_fields, walk_field_inits};
 use super::types::{lookup_type, peel_alias};
@@ -106,9 +105,8 @@ pub(super) fn resolve_enum_construction(
         return ResolvedType::leaf(Resolution::Global(enum_id));
     };
 
-    walk_construction_data_with_variant(data, &variant_def.data, resolver, diagnostics);
-
     if type_params.is_empty() {
+        walk_construction_data_with_variant(data, &variant_def.data, resolver, diagnostics);
         validate_variant_payload(
             &enum_label,
             enum_id,
@@ -120,6 +118,15 @@ pub(super) fn resolve_enum_construction(
         );
         return ResolvedType::leaf(Resolution::Global(enum_id));
     }
+
+    let callee = Callee {
+        id: enum_id,
+        label: &enum_label,
+        type_params: &type_params,
+    };
+    let seeded = seed_subst_from_expected(callee, expected, resolver.registry);
+    let hinted = substitute_variant(variant_def, &seeded, resolver.registry);
+    walk_construction_data_with_variant(data, &hinted.data, resolver, diagnostics);
 
     if matches!(variant_def.data, ResolvedVariantData::Unit)
         && let Some(other) = unit_variant_mismatch(enum_id, expected, resolver.registry)
@@ -136,11 +143,6 @@ pub(super) fn resolve_enum_construction(
         return ResolvedType::Failed;
     }
 
-    let callee = Callee {
-        id: enum_id,
-        label: &enum_label,
-        type_params: &type_params,
-    };
     let subst = infer_enum_type_args(
         callee,
         variant_def,
@@ -199,7 +201,7 @@ fn infer_enum_type_args(
 ) -> Substitution {
     let registry = ctx.registry;
     let pairs = payload_pairs(variant, data);
-    let template = canonical_enum_template(callee.id, callee.type_params.len());
+    let template = canonical_template(callee.id, callee.type_params.len());
     let mut subst = Substitution::single(callee.id, callee.type_params.len());
     if let Some(pre_seeded) =
         try_pre_seeded_subst(&subst, &template, expected, pairs.iter().copied(), registry)
@@ -273,25 +275,6 @@ fn unit_variant_mismatch(
             Some(expected)
         }
         _ => None,
-    }
-}
-
-/// Build the enum's canonical self-referential template
-/// `Named { Global(enum_id), [TypeParam(enum_id, 0..N)] }`. Used as the
-/// LHS of a [`fill_from_expected`] hint walk so an expected `Maybe<Int>`
-/// can populate `T -> Int` without bespoke per-slot fill logic.
-fn canonical_enum_template(enum_id: GlobalRegistryId, arity: usize) -> ResolvedType {
-    ResolvedType::Named {
-        resolution: Resolution::Global(enum_id),
-        type_args: (0..arity)
-            .map(|index| ResolvedType::Named {
-                resolution: Resolution::TypeParam {
-                    owner: enum_id,
-                    index: TypeParamIndex::new(index as u32),
-                },
-                type_args: Vec::new(),
-            })
-            .collect(),
     }
 }
 
@@ -373,11 +356,9 @@ fn bare_walk_construction_data(
     }
 }
 
-/// Resolve payload sub-expressions, threading declared field types
-/// into the struct-variant arm so `Option.None` / `[]` / nested
-/// struct-literals in field positions get a usable expected hint.
-/// Tuple variants still bare-walk. A positional-arg version of the
-/// same hint plumbing is a follow-on.
+/// Resolve the payload values with the declared payload types as
+/// expected hints, so `Option.None` and `[]` infer from the variant.
+/// A construction whose shape does not match walks with no hints.
 fn walk_construction_data_with_variant(
     data: &mut EnumConstructionData,
     variant_data: &ResolvedVariantData,
@@ -387,6 +368,11 @@ fn walk_construction_data_with_variant(
     match (data, variant_data) {
         (EnumConstructionData::Struct(fields), ResolvedVariantData::Struct(declared)) => {
             walk_field_inits(declared, fields, resolver, diagnostics);
+        }
+        (EnumConstructionData::Tuple(exprs), ResolvedVariantData::Tuple(declared)) => {
+            for (index, expr) in exprs.iter_mut().enumerate() {
+                resolve_expr_with_expected(expr, declared.get(index), resolver, diagnostics);
+            }
         }
         (data, _) => bare_walk_construction_data(data, resolver, diagnostics),
     }

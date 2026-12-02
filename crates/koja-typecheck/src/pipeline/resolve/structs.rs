@@ -10,9 +10,7 @@
 use koja_ast::ast::{
     Diagnostic, EnumConstructionData, Expr, ExprKind, FieldInit, Name, name_texts, path_text,
 };
-use koja_ast::identifier::{
-    AnonymousKind, GlobalRegistryId, Resolution, ResolvedType, TypeParamIndex,
-};
+use koja_ast::identifier::{AnonymousKind, GlobalRegistryId, Resolution, ResolvedType};
 use koja_ast::span::Span;
 
 use crate::pipeline::unify::{Conflict, Substitution, substitute};
@@ -25,7 +23,7 @@ use super::coercion::{check_compatible_stamping, mismatch_message};
 use super::ctx::{BoundContext, Callee, Resolver};
 use super::expr::{resolve_expr, resolve_expr_with_expected};
 use super::field_defaults::synthesize_default_init;
-use super::inference::{PhantomContext, fill_from_expected, finalize_inference, unify_pairs};
+use super::inference::{PhantomContext, finalize_inference, seed_subst_from_expected, unify_pairs};
 use super::types::{lookup_type, names_struct, peel_alias};
 
 /// `A.B { … }` parses as a struct-shaped enum-variant construction. If
@@ -230,43 +228,6 @@ fn substitute_declared_fields(
             ty: substitute(&field.ty, subst, registry),
         })
         .collect()
-}
-
-/// Pre-seed an empty substitution from the surrounding context's
-/// expected type, mirroring the enum-side
-/// [`super::enums::resolve_enum_construction`] flow. Lets
-/// `pair: Pair<Int, Bool> = Pair{...}` pin `T` / `U` before any
-/// field's value is even seen, so field-init walks see fully
-/// substituted declared types.
-fn seed_subst_from_expected(
-    callee: Callee<'_>,
-    expected: Option<&ResolvedType>,
-    registry: &GlobalRegistry,
-) -> Substitution {
-    let mut subst = Substitution::single(callee.id, callee.type_params.len());
-    if let Some(hint) = expected {
-        let template = canonical_struct_template(callee.id, callee.type_params.len());
-        fill_from_expected(&template, hint, &mut subst, registry);
-    }
-    subst
-}
-
-/// Build the struct's canonical self-referential template
-/// `Named { Global(struct_id), [TypeParam(struct_id, 0..N)] }`.
-/// Mirrors `canonical_enum_template` in [`super::enums`].
-fn canonical_struct_template(struct_id: GlobalRegistryId, arity: usize) -> ResolvedType {
-    ResolvedType::Named {
-        resolution: Resolution::Global(struct_id),
-        type_args: (0..arity)
-            .map(|index| ResolvedType::Named {
-                resolution: Resolution::TypeParam {
-                    owner: struct_id,
-                    index: TypeParamIndex::new(index as u32),
-                },
-                type_args: Vec::new(),
-            })
-            .collect(),
-    }
 }
 
 /// Infer concrete `type_args` for a generic struct construction by

@@ -1387,7 +1387,8 @@ end
 
 Generic enum unit variants infer from an enclosing expected type. Expected
 types come from annotations, function and closure returns, control-flow
-arms, struct fields, generic call returns, and the other operand of `==`:
+arms, struct fields, variant payloads, generic call returns, and the other
+operand of `==`:
 
 ```koja
 z: Option<Int32> = Option.None
