@@ -1,3 +1,5 @@
+# functions
+
 fn add(a: Int, b: Int) -> Int
   a + b
 end
@@ -22,3 +24,60 @@ add(3, 4).print()
 fib(10).print()
 early_return(20).print()
 early_return(5).print()
+
+# return_coercion
+
+fn tiny(flag: Bool) -> Int8
+  if flag
+    return 5
+  end
+
+  0
+end
+
+# a function can end with a return
+fn tiny_last(flag: Bool) -> Int8
+  if flag
+    return 5
+  end
+
+  return 0
+end
+
+tiny(true).print()
+tiny(false).print()
+tiny_last(true).print()
+tiny_last(false).print()
+
+# fn_ref
+
+fn double(n: Int) -> Int
+  n * 2
+end
+
+fn greet(name: String) -> String
+  "hello #{name}"
+end
+
+fn apply(x: Int, f: fn (Int) -> Int) -> Int
+  f(x)
+end
+
+# assign a function to a variable and call it
+f = &double/1
+f(5).print()
+
+# pass a named function reference as an argument
+apply(10, &double/1).print()
+
+# named function reference with list.map
+nums: List<Int> = [1, 2, 3]
+doubled = nums.map(&double/1)
+
+for d in doubled
+  d.print()
+end
+
+# named function reference returning String
+g = &greet/1
+g("world").print()

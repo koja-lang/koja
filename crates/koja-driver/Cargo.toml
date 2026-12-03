@@ -12,6 +12,10 @@ workspace = true
 name = "koja"
 path = "src/main.rs"
 
+[[test]]
+name = "lang_fixtures"
+harness = false
+
 [dependencies]
 boring-sys = { version = "5", default-features = false }
 clap = { version = "4.6.0", features = ["derive"] }
@@ -30,3 +34,6 @@ koja-stdlib = { path = "../koja-stdlib" }
 koja-test = { path = "../koja-test" }
 koja-typecheck = { path = "../koja-typecheck" }
 libc = "0.2"
+
+[dev-dependencies]
+libtest-mimic = "0.8"

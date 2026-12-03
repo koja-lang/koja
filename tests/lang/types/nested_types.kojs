@@ -1,0 +1,86 @@
+# nested_type_decl
+
+struct Owner
+  x: Int
+
+  struct Nested
+    y: Int
+  end
+
+  enum Kind
+    Alpha
+    Beta(Int)
+  end
+
+  fn double(self) -> Int
+    self.x * 2
+  end
+end
+
+# The qualified form declares a sibling nested type on the same owner.
+struct Owner.Extra
+  z: Int
+end
+
+n = Owner.Nested{y: 5}
+n.print()
+
+k = Owner.Kind.Beta(7)
+
+match k
+  Owner.Kind.Alpha -> "alpha".print()
+  Owner.Kind.Beta(v) -> v.print()
+end
+
+e = Owner.Extra{z: 9}
+e.print()
+
+o = Owner{x: 2}
+o.double().print()
+
+# nested_type_extend
+
+struct Wallet
+  struct Coin
+    value: Int
+  end
+end
+
+extend Wallet.Coin
+  fn double(self) -> Int
+    self.value * 2
+  end
+end
+
+c = Wallet.Coin{value: 21}
+c.double().print()
+
+# qualified_signature
+
+fn header_value(headers: HTTP.Headers, name: String) -> String
+  match headers.get(name)
+    Option.Some(v) -> v
+    Option.None -> "missing"
+  end
+end
+
+fn build -> HTTP.Headers
+  HTTP.Headers.new().set("X-One", "1").set("X-Two", "2")
+end
+
+h = build()
+header_value(h, "X-One").print()
+header_value(h, "X-Two").print()
+header_value(h, "X-Missing").print()
+
+# qualified_static_call
+
+content_headers =
+  HTTP.Headers.new()
+  .set("Content-Type", "text/plain")
+  .set("Connection", "close")
+
+match content_headers.get("Content-Type")
+  Option.Some(v) -> v.print()
+  Option.None -> "missing".print()
+end

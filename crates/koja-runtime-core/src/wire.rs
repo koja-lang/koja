@@ -22,8 +22,8 @@
 //! conforms by spec, not via a shared type, because a shared crate
 //! would solidify a Rust-level coupling that self-hosting is meant to
 //! remove. A dev-dependency unit test in `koja-ir` pins the mirror
-//! against these constants, and the `lang_process_*` / `lang_io`
-//! suites cover the rest of the shape end to end.
+//! against these constants, and the `lang_process_*` tests and the
+//! `tests/lang/io` fixtures cover the rest of the shape end to end.
 //!
 //! The `IO_READY_*` and `EXIT_SIGNAL_*` offsets place the fields of a
 //! Koja value, so they must equal the layout the backend gives

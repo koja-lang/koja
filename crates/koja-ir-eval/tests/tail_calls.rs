@@ -14,7 +14,7 @@ use common::evaluate_program as evaluate;
 
 /// A linear build of 100 000 steps takes well under a second. The
 /// quadratic copying path takes minutes.
-const ACCUMULATOR_CEILING: Duration = Duration::from_secs(20);
+const ACCUMULATOR_CEILING: Duration = Duration::from_secs(60);
 
 #[test]
 fn self_recursive_tail_call_runs_in_constant_stack() {

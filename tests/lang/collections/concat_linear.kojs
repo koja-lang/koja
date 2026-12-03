@@ -4,7 +4,7 @@
 # accumulator grows in place, while a copying regression would blow
 # far past the suite's 45s timeout.
 #
-# LLVM-only (see LLVM_ONLY in lang_suite.rs). The interpreter is
+# LLVM-only (see LLVM_ONLY in tests/common/mod.rs). The interpreter is
 # linear here too, but its per-step constant puts 200k steps too
 # close to the timeout.
 

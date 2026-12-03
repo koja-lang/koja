@@ -1,0 +1,88 @@
+# logical_short_circuit
+
+struct Probe
+  fn mark(label: String, value: Bool) -> Bool
+    IO.puts(label)
+    value
+  end
+end
+
+(false and true).print()
+(true and false).print()
+(false or true).print()
+(true or false).print()
+
+(Probe.mark("and-left", false) and Probe.mark("and-right", true)).print()
+(Probe.mark("or-left", true) or Probe.mark("or-right", false)).print()
+(Probe.mark("and-taken-left", true) and Probe.mark("and-taken-right", true)).print()
+
+items: List<Int> = []
+(false and items.get(0).unwrap() == 1).print()
+(true or items.get(0).unwrap() == 1).print()
+(items.length() > 0 and items.get(0).unwrap() == 1).print()
+
+(false or true and false).print()
+(not false and true).print()
+
+# underscore_discard
+
+fn make_list -> List<String>
+  ["a", "b", "c"]
+end
+
+fn count -> Int
+  3
+end
+
+# `_` discards values of different types in one body
+_ = count()
+_ = "two"
+_ = make_list()
+
+# an annotated discard still checks the value against the annotation
+_: Int = count()
+
+# the same discard shape inside a function body
+fn discard_twice -> Int
+  _ = make_list()
+  _ = count()
+  7
+end
+
+discard_twice().print()
+"done".print()
+
+# wrapped_arm_heads
+
+# A formatter-wrapped head on a non-first arm must reparse. The arm
+# heuristic follows line continuations (`and`, `or`, `?`, `rescue`).
+yes = true
+no = false
+
+v =
+  cond
+    no ->
+      "first"
+
+    yes and yes and yes and yes and yes and yes and yes and yes and yes and yes
+      and yes and yes ->
+      "wrapped"
+
+    else ->
+      "other"
+  end
+
+v.print()
+
+n = 5
+
+r =
+  match n
+    0 -> "zero"
+    x when x > 0 and x < 100 and x != 13 and x != 42 and x != 99 and x != 7
+      and x != 3 ->
+      "ok"
+    _ -> "other"
+  end
+
+r.print()

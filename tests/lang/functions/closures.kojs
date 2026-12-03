@@ -1,3 +1,5 @@
+# closures
+
 double = fn (x: Int) -> Int x * 2 end
 
 double(5).print()
@@ -5,3 +7,97 @@ double(5).print()
 add = fn (a: Int, b: Int) -> Int a + b end
 
 add(3, 7).print()
+
+# capture
+
+fn apply(x: Int, f: fn (Int) -> Int) -> Int
+  f(x)
+end
+
+multiplier = 3
+
+triple = fn (x: Int) -> Int x * multiplier end
+
+triple(4).print()
+triple(10).print()
+
+offset = 100
+scale = 2
+
+transform = fn (x: Int) -> Int x * scale + offset end
+
+transform(5).print()
+
+apply(7, fn (n: Int) -> Int n + offset end).print()
+
+# capture_heap
+
+prefix = "hello"
+
+nums: List<Int> = List.new()
+nums = nums.append(10)
+nums = nums.append(20)
+nums = nums.append(30)
+
+measure = fn (n: Int) -> Int n + prefix.length() + nums.length() end
+
+measure(1).print()
+measure(2).print()
+apply(3, fn (n: Int) -> Int n + prefix.length() end).print()
+
+prefix.length().print()
+nums.length().print()
+
+# capture_struct
+
+struct Config
+  scale: Int
+  offset: Int
+end
+
+c = Config{scale: 3, offset: 100}
+
+config_transform = fn (x: Int) -> Int x * c.scale + c.offset end
+
+config_transform(5).print()
+apply(10, config_transform).print()
+
+# closure_struct_param
+
+struct Packet
+  data: String
+end
+
+fn consume(p: Packet, handler: fn (Packet) -> String) -> String
+  handler(p)
+end
+
+p = Packet{data: "hello"}
+
+result = consume(p, fn (pkt: Packet) -> String pkt.data end)
+result.print()
+
+# fn_types
+
+doubler = fn (n: Int) -> Int n * 2 end
+
+apply(5, doubler).print()
+
+applied = apply(7, fn (n: Int) -> Int n + 3 end)
+applied.print()
+
+# fn_generic_arg
+
+struct Wrapper<T>
+  value: T
+end
+
+fn apply_flipped(f: fn (Int) -> Int, x: Int) -> Int
+  f(x)
+end
+
+twice = fn (n: Int) -> Int n * 2 end
+
+w = Wrapper{value: twice}
+outcome = apply_flipped(w.value, 21)
+"result: #{outcome}".print()

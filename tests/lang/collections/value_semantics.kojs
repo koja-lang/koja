@@ -1,3 +1,5 @@
+# value_semantics
+
 a = [1, 2]
 b = a
 b = b.append(3)
@@ -15,3 +17,24 @@ t = s
 t = t.insert(3)
 s.length().print()
 t.length().print()
+
+# string_alias
+
+fn dup_in_scope
+  a = "abcdef".upcase()
+  b = a
+  b.print()
+  a.print()
+end
+
+fn carry -> String
+  x = "hello world".upcase()
+  y = x
+  y
+end
+
+dup_in_scope()
+s_alias = carry()
+t_alias = s_alias
+s_alias.print()
+t_alias.print()

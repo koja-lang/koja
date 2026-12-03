@@ -1,0 +1,139 @@
+# int_coercion
+
+struct Counter
+  value: Int32
+
+  fn new(v: Int32) -> Self
+    Counter{value: v}
+  end
+
+  fn add(self, n: Int32) -> Int32
+    self.value + n
+  end
+end
+
+fn identity<T>(x: T) -> T
+  x
+end
+
+c = Counter.new(10)
+c.value.print()
+c.add(5).print()
+
+x: Int32 = identity(42)
+x.print()
+
+# A number literal takes the width of the local or the field on a
+# reassignment, a field write, and a compound assignment. A sized
+# value widens into an `Int` local.
+x = 7
+x += 1
+c.value = 20
+c.value += 2
+widened = 0
+widened = x
+IO.puts("#{x} #{c.value} #{widened}")
+
+# int_widening
+
+# Hub-only numeric widening lets sized integers flow into Int slots and
+# Float32 flow into Float slots without explicit conversion. The
+# negative Int32 case pins sign extension (a C error code widened
+# into Int must stay negative).
+
+fn describe(code: Int) -> String
+  if code < 0
+    "error #{code}"
+  else
+    "ok #{code}"
+  end
+end
+
+fn total(a: Int, b: Int) -> Int
+  a + b
+end
+
+status: Int32 = -42
+describe(status).print()
+
+byte: UInt8 = 255
+count: UInt16 = 1000
+total(byte, count).print()
+
+ratio: Float32 = 1.5
+wide: Float = ratio
+wide.print()
+
+# Explicit narrowing is checked and round-trips through widening.
+match 100.to_int8()
+  Result.Ok(v) -> total(v, 1).print()
+  Result.Err(e) -> "unreachable".print()
+end
+
+match 300.to_int8()
+  Result.Ok(v) -> "unreachable".print()
+  Result.Err(e) -> "narrow rejected".print()
+end
+
+# Float narrowing is checked too. A magnitude past Float32's range
+# (here 1e40) is OutOfRange instead of rounding to infinity.
+2.5.to_float32().unwrap().print()
+
+match 10000000000000000000000000000000000000000.0.to_float32()
+  Result.Ok(v) -> "unreachable".print()
+  Result.Err(e) -> "float narrow rejected".print()
+end
+
+# uint64_unsigned_ops
+
+# Unsigned semantics for UInt64 values at or above 2^63, whose bit
+# patterns are negative under a signed view. Comparisons, division,
+# and modulo must all use unsigned instructions (a signed sdiv or
+# icmp sgt here would produce garbage).
+
+big: UInt64 = 9223372036854775808
+small: UInt64 = 1000
+
+(big > small).print()
+(small < big).print()
+(big >= big).print()
+
+# 2^63 / 2 = 2^62, where sdiv would yield a negative quotient.
+half: UInt64 = 2
+(big / half).print()
+
+# 2^63 % 3 = 2 (2^63 = 3 * 3074457345618258602 + 2).
+three: UInt64 = 3
+(big % three).print()
+
+# widened_constants
+
+# A constant of type `Int` or `Float` takes a sized number from
+# another constant. The value widens at the top level and in a field
+# of a struct constant.
+
+struct Slot
+  low: Int
+  high: Int
+  ratio: Float
+end
+
+const SMALL: Int32 = 7
+const LOW: Int8 = -3
+const HIGH: UInt8 = 200
+const RATIO: Float32 = 0.5
+
+const WIDE: Int = SMALL
+const WIDE_RATIO: Float = RATIO
+const SLOT: Slot = Slot{low: LOW, high: HIGH, ratio: RATIO}
+
+fn add(n: Int) -> Int
+  n + WIDE
+end
+
+(WIDE + 1).print()
+add(2).print()
+(WIDE_RATIO + 1.0).print()
+(SLOT.low + 1).print()
+(SLOT.high + 1).print()
+(SLOT.ratio + 1.0).print()

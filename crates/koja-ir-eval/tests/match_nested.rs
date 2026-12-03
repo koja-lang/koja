@@ -24,9 +24,9 @@ fn assert_string(value: Value, expected: &str) {
 
 #[test]
 fn struct_pattern_basic_literal_arms_select_exact_match() {
-    // Mirrors `tests/lang/types/struct_pattern_basic.koja`'s first
-    // call: `Point{x: 5, y: 2}` must hit the `Point{x: 5, y: 2}`
-    // arm and return "exact".
+    // Mirrors the first call in the struct_pattern_basic section of
+    // `tests/lang/types/struct_patterns.kojs`. `Point{x: 5, y: 2}` must
+    // hit the `Point{x: 5, y: 2}` arm and return "exact".
     let source = "
         struct Point
           x: Int

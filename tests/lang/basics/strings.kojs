@@ -1,0 +1,147 @@
+# cstring_conversion
+
+valid = "héllo".to_cstring().unwrap()
+valid.to_string().unwrap().print()
+valid.free()
+
+with_nul = <<97, 0, 98>>.to_string().unwrap()
+
+match with_nul.to_cstring()
+  Result.Err(CString.ConversionError.InteriorNul) ->
+    "interior_nul".print()
+
+  _ ->
+    "wrong".print()
+end
+
+invalid_ptr: CPtr<UInt8> = CPtr.alloc(1)
+invalid_ptr.write(255)
+invalid = CString{ptr: invalid_ptr, len: 1}
+
+match invalid.to_string()
+  Result.Err(CString.ConversionError.InvalidUTF8) ->
+    "invalid_utf8".print()
+
+  _ ->
+    "wrong".print()
+end
+
+invalid.free()
+
+negative = CString{ptr: CPtr.null(), len: -1}
+
+match negative.to_string()
+  Result.Err(CString.ConversionError.InvalidLength) ->
+    "invalid_length".print()
+
+  _ ->
+    "wrong".print()
+end
+
+null_with_bytes = CString{ptr: CPtr.null(), len: 1}
+
+match null_with_bytes.to_string()
+  Result.Err(CString.ConversionError.NullPointer) ->
+    "null_pointer".print()
+
+  _ ->
+    "wrong".print()
+end
+
+empty = CString{ptr: CPtr.null(), len: 0}
+empty.to_string().unwrap().print()
+
+# string_embedded_nul
+
+s_ab = <<97, 0, 98>>.to_string().unwrap()
+s_ac = <<97, 0, 99>>.to_string().unwrap()
+s_ab_copy = <<97, 0, 98>>.to_string().unwrap()
+
+s_ab.byte_length().print()
+s_ab.length().print()
+(s_ab == s_ac).print()
+(s_ab == "a").print()
+(s_ab.hash() == s_ab_copy.hash()).print()
+
+match s_ab
+  "a" -> "wrong".print()
+  _ -> "match".print()
+end
+
+match s_ab.get(1)
+  Option.None ->
+    "none".print()
+
+  Option.Some(ch) ->
+    ch.byte_length().print()
+    ch.length().print()
+end
+
+match s_ab.get(2)
+  Option.None -> "none".print()
+  Option.Some(ch) -> ch.print()
+end
+
+(s_ab.slice(Range{start: 1, stop: 2}) == <<0, 98>>.to_string().unwrap()).print()
+
+values: Map<String, Int> = Map.new()
+values = values.put(s_ab, 1)
+values = values.put(s_ac, 2)
+values.length().print()
+
+numeric = <<52, 50, 0, 55>>.to_string().unwrap()
+
+match Int.parse(numeric)
+  Result.Err(_) -> "invalid".print()
+  Result.Ok(_) -> "wrong".print()
+end
+
+floating = <<49, 46, 53, 0, 50>>.to_string().unwrap()
+
+match Float.parse(floating)
+  Result.Err(_) -> "invalid_float".print()
+  Result.Ok(_) -> "wrong".print()
+end
+
+match <<255>>.to_string()
+  Result.Err(error) ->
+    match error
+      String.ConversionError.InvalidUTF8 -> "invalid_utf8".print()
+    end
+
+  Result.Ok(_) ->
+    "wrong".print()
+end
+
+# string_match_escape
+
+struct LineInfo
+  number: Int
+  raw: String
+end
+
+fn render(line: String) -> String
+  result = ""
+
+  for c in line
+    match c
+      "\t" -> result = result <> "\\t"
+      "\n" -> result = result <> "\\n"
+      "\"" -> result = result <> "\\\""
+      _ -> result = result <> c
+    end
+  end
+
+  result
+end
+
+l1 = LineInfo{number: 1, raw: "hello\tworld"}
+l2 = LineInfo{number: 2, raw: "quote\"in\"middle"}
+l3 = LineInfo{number: 3, raw: "no_escape"}
+
+render(l1.raw).print()
+render(l2.raw).print()
+render(l3.raw).print()
+
+l1.raw.escape_debug().print()
+l1.format().print()

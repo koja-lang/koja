@@ -1,0 +1,25 @@
+"héllo"
+"interior_nul"
+"invalid_utf8"
+"invalid_length"
+"null_pointer"
+""
+3
+3
+false
+false
+true
+"match"
+1
+1
+"b"
+true
+2
+"invalid"
+"invalid_float"
+"invalid_utf8"
+"hello\\tworld"
+"quote\\\"in\\\"middle"
+"no_escape"
+"hello\\tworld"
+"LineInfo{number: 1, raw: \"hello\\tworld\"}"

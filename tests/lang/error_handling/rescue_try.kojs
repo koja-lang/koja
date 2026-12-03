@@ -1,0 +1,96 @@
+# rescue
+
+# The `rescue` forms are inline default, error binder, translation via
+# `fail`, and a diverging handler.
+
+enum ParseError
+  BadDigit(String)
+end
+
+enum AppError
+  BadInput
+end
+
+fn digit(s: String) -> Int ! ParseError
+  match s
+    "0" -> 0
+    "1" -> 1
+    _ -> fail ParseError.BadDigit(s)
+  end
+end
+
+fn describe(e: ParseError) -> Int
+  match e
+    ParseError.BadDigit(s) -> s.length()
+  end
+end
+
+fn translated(s: String) -> Int ! AppError
+  digit(s) rescue _ -> fail AppError.BadInput
+end
+
+# Inline default with the error ignored.
+a = digit("1") rescue _ -> -1
+b = digit("x") rescue _ -> -1
+IO.puts("a = #{a}")
+IO.puts("b = #{b}")
+
+# The binder carries the error value into the handler.
+c = digit("abc") rescue e -> describe(e)
+IO.puts("c = #{c}")
+
+# A handler may fail into the enclosing channel instead.
+d = translated("0")
+e = translated("nope")
+IO.puts("d ok? #{d.ok?()}")
+IO.puts("e ok? #{e.ok?()}")
+
+# try_fail
+
+# The basics of the `! E` error channel are Ok auto-wrapping, `fail`,
+# and `try` propagation across two hops.
+
+enum MyError
+  TooSmall(Int)
+  Empty
+end
+
+fn half(n: Int) -> Int ! MyError
+  if n < 2
+    fail MyError.TooSmall(n)
+  end
+
+  n / 2
+end
+
+fn quarter(n: Int) -> Int ! MyError
+  h = try half(n)
+  try half(h)
+end
+
+# A bare `! E` declares a unit success.
+fn log(n: Int) ! MyError
+  q = try quarter(n)
+  IO.puts("quarter of #{n} is #{q}")
+end
+
+fn early(n: Int) -> Int ! MyError
+  if n > 100
+    return n
+  end
+
+  n + 1
+end
+
+# A fallible function's result is an ordinary Result value.
+match quarter(1)
+  Result.Ok(v) -> IO.puts("ok #{v}")
+  Result.Err(MyError.TooSmall(n)) -> IO.puts("too small #{n}")
+  Result.Err(_) -> IO.puts("other")
+end
+
+_ = log(40)
+
+# Explicit return and unit success wrap in Ok automatically.
+IO.puts("early ok? #{early(200).ok?()}")
+IO.puts("log ok? #{log(8).ok?()}")

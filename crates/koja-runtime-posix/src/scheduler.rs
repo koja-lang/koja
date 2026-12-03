@@ -1265,7 +1265,8 @@ impl Driver for NativeDriver {
 /// code. Runtime-internal allocations (and any orphaned live processes)
 /// are still counted here, so a nonzero total is expected for real
 /// programs. The robust leak guard is the steady-state delta check in
-/// the `lang_ownership` fixtures (see [`crate::memory::koja_rt_live_blocks`]).
+/// the `tests/lang/value_semantics` fixtures (see
+/// [`crate::memory::koja_rt_live_blocks`]).
 fn maybe_report_live_heap() {
     if std::env::var_os("KOJA_HEAP_REPORT").is_some() {
         eprintln!(

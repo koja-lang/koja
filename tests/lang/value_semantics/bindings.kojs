@@ -1,0 +1,84 @@
+# bindings
+
+struct Point
+  x: Int
+  y: Int
+end
+
+# Assignment copies a scalar, so both names stay readable
+a = 42
+b = a
+a.print()
+b.print()
+
+# A struct local can take a new value
+p1 = Point{x: 1, y: 2}
+p1 = Point{x: 3, y: 4}
+p1.x.print()
+
+# A copy made inside a branch leaves the source readable
+n = 10
+
+if true
+  m = n
+  m.print()
+end
+
+n.print()
+
+# argument_stays_readable
+
+struct Config
+  name: String
+end
+
+fn name_of(c: Config) -> String
+  c.name
+end
+
+c1 = Config{name: "test"}
+name_of(c1)
+c1.name.print()
+
+# owned_local_as_argument
+
+@doc """
+Regression test for a local that holds the result of `<>` and is
+passed to a call. The program must release that string one time at
+function exit, because a second release crashes under the LLVM backend.
+"""
+fn consume_owned(s: String) -> Int
+  s.length()
+end
+
+fn build_owned -> Int
+  text = "hello" <> " world"
+  consume_owned(text)
+end
+
+build_owned().print()
+
+# concat_into_struct_field
+
+struct Response
+  body: String
+  status: Int
+  version: String
+end
+
+fn build -> Response
+  text = "hello" <> " world"
+  Response{body: text, status: 200, version: "HTTP/1.1"}
+end
+
+r = build()
+r.body.print()
+r.status.print()
+r.version.print()
+
+inner = "inner" <> " value"
+outer = "outer" <> " trailer"
+r2 = Response{body: inner, status: 404, version: outer}
+r2.body.print()
+r2.status.print()
+r2.version.print()

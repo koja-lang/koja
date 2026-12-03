@@ -1,0 +1,22 @@
+10
+10
+42
+42
+"Tag.Name(\"hello\")"
+"Tag.Name(\"hello\")"
+"Tag.Stamped{at: 42, by: \"alice\"}"
+"Tag.Stamped{at: 42, by: \"alice\"}"
+"Tag.Unset"
+"Tag.Unset"
+"404"
+"ok"
+2
+2
+"Point{x: 99, y: 99}"
+"Point{x: 1, y: 2}"
+3
+"alpha"
+3
+"alpha"
+3
+1

@@ -1,5 +1,5 @@
 //! Runtime accounting and observability symbols: the leak / race
-//! oracles the `tests/lang/memory/` and `tests/lang/ownership/`
+//! oracles the `tests/lang/memory/` and `tests/lang/value_semantics/`
 //! fixtures declare ad-hoc as `@extern "C"`, plus the observability
 //! externs `lib/global/src/runtime.koja` declares behind the `Runtime`
 //! API.

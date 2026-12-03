@@ -26,13 +26,22 @@ below this point it is the Rust language item (`mod foo;`).
 
 ## Tests
 
-- `tests/lang_suite.rs` -- Integration tests that compile and run `.koja`/`.kojs`
-  fixtures from `tests/lang/`. Flat single-file goldens are `.kojs` scripts
-  (top-level statements); `koja.toml` project fixtures are `.koja` with a
-  Process-implementing entry type named by `entry` in the manifest. Standalone
-  `.koja` files are no longer runnable (`koja run`/`build` reject them with a
-  hint). The collector (`collect_test_files`) accepts both extensions; every
-  fixture runs via `koja run --backend=llvm`.
+- `tests/lang_fixtures.rs` -- Runs the single-file golden fixtures from
+  `tests/lang/`, one test per fixture file and backend. A test name has the form
+  `types::enum_basics::llvm`. The fixtures are `.kojs` scripts (top-level
+  statements). Standalone `.koja` files are not runnable (`koja run` and
+  `koja build` reject them with a hint), but the collector (`collect_test_files`)
+  accepts both extensions. Each fixture runs via `koja run` under the LLVM
+  backend and the interpreter, except the `compile_fail` fixtures and the
+  `LLVM_ONLY` list, which run under LLVM only.
+- `tests/lang_suite.rs` -- Runs the `koja.toml` project fixtures from
+  `tests/lang/` and the hand-written CLI tests. A project fixture is `.koja`
+  with a Process-implementing entry type named by `entry` in the manifest.
+- `tests/common/mod.rs` -- Helpers that both test targets share.
+
+Run one fixture on both backends with
+`cargo test -p koja-driver --test lang_fixtures -- types::enum_basics`. Run
+every fixture on one backend with `-- ::interpreter` or `-- ::llvm`.
 
 ## Build notes
 

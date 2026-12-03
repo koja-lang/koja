@@ -1,3 +1,5 @@
+# enums
+
 enum Direction
   North
   South
@@ -31,3 +33,84 @@ opposite(Direction.East).print()
 
 describe(Tagged.Integer(42)).print()
 describe(Tagged.Text("hello")).print()
+
+# nested_enum_eq
+
+enum Color
+  Red
+  Green
+  Blue
+  Yellow
+  Cyan
+  Magenta
+end
+
+a: Option<Color> = Option.Some(Color.Green)
+b: Option<Color> = Option.Some(Color.Green)
+c: Option<Color> = Option.Some(Color.Blue)
+n: Option<Color> = Option.None
+
+(a == b).print()
+(a == c).print()
+(a == n).print()
+(n == n).print()
+
+# nested_enum_pattern_literal
+
+enum TokenKind
+  Ident(String)
+  Number(Int)
+end
+
+enum IntPair
+  Just(Int, Int)
+  Nope
+end
+
+struct Classifier
+end
+
+extend Classifier
+  fn classify(self, opt: Option<TokenKind>) -> String
+    # Regression for GAPS "Nested enum pattern matching with literal
+    # payloads". Matching `Option.None` against an arm whose pattern is
+    # `Option.Some(<literal-payload-shape>)` previously segfaulted because
+    # the legacy emitter (and the Slice 5b IR-level lift) GEPed into the
+    # outer variant's payload before the outer tag check gated the result.
+    # Phase 4g pattern-CFG split fixes this by construction. Payload
+    # projections only execute when their enclosing tag check passed.
+    match opt
+      Option.Some(TokenKind.Ident("and")) -> "matched and"
+      Option.Some(TokenKind.Ident(name)) -> name
+      Option.Some(TokenKind.Number(0)) -> "zero"
+      Option.Some(TokenKind.Number(_n)) -> "other number"
+      Option.Some(_) -> "unreachable"
+      Option.None -> "none"
+    end
+  end
+
+  fn pair_kind(self, p: IntPair) -> String
+    # Multi-arg tuple variant with literal in one slot has the same
+    # gating requirement. The field projection for the second slot must
+    # not execute when the first slot's literal compare already failed.
+    match p
+      IntPair.Just(0, _) -> "starts zero"
+      IntPair.Just(1, 2) -> "one two"
+      IntPair.Just(_a, _b) -> "other"
+      IntPair.Nope -> "nope"
+    end
+  end
+end
+
+classifier = Classifier{}
+
+classifier.classify(Option.None).print()
+classifier.classify(Option.Some(TokenKind.Ident("and"))).print()
+classifier.classify(Option.Some(TokenKind.Ident("xyz"))).print()
+classifier.classify(Option.Some(TokenKind.Number(0))).print()
+classifier.classify(Option.Some(TokenKind.Number(7))).print()
+
+classifier.pair_kind(IntPair.Nope).print()
+classifier.pair_kind(IntPair.Just(0, 99)).print()
+classifier.pair_kind(IntPair.Just(1, 2)).print()
+classifier.pair_kind(IntPair.Just(3, 4)).print()
