@@ -1,3 +1,5 @@
+# inherent_generic_impl
+
 struct MyBox<T>
   value: T
 end
@@ -16,3 +18,58 @@ s.get().print()
 
 nested = MyBox{value: MyBox{value: 7}}
 nested.get().get().print()
+
+# inherent_generic_inference
+
+struct MyPair<A, B>
+  first: A
+  second: B
+end
+
+extend MyBox<T>
+  fn new(v: T) -> MyBox<T>
+    MyBox{value: v}
+  end
+
+  fn replace(self, new_value: T) -> MyBox<T>
+    MyBox{value: new_value}
+  end
+
+  fn map_to_pair<U>(self, other: U) -> MyPair<T, U>
+    MyPair{first: self.value, second: other}
+  end
+end
+
+a = MyBox.new(42)
+a.value.print()
+
+original: MyBox<Int> = MyBox{value: 1}
+replaced = original.replace(99)
+replaced.value.print()
+
+d: MyBox<Int> = MyBox{value: 7}
+p = d.map_to_pair("hi")
+p.first.print()
+p.second.print()
+
+# nested_generics
+
+struct Config<T>
+  name: String
+  enabled: Bool
+  detail: Option<T>
+end
+
+c = Config{name: "test", enabled: true, detail: Option.Some(42)}
+c.name.print()
+c.enabled.print()
+c.detail.unwrap().print()
+
+c2 = Config{name: "other", enabled: false, detail: Option.Some("hello")}
+c2.name.print()
+c2.detail.unwrap().print()
+
+no_detail: Option<Int> = Option.None
+c3 = Config{name: "empty", enabled: true, detail: no_detail}
+c3.name.print()
+(c3.detail.or(99)).print()

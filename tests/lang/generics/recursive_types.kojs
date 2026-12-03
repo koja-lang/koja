@@ -1,0 +1,128 @@
+# recursive_enum
+
+enum Tree
+  Leaf(Int)
+  Branch(Tree, Tree)
+end
+
+fn sum(t: Tree) -> Int
+  match t
+    Tree.Leaf(v) -> v
+    Tree.Branch(l, r) -> sum(l) + sum(r)
+  end
+end
+
+left = Tree.Leaf(1)
+right = Tree.Branch(Tree.Leaf(2), Tree.Leaf(3))
+t = Tree.Branch(left, right)
+
+sum(t).print()
+
+# recursive_generic
+
+struct GNode<T>
+  value: T
+  next: Option<GNode<T>>
+end
+
+no_next: Option<GNode<Int>> = Option.None
+a = GNode{value: 10, next: no_next}
+b = GNode{value: 20, next: Option.Some(a)}
+b.value.print()
+
+match b.next
+  Option.Some(n) -> n.value.print()
+  Option.None -> "none".print()
+end
+
+# recursive_generic_list
+
+enum Val
+  Num(Int)
+  Arr(List<Val>)
+end
+
+inner = [Val.Num(1), Val.Num(2)]
+val = Val.Arr(inner)
+
+match val
+  Val.Num(n) ->
+    n.print()
+
+  Val.Arr(items) ->
+    items.length().print()
+    first = items.get(0)
+
+    match first
+      Option.Some(item) ->
+        match item
+          Val.Num(n) -> n.print()
+          Val.Arr(_) -> "nested arr".print()
+        end
+
+      Option.None ->
+        "empty".print()
+    end
+end
+
+# recursive_generic_map
+
+enum JsonValue
+  Null
+  JBool(Bool)
+  JInt(Int)
+  JStr(String)
+  JArr(List<JsonValue>)
+  JObj(Map<String, JsonValue>)
+end
+
+obj: Map<String, JsonValue> = [
+  "name": JsonValue.JStr("Koja"),
+  "version": JsonValue.JInt(1)
+]
+json = JsonValue.JObj(obj)
+
+match json
+  JsonValue.JObj(m) ->
+    result = m.get("name")
+
+    match result
+      Option.Some(name) ->
+        match name
+          JsonValue.JStr(s) -> s.print()
+          _ -> "not a string".print()
+        end
+
+      Option.None ->
+        "missing".print()
+    end
+
+  _ ->
+    "not an object".print()
+end
+
+# recursive_struct
+
+struct Node
+  value: Int
+  next: Option<Node>
+end
+
+leaf = Node{value: 3, next: Option.None}
+mid = Node{value: 2, next: Option.Some(leaf)}
+head = Node{value: 1, next: Option.Some(mid)}
+
+head.value.print()
+
+match head.next
+  Option.Some(n) ->
+    n.value.print()
+
+    match n.next
+      Option.Some(n2) -> n2.value.print()
+      Option.None -> "none".print()
+    end
+
+  Option.None ->
+    "none".print()
+end

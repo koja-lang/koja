@@ -3,7 +3,7 @@
 # expected path length is O(log n). A deep-copy regression also copies
 # every untouched subtree and blows far past the suite's 45s timeout.
 #
-# LLVM-only (see LLVM_ONLY in lang_suite.rs). Eval shares host
+# LLVM-only (see LLVM_ONLY in tests/common/mod.rs). Eval shares host
 # storage and would only pin interpreter speed, not the box model.
 
 enum Bst

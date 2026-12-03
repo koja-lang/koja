@@ -1,6 +1,0 @@
-"Tag.Name(\"hello\")"
-"Tag.Name(\"hello\")"
-"Tag.Stamped{at: 42, by: \"alice\"}"
-"Tag.Stamped{at: 42, by: \"alice\"}"
-"Tag.Unset"
-"Tag.Unset"

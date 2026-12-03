@@ -1,3 +1,5 @@
+# tail_call
+
 struct Counter
   n: Int
 
@@ -13,3 +15,20 @@ end
 c = Counter{n: 100000}
 result = c.count_down()
 result.n.print()
+
+# tail_call_unit
+
+struct UnitCounter
+  n: Int
+
+  fn count_down(self)
+    if self.n <= 0
+      self.n.print()
+      return
+    end
+
+    UnitCounter{n: self.n - 1}.count_down()
+  end
+end
+
+UnitCounter{n: 100000}.count_down()

@@ -1,0 +1,92 @@
+# assign
+
+# Under value semantics, plain assignment yields an independent value,
+# so consuming the copy leaves the original readable (no explicit clone).
+struct Point
+  x: Int
+  y: Int
+end
+
+fn consume(p: Point) -> Int
+  p.x
+end
+
+p = Point{x: 10, y: 20}
+q = p
+consume(q).print()
+p.x.print()
+
+n = 42
+m = n
+m.print()
+n.print()
+
+# assign_enum
+
+# Under value semantics, assigning an enum (including heap payloads)
+# yields an independent value. The source and the copy format identically.
+enum Tag
+  Unset
+  Name(String)
+  Stamped{at: Int, by: String}
+end
+
+a = Tag.Name("hello")
+a_twin = a
+a.format().print()
+a_twin.format().print()
+
+b = Tag.Stamped{at: 42, by: "alice"}
+b_twin = b
+b.format().print()
+b_twin.format().print()
+
+c = Tag.Unset
+c_twin = c
+c.format().print()
+c_twin.format().print()
+
+# assign_map
+
+# Under value semantics, assigning a Map yields an independent value. A
+# put on one side copies-on-write, leaving the other side unchanged.
+
+pages: Map<String, String> = ["home": "ok", "about": "ok"]
+pages_twin = pages
+pages = pages.put("home", "404")
+pages.get("home").unwrap().print()
+pages_twin.get("home").unwrap().print()
+pages.length().print()
+pages_twin.length().print()
+
+# assign_nested
+
+# Under value semantics, assigning a List of structs yields an
+# independent value. A replace_at on one side copies-on-write, leaving
+# the other side's element untouched.
+
+pts: List<Point> = [Point{x: 1, y: 2}, Point{x: 3, y: 4}, Point{x: 5, y: 6}]
+pts_twin = pts
+pts = pts.replace_at(0, Point{x: 99, y: 99})
+pts.get(0).unwrap().format().print()
+pts_twin.get(0).unwrap().format().print()
+pts_twin.length().print()
+
+# assign_struct
+
+# Under value semantics, assigning a struct with heap fields (String
+# and List) gives an independent value. Mutating one side via
+# copy-on-write does not disturb the other.
+struct Bag
+  label: String
+  scores: List<Int>
+end
+
+bag = Bag{label: "alpha", scores: [1, 2, 3]}
+bag_twin = bag
+bag.scores = bag.scores.replace_at(0, 99)
+bag.label.print()
+bag.scores.length().print()
+bag_twin.label.print()
+bag_twin.scores.length().print()
+bag_twin.scores.get(0).unwrap().print()

@@ -5,108 +5,15 @@ use std::time::{Duration, Instant};
 
 extern crate libc;
 
-fn lang_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/lang")
-        .canonicalize()
-        .expect("tests/lang directory not found")
-}
+mod common;
 
-fn koja_bin() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_koja"))
-}
-
-fn collect_test_files(dir: &Path) -> Vec<PathBuf> {
-    let mut files = Vec::new();
-    for entry in fs::read_dir(dir).expect("failed to read test dir") {
-        let entry = entry.unwrap();
-        let path = entry.path();
-        if path.is_file() && path.extension().is_some_and(|e| e == "koja" || e == "kojs") {
-            files.push(path);
-        }
-    }
-    files.sort();
-    files
-}
-
-fn library_path() -> Option<String> {
-    if let Ok(val) = std::env::var("LIBRARY_PATH") {
-        return Some(val);
-    }
-    if cfg!(target_os = "macos") {
-        for candidate in ["/opt/homebrew/lib", "/usr/local/lib"] {
-            if Path::new(candidate).is_dir() {
-                return Some(candidate.to_string());
-            }
-        }
-    }
-    None
-}
-
-const TEST_TIMEOUT: Duration = Duration::from_secs(45);
-
-/// The two execution backends every parity-eligible fixture runs under.
-/// Both must produce the fixture's golden stdout, which (transitively)
-/// pins interpreter <-> LLVM output parity.
-const BACKENDS: [&str; 2] = ["llvm", "interpreter"];
-
-/// Fixtures (by file stem) that run under LLVM only. Add a stem here
-/// only for a genuinely backend-specific fixture.
-///
-/// - The stack overflow fixtures need fixed process stacks and the
-///   fault handler. The interpreter recurses on the host Rust stack
-///   instead.
-/// - `append_linear` and `concat_linear` pin the consume-fusion fast
-///   path's complexity class against the 45s timeout. The interpreter
-///   is linear on these loops too, but its constant at 200k steps
-///   runs about 30s in a debug build, too close to the timeout.
-/// - `tree_insert_linear` pins the rc-shared recursive-box complexity
-///   class the same way. Eval shares enum payloads and matches the
-///   complexity class, but the interpreter constant at 100k inserts
-///   blows the timeout, and a smaller n would not pin the native
-///   regression.
-const LLVM_ONLY: &[&str] = &[
-    "append_linear",
-    "concat_linear",
-    "stack_overflow",
-    "stack_overflow_big_frame",
-    "tree_insert_linear",
-];
-
-/// Whether `file` runs under the interpreter in addition to LLVM.
-fn eval_eligible(file: &Path) -> bool {
-    let stem = file.file_stem().unwrap_or_default().to_string_lossy();
-    !LLVM_ONLY.contains(&stem.as_ref())
-}
-
-/// The backends a single-file fixture runs under: both, unless it is an
-/// [`LLVM_ONLY`] fixture.
-fn backends_for(file: &Path) -> &'static [&'static str] {
-    if eval_eligible(file) {
-        &BACKENDS
-    } else {
-        &BACKENDS[..1]
-    }
-}
+use common::{
+    BACKENDS, diff_lines, koja_bin, lang_dir, library_path, run_koja_backend, run_with_timeout,
+    spawn_and_wait,
+};
 
 fn run_koja(file: &Path) -> (String, String, i32) {
     run_koja_backend(file, "llvm")
-}
-
-fn run_koja_backend(file: &Path, backend: &str) -> (String, String, i32) {
-    let backend_flag = format!("--backend={backend}");
-    run_with_timeout(|cmd| {
-        cmd.arg("run").arg(&backend_flag).arg(file);
-    })
-}
-
-fn run_with_timeout(configure: impl FnOnce(&mut Command)) -> (String, String, i32) {
-    let mut cmd = Command::new(koja_bin());
-    configure(&mut cmd);
-    if let Some(lib_path) = library_path() {
-        cmd.env("LIBRARY_PATH", &lib_path);
-    }
-    spawn_and_wait(cmd, None)
 }
 
 /// Run `cmd` in `dir` with `stdin` pre-filled and the write end closed,
@@ -117,52 +24,6 @@ fn run_with_stdin(mut cmd: Command, dir: &Path, stdin: &[u8]) -> (String, String
         cmd.env("LIBRARY_PATH", &lib_path);
     }
     spawn_and_wait(cmd, Some(stdin))
-}
-
-/// Spawn `cmd`, feed `stdin` when given, and wait up to `TEST_TIMEOUT`.
-/// A timeout or wait error kills the child and yields code `-1` with
-/// the reason in the stderr slot, so callers only assert on the code.
-fn spawn_and_wait(mut cmd: Command, stdin: Option<&[u8]>) -> (String, String, i32) {
-    use std::io::Write;
-
-    cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
-    if stdin.is_some() {
-        cmd.stdin(Stdio::piped());
-    }
-
-    let mut child = cmd.spawn().expect("failed to execute koja");
-    if let Some(bytes) = stdin {
-        child
-            .stdin
-            .take()
-            .expect("child stdin already taken")
-            .write_all(bytes)
-            .expect("failed to pre-fill stdin");
-    }
-
-    let deadline = Instant::now() + TEST_TIMEOUT;
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if Instant::now() >= deadline => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return (
-                    String::new(),
-                    format!("test timed out (killed after {}s)", TEST_TIMEOUT.as_secs()),
-                    -1,
-                );
-            }
-            Ok(None) => std::thread::sleep(Duration::from_millis(50)),
-            Err(e) => return (String::new(), format!("wait error: {e}"), -1),
-        }
-    }
-
-    let output = child.wait_with_output().expect("failed to collect output");
-    let stdout = String::from_utf8_lossy(&output.stdout).to_string();
-    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
-    let code = output.status.code().unwrap_or(-1);
-    (stdout, stderr, code)
 }
 
 #[test]
@@ -193,156 +54,6 @@ fn socket_addresses_include_all_fields_under_both_backends() {
 
         assert_eq!(code, 0, "socket address fixture failed: {stderr}");
         assert_eq!(stdout, "V4 127.0.0.1\n", "unexpected {backend} output");
-    }
-}
-
-fn run_pass_dir(dir: &Path, label: &str) {
-    let files = collect_test_files(dir);
-    assert!(
-        !files.is_empty(),
-        "no .koja/.kojs test files found in {label} ({})",
-        dir.display()
-    );
-
-    let mut failures = Vec::new();
-
-    for file in &files {
-        let test_name = format!("{label}/{}", file.file_stem().unwrap().to_string_lossy());
-        let expected_path = file.with_extension("stdout");
-
-        if !expected_path.exists() {
-            failures.push(format!("{test_name}: missing .stdout file"));
-            continue;
-        }
-        let expected = fs::read_to_string(&expected_path).unwrap();
-
-        // Run under every eligible backend and assert each against the
-        // golden. Both matching the same golden is interpreter <-> LLVM
-        // parity by transitivity.
-        for &backend in backends_for(file) {
-            let (stdout, stderr, code) = run_koja_backend(file, backend);
-            if code != 0 {
-                failures.push(format!(
-                    "{test_name} ({backend}): exited with code {code}\nstderr:\n{stderr}"
-                ));
-                continue;
-            }
-            if stdout != expected {
-                let diff = diff_lines(&stdout, &expected);
-                failures.push(format!("{test_name} ({backend}): output mismatch\n{diff}"));
-            }
-        }
-    }
-
-    if !failures.is_empty() {
-        panic!(
-            "\n{} {label} test(s) failed:\n\n{}",
-            failures.len(),
-            failures.join("\n---\n")
-        );
-    }
-}
-
-/// LLVM-only by nature: the failure is raised before any backend runs
-/// (typecheck / lowering), so the diagnostic is backend-independent and
-/// running the interpreter too would assert the identical stderr.
-fn run_compile_fail_dir(dir: &Path, label: &str) {
-    if !dir.exists() {
-        return;
-    }
-
-    let files = collect_test_files(dir);
-    let mut failures = Vec::new();
-
-    for file in &files {
-        let test_name = format!("{label}/{}", file.file_stem().unwrap().to_string_lossy());
-        let expected_path = file.with_extension("stdout");
-
-        if !expected_path.exists() {
-            failures.push(format!("{test_name}: missing .stdout file"));
-            continue;
-        }
-
-        let (_stdout, stderr, code) = run_koja(file);
-
-        if code == 0 {
-            failures.push(format!(
-                "{test_name}: expected compilation failure but succeeded"
-            ));
-            continue;
-        }
-
-        let expected = fs::read_to_string(&expected_path).unwrap();
-        let pattern = expected.trim();
-        if !stderr.contains(pattern) {
-            failures.push(format!(
-                "{test_name}: stderr does not contain expected pattern\n\
-                 expected pattern: {pattern:?}\n\
-                 actual stderr:\n{stderr}"
-            ));
-        }
-    }
-
-    if !failures.is_empty() {
-        panic!(
-            "\n{} {label} test(s) failed:\n\n{}",
-            failures.len(),
-            failures.join("\n---\n")
-        );
-    }
-}
-
-/// Runtime-fault fixtures run under both backends: panic messages are
-/// shared constants (`** (panic) <message>` from LLVM's `__koja_panic`
-/// and the interpreter's `RuntimeError::Panicked` alike), so the same
-/// expected-stderr pattern pins cross-backend fault parity. The
-/// backtrace-frames assertion stays in the LLVM-only
-/// `lang_panic_backtrace` test.
-fn run_runtime_fail_dir(dir: &Path, label: &str) {
-    if !dir.exists() {
-        return;
-    }
-
-    let files = collect_test_files(dir);
-    let mut failures = Vec::new();
-
-    for file in &files {
-        let test_name = format!("{label}/{}", file.file_stem().unwrap().to_string_lossy());
-        let expected_path = file.with_extension("stderr");
-
-        if !expected_path.exists() {
-            failures.push(format!("{test_name}: missing .stderr file"));
-            continue;
-        }
-        let expected = fs::read_to_string(&expected_path).unwrap();
-        let pattern = expected.trim();
-
-        for &backend in backends_for(file) {
-            let (_stdout, stderr, code) = run_koja_backend(file, backend);
-
-            if code == 0 {
-                failures.push(format!(
-                    "{test_name} ({backend}): expected runtime failure but exited with 0"
-                ));
-                continue;
-            }
-
-            if !stderr.contains(pattern) {
-                failures.push(format!(
-                    "{test_name} ({backend}): stderr does not contain expected pattern\n\
-                     expected pattern: {pattern:?}\n\
-                     actual stderr:\n{stderr}"
-                ));
-            }
-        }
-    }
-
-    if !failures.is_empty() {
-        panic!(
-            "\n{} {label} test(s) failed:\n\n{}",
-            failures.len(),
-            failures.join("\n---\n")
-        );
     }
 }
 
@@ -403,45 +114,7 @@ fn run_project_dir_backend(dir: &Path, label: &str, backend: &str, extra_args: &
     }
 }
 
-fn diff_lines(actual: &str, expected: &str) -> String {
-    let actual_lines: Vec<&str> = actual.lines().collect();
-    let expected_lines: Vec<&str> = expected.lines().collect();
-    let mut diff = String::new();
-    let max = actual_lines.len().max(expected_lines.len());
-    for i in 0..max {
-        let a = actual_lines.get(i).unwrap_or(&"<missing>");
-        let e = expected_lines.get(i).unwrap_or(&"<missing>");
-        if a != e {
-            diff.push_str(&format!(
-                "  line {}: expected {:?}, got {:?}\n",
-                i + 1,
-                e,
-                a
-            ));
-        }
-    }
-    diff
-}
-
 macro_rules! lang_test_dir {
-    ($name:ident, $dir:expr) => {
-        #[test]
-        fn $name() {
-            run_pass_dir(&lang_dir().join($dir), $dir);
-        }
-    };
-    ($name:ident, $dir:expr, compile_fail) => {
-        #[test]
-        fn $name() {
-            run_compile_fail_dir(&lang_dir().join($dir), $dir);
-        }
-    };
-    ($name:ident, $dir:expr, runtime_fail) => {
-        #[test]
-        fn $name() {
-            run_runtime_fail_dir(&lang_dir().join($dir), $dir);
-        }
-    };
     ($name:ident, $dir:expr, project) => {
         #[test]
         fn $name() {
@@ -455,27 +128,6 @@ macro_rules! lang_test_dir {
         }
     };
 }
-
-// Pass tests
-lang_test_dir!(lang_basics, "basics");
-lang_test_dir!(lang_functions, "functions");
-lang_test_dir!(lang_types, "types");
-lang_test_dir!(lang_generics, "generics");
-lang_test_dir!(lang_protocols, "protocols");
-lang_test_dir!(lang_collections, "collections");
-lang_test_dir!(lang_error_handling, "error_handling");
-lang_test_dir!(lang_tuples, "tuples");
-lang_test_dir!(lang_ownership, "ownership");
-lang_test_dir!(lang_io, "io");
-// Memory-reclaim regressions: process payload lifecycles (spawn
-// config/state, delivered + undelivered messages, stale replies,
-// signal-only teardown) and the match-subject release, asserted via
-// `koja_rt_live_blocks` deltas.
-lang_test_dir!(lang_memory, "memory");
-
-// Failure tests
-lang_test_dir!(lang_compile_fail, "compile_fail", compile_fail);
-lang_test_dir!(lang_runtime_fail, "runtime_fail", runtime_fail);
 
 /// Backtrace smoke test: a debug `koja run` of the `panic_backtrace`
 /// fixture must surface the user's Koja call chain, including the `crash`
