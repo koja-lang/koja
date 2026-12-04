@@ -45,6 +45,11 @@ is therefore proportional to collection size. User-defined composites recurse
 through the representation of their fields rather than owning one universal
 reference-counted block.
 
+A block with a negative count is immortal. A copy and a drop leave the count
+untouched, and nothing frees the block. Static data has this form. So does
+each block of a constant that the program builds at start (see
+[Concurrency](#concurrency)).
+
 The compiler synthesizes clone and drop glue for managed composites. Physical
 sharing inside leaves and closure environments is not observable as aliasing.
 
@@ -111,6 +116,8 @@ ownership-shaped operations required on normal control-flow edges.
 - Composite glue recursively processes managed fields and elements.
 - Closure glue manages captured environments.
 - `DeepCopy` marks a process-boundary semantic copy.
+- Immortal glue makes the blocks of a built constant immortal. Only the native
+  backend calls it.
 
 The elaborate pass registers required glue. IR sealing validates the resulting
 program shape. Missing or malformed glue is a compiler failure, not a
@@ -156,6 +163,20 @@ non-atomic reference counts because native process-boundary transport
 deep-copies them. A process may migrate between workers only while it is not
 executing.
 
+A constant is the one managed value that more than one process reads without a
+deep copy. Each read copies the value, and a copy of a live block writes its
+count. So no block of a constant has a live count. A constant in static data
+is immortal from the start. A built constant holds a value that static data
+cannot express, such as a list or a recursive value. The entry process builds
+it before it runs user code and before a second process exists. It then calls
+the `$immortal$` glue of the type, which sets the count of each leaf block,
+box, and closure environment that the value reaches. A collection buffer has
+no count, and the glue walks its elements. The interpreter runs every process
+on one thread and does not call the glue.
+
+A value that a closure in a built constant captures keeps a live count. See
+"A closure capture in a built constant keeps a live count" in `GAPS.md`.
+
 Koja exposes no safe managed shared mutable heap. Shared application state is
 modeled through processes and typed messages. Foreign pointers can bypass this
 model and require external synchronization.
@@ -186,7 +207,8 @@ Automated coverage has distinct layers.
 - Language fixtures check value-semantics behavior on both backends.
 - LLVM memory fixtures use `koja_rt_live_blocks` to check the native allocator
   returns to a baseline after selected patterns.
-- Compiler tests check glue discovery, synthesis, and sealing.
+- Compiler tests check glue discovery, synthesis, and sealing. They also check
+  that the init of a built constant calls the immortal glue before the store.
 - Process fixtures cover dead targets, stale replies, queued mail, spawned
   process state, and recursive indirect reclamation.
 

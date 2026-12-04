@@ -620,6 +620,13 @@ fn execute_function<'a, R: CallResolver>(
              closures via the host GC and never invokes it",
                 function.symbol,
             ),
+            // Immortal glue stamps the counts of a built constant in
+            // the LLVM heap. Host values have no such counts.
+            FunctionKind::ImmortalGlue => panic!(
+                "interpreter: `$immortal$` glue `{}` is LLVM-only. Eval values carry no \
+             reference count, so eval never invokes it",
+                function.symbol,
+            ),
             FunctionKind::SpawnWrapper { .. } => panic!(
                 "interpreter: direct `Call` to spawn wrapper `{}`, which must dispatch via \
              `Spawn` (seal invariant violation)",

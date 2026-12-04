@@ -173,6 +173,13 @@ pub fn drop_glue_symbol(ty: &IRType) -> IRSymbol {
     glue_base(ty).derived(".$drop$")
 }
 
+/// Symbol of the synthesized immortal glue for `ty`
+/// (`<type>.$immortal$`). Same rooting and collision-free guarantee as
+/// [`clone_glue_symbol`].
+pub fn immortal_glue_symbol(ty: &IRType) -> IRSymbol {
+    glue_base(ty).derived(".$immortal$")
+}
+
 /// Symbol of the synthesized *by-pointer* envelope-payload drop shim
 /// for `ty` (`<type>.$envdrop$`). The runtime's type-erased discard
 /// path (`koja-runtime-posix/src/wire.rs`) frees an undelivered message by

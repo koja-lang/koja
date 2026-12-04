@@ -36,6 +36,11 @@ pub const LENGTH_OFFSET: usize = 8;
 /// header word (see the closure env header note on
 /// [`LENGTH_OFFSET`]).
 pub const COPY_FN_OFFSET: usize = 16;
+/// The count [`koja_rc_immortal`] writes to make a block immortal.
+/// Any negative count is immortal. Codegen writes the same value into
+/// static blocks, mirrored by `koja-ir-llvm`'s
+/// `emit::heap_layout::RC_IMMORTAL`.
+pub const RC_IMMORTAL: i64 = i64::MIN;
 /// Number of bits in a byte, used for bit-length / byte-length conversions.
 pub const BITS_PER_BYTE: usize = 8;
 
@@ -143,6 +148,28 @@ pub unsafe extern "C" fn koja_rc_dec(base: *mut u8) {
         } else {
             *base.cast::<i64>() = remaining;
         }
+    }
+}
+
+/// Make an rc-managed block immortal, so [`koja_rc_inc`] and
+/// [`koja_rc_dec`] leave it untouched from now on. `base` points at
+/// the block base (the `i64 rc` word). Null is a no-op. A block that
+/// is already immortal is not written, because it can live in
+/// read-only data.
+///
+/// # Safety
+/// `base` must be null or the base of a live rc-managed block. No
+/// other thread may hold a reference to the block during the call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn koja_rc_immortal(base: *mut u8) {
+    if base.is_null() {
+        return;
+    }
+    unsafe {
+        if *base.cast::<i64>() < 0 {
+            return;
+        }
+        *base.cast::<i64>() = RC_IMMORTAL;
     }
 }
 
@@ -460,6 +487,29 @@ mod tests {
         assert!(unsafe { grow_unique_block(payload, 1) }.is_none());
         unsafe { *base.cast::<i64>() = i64::MIN };
         assert!(unsafe { grow_unique_block(payload, 1) }.is_none());
+        unsafe { free_block(payload) };
+    }
+
+    #[test]
+    fn immortal_block_ignores_inc_and_dec() {
+        let payload = unsafe { alloc_koja_string(b"abc") } as *mut u8;
+        let base = unsafe { payload.sub(BLOCK_HEADER_SIZE) };
+        unsafe { koja_rc_immortal(base) };
+        unsafe { koja_rc_inc(base) };
+        unsafe { koja_rc_dec(base) };
+        unsafe { koja_rc_dec(base) };
+        assert_eq!(unsafe { *base.cast::<i64>() }, RC_IMMORTAL);
+        unsafe { free_block(payload) };
+    }
+
+    #[test]
+    fn immortal_stamp_keeps_a_negative_count() {
+        let payload = unsafe { alloc_koja_string(b"abc") } as *mut u8;
+        let base = unsafe { payload.sub(BLOCK_HEADER_SIZE) };
+        unsafe { *base.cast::<i64>() = -1 };
+        unsafe { koja_rc_immortal(base) };
+        assert_eq!(unsafe { *base.cast::<i64>() }, -1);
+        unsafe { koja_rc_immortal(ptr::null_mut()) };
         unsafe { free_block(payload) };
     }
 }

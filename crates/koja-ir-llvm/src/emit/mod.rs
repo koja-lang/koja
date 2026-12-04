@@ -29,6 +29,7 @@ pub(crate) mod constants;
 mod deep_copy;
 pub(crate) mod enums;
 pub(crate) mod heap_layout;
+pub(crate) mod immortal_glue;
 mod indirect;
 mod instruction;
 mod locals;

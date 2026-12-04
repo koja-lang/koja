@@ -28,7 +28,9 @@
 use inkwell::AddressSpace;
 use inkwell::IntPredicate;
 use inkwell::values::{BasicValueEnum, FunctionValue, IntValue, PointerValue};
-use koja_ir::mangling::{clone_glue_symbol, deep_copy_glue_symbol, drop_glue_symbol};
+use koja_ir::mangling::{
+    clone_glue_symbol, deep_copy_glue_symbol, drop_glue_symbol, immortal_glue_symbol,
+};
 use koja_ir::{IRSymbol, IRType};
 
 use crate::ctx::EmitContext;
@@ -37,7 +39,7 @@ use crate::emit::heap_layout::{block_base, is_heap_leaf};
 use crate::error::{IceExt, LlvmError};
 use crate::runtime::{
     declare_closure_deep_copy_extern, declare_closure_rc_dec_extern, declare_heap_deep_copy_extern,
-    declare_rc_dec_extern, declare_rc_inc_extern,
+    declare_rc_dec_extern, declare_rc_immortal_extern, declare_rc_inc_extern,
 };
 use crate::types::{closure_fat_ptr_type, ir_basic_type};
 
@@ -84,6 +86,10 @@ pub(crate) enum ElementOp {
     /// Sever every share with a fresh block or env, or `deep_copy_T`
     /// for a composite. The process-boundary analog of `Acquire`.
     DeepCopy,
+    /// Make the block of a heap leaf or closure env immortal, and
+    /// call `immortal_T` for a composite. Only the immortal glue of a
+    /// built constant applies it.
+    Immortal,
     /// Hand the reference back, `rc--` on a heap leaf or closure env
     /// and `drop_T` for a composite.
     Release,
@@ -110,6 +116,10 @@ pub(crate) fn apply_in_slot<'ctx>(
                 let copy = ctx.call_basic(deep_copy, &[payload.into()], "elem.deep_copy")?;
                 ctx.builder.build_store(slot, copy).or_ice().map(|_| ())
             }
+            ElementOp::Immortal => {
+                let base = block_base(ctx, payload, "elem.block_base")?;
+                ctx.call_rt_unit(declare_rc_immortal_extern, &[base.into()])
+            }
             ElementOp::Release => {
                 let base = block_base(ctx, payload, "elem.block_base")?;
                 ctx.call_rt_unit(declare_rc_dec_extern, &[base.into()])
@@ -125,6 +135,7 @@ pub(crate) fn apply_in_slot<'ctx>(
                 let copy = ctx.call_basic(deep_copy, &[env.into()], "elem.env_deep_copy")?;
                 ctx.builder.build_store(env_slot, copy).or_ice().map(|_| ())
             }
+            ElementOp::Immortal => ctx.call_rt_unit(declare_rc_immortal_extern, &[env.into()]),
             ElementOp::Release => ctx.call_rt_unit(declare_closure_rc_dec_extern, &[env.into()]),
         }
     } else if let Some(glue) = ctx.declared_function(&glue_symbol(op, element)) {
@@ -135,7 +146,7 @@ pub(crate) fn apply_in_slot<'ctx>(
                 let copied = ctx.call_basic(glue, &[value.into()], glue_label(op))?;
                 ctx.builder.build_store(slot, copied).or_ice().map(|_| ())
             }
-            ElementOp::Release => ctx
+            ElementOp::Immortal | ElementOp::Release => ctx
                 .builder
                 .build_call(glue, &[value.into()], glue_label(op))
                 .or_ice()
@@ -151,6 +162,7 @@ fn glue_symbol(op: ElementOp, element: &IRType) -> IRSymbol {
     match op {
         ElementOp::Acquire => clone_glue_symbol(element),
         ElementOp::DeepCopy => deep_copy_glue_symbol(element),
+        ElementOp::Immortal => immortal_glue_symbol(element),
         ElementOp::Release => drop_glue_symbol(element),
     }
 }
@@ -160,6 +172,7 @@ fn glue_label(op: ElementOp) -> &'static str {
     match op {
         ElementOp::Acquire => "elem.clone",
         ElementOp::DeepCopy => "elem.deep_copy",
+        ElementOp::Immortal => "elem.immortal",
         ElementOp::Release => "elem.drop",
     }
 }
@@ -198,9 +211,9 @@ pub(crate) fn walk_buffer<'ctx>(
     })
 }
 
-/// Whether `element` carries any acquire / deep-copy / release work:
-/// a heap leaf (rc), a closure (env rc), or a composite with declared
-/// glue. Scalars and no-glue aggregates answer `false`, letting the
+/// Whether `element` carries any acquire / deep-copy / release /
+/// immortal work: a heap leaf (rc), a closure (env rc), or a composite
+/// with declared glue. Scalars and no-glue aggregates answer `false`, letting the
 /// buffer walks skip entirely.
 fn owns_heap<'ctx>(ctx: &EmitContext<'ctx>, element: &IRType) -> bool {
     is_heap_leaf(element)
@@ -208,6 +221,9 @@ fn owns_heap<'ctx>(ctx: &EmitContext<'ctx>, element: &IRType) -> bool {
         || ctx.declared_function(&clone_glue_symbol(element)).is_some()
         || ctx
             .declared_function(&deep_copy_glue_symbol(element))
+            .is_some()
+        || ctx
+            .declared_function(&immortal_glue_symbol(element))
             .is_some()
 }
 

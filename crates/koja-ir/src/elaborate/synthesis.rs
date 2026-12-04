@@ -4,6 +4,8 @@
 //! self-contained CFG that projects each constituent, acquires /
 //! releases it (recursing into the constituent's own glue by
 //! `Call`), and, for the copy family, rebuilds the aggregate.
+//! [`immortal_body`] reuses the drop walk and calls the immortal glue
+//! of each constituent.
 //!
 //! Every body's single parameter is [`SELF_VALUE`] (`ValueId(0)`),
 //! typed as the operand. Fresh SSA values number from 1 and blocks
@@ -21,7 +23,9 @@ use crate::enum_decl::{EnumPayloadInit, IRVariantPayload};
 use crate::function::{
     BranchTarget, IRBasicBlock, IRBlockId, IRIndirectSlot, IRInstruction, IRSymbol, IRTerminator,
 };
-use crate::mangling::{clone_glue_symbol, deep_copy_glue_symbol, drop_glue_symbol};
+use crate::mangling::{
+    clone_glue_symbol, deep_copy_glue_symbol, drop_glue_symbol, immortal_glue_symbol,
+};
 use crate::package::IRPackage;
 use crate::struct_decl::StructFieldInit;
 use crate::types::{ConstValue, IRBinOp, IRType, ValueId};
@@ -85,7 +89,29 @@ pub(super) fn copy_body(ty: &IRType, packages: &[IRPackage], mode: CopyMode) -> 
 /// Build the `drop_T` body for an aggregate `ty`. Panics if `ty` is
 /// not a synthesizable aggregate. Callers gate on [`super::is_aggregate`].
 pub(super) fn drop_body(ty: &IRType, packages: &[IRPackage]) -> Vec<IRBasicBlock> {
+    release_body(ty, packages, ReleaseMode::Drop)
+}
+
+/// Build the `immortal_T` body for an aggregate `ty`, with the same
+/// walk as [`drop_body`]. Panics if `ty` is not a synthesizable
+/// aggregate.
+pub(super) fn immortal_body(ty: &IRType, packages: &[IRPackage]) -> Vec<IRBasicBlock> {
+    release_body(ty, packages, ReleaseMode::Immortal)
+}
+
+/// What the release walk does at each heap-managed constituent.
+#[derive(Clone, Copy)]
+enum ReleaseMode {
+    /// Hand the reference back.
+    Drop,
+    /// Make the blocks of the constituent immortal through its
+    /// `immortal_T` glue.
+    Immortal,
+}
+
+fn release_body(ty: &IRType, packages: &[IRPackage], mode: ReleaseMode) -> Vec<IRBasicBlock> {
     let mut synthesizer = Synthesizer::new(CopyMode::Clone);
+    synthesizer.release_mode = mode;
     match ty {
         IRType::Struct(symbol) => synthesizer.struct_drop(symbol, packages),
         IRType::Enum(symbol) => synthesizer.enum_drop(symbol, packages),
@@ -94,7 +120,7 @@ pub(super) fn drop_body(ty: &IRType, packages: &[IRPackage]) -> Vec<IRBasicBlock
             let members = union_members_in(packages, ty).unwrap_or_default();
             synthesizer.union_drop(ty, members, packages)
         }
-        other => panic!("elaborate synthesis: drop_body on non-aggregate {other:?}"),
+        other => panic!("elaborate synthesis: release body on non-aggregate {other:?}"),
     }
     synthesizer.finish()
 }
@@ -127,11 +153,13 @@ fn disposition(ty: &IRType, packages: &[IRPackage]) -> Disposition {
 /// plus the fresh-value / fresh-block counters lowering would
 /// otherwise own on its `FnLowerCtx`. `mode` selects the copy
 /// family [`Self::acquire`] emits. Drop bodies never consult it.
+/// `release_mode` selects what [`Self::release`] emits.
 struct Synthesizer {
     cfg: CFGBuilder,
     mode: CopyMode,
     next_block: u32,
     next_value: u32,
+    release_mode: ReleaseMode,
 }
 
 impl Synthesizer {
@@ -142,6 +170,7 @@ impl Synthesizer {
             next_block: 0,
             // 0 is the `self` parameter, so bodies number from 1.
             next_value: 1,
+            release_mode: ReleaseMode::Drop,
         }
     }
 
@@ -218,28 +247,36 @@ impl Synthesizer {
     /// constituents. An [`IRType::Indirect`] `ty` is the boxed
     /// projection, released inline as an rc-aware `DropValue` (drop
     /// contents + free at rc 1, decrement otherwise).
+    ///
+    /// Under [`ReleaseMode::Immortal`] every heap-managed constituent
+    /// calls its `immortal_T` glue, leaves and boxes included.
     fn release(&mut self, block: IRBlockId, value: ValueId, ty: &IRType, packages: &[IRPackage]) {
-        match disposition(ty, packages) {
-            Disposition::Trivial => {}
-            Disposition::Inline => self.append(
-                block,
-                IRInstruction::DropValue {
-                    value,
-                    ty: ty.clone(),
-                },
-            ),
-            Disposition::Glue => {
-                let dest = self.value();
+        let callee = match (disposition(ty, packages), self.release_mode) {
+            (Disposition::Trivial, _) => return,
+            (Disposition::Inline, ReleaseMode::Drop) => {
                 self.append(
                     block,
-                    IRInstruction::Call {
-                        dest,
-                        callee: drop_glue_symbol(ty),
-                        args: vec![value],
+                    IRInstruction::DropValue {
+                        value,
+                        ty: ty.clone(),
                     },
                 );
+                return;
             }
-        }
+            (Disposition::Glue, ReleaseMode::Drop) => drop_glue_symbol(ty),
+            (Disposition::Inline | Disposition::Glue, ReleaseMode::Immortal) => {
+                immortal_glue_symbol(ty)
+            }
+        };
+        let dest = self.value();
+        self.append(
+            block,
+            IRInstruction::Call {
+                dest,
+                callee,
+                args: vec![value],
+            },
+        );
     }
 
     // --- struct ----------------------------------------------------

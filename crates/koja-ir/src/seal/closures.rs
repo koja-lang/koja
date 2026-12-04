@@ -50,6 +50,7 @@ pub(super) fn seal_closure_decls(pkg: &IRPackage, declarations: &Declarations<'_
             | FunctionKind::DeepCopyGlue
             | FunctionKind::DropGlue
             | FunctionKind::Extern(_)
+            | FunctionKind::ImmortalGlue
             | FunctionKind::Intrinsic(_)
             | FunctionKind::ProcessEntryWrapper { .. }
             | FunctionKind::Regular
@@ -282,6 +283,7 @@ fn kind_label(kind: &FunctionKind) -> &'static str {
         FunctionKind::DropGlue => "DropGlue",
         FunctionKind::EqClosureGlue { .. } => "EqClosureGlue",
         FunctionKind::Extern(_) => "Extern",
+        FunctionKind::ImmortalGlue => "ImmortalGlue",
         FunctionKind::Intrinsic(_) => "Intrinsic",
         FunctionKind::ProcessEntryWrapper { .. } => "ProcessEntryWrapper",
         FunctionKind::Regular => "Regular",

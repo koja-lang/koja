@@ -39,14 +39,18 @@ pub(super) fn seal_package(pkg: &IRPackage, declarations: &Declarations<'_>) {
 fn seal_function(function: &IRFunction, declarations: &Declarations<'_>) {
     let owner = format!("function `{}`", function.symbol);
     match &function.kind {
-        FunctionKind::CloneGlue | FunctionKind::DeepCopyGlue | FunctionKind::DropGlue => {
+        FunctionKind::CloneGlue
+        | FunctionKind::DeepCopyGlue
+        | FunctionKind::DropGlue
+        | FunctionKind::ImmortalGlue => {
             // Glue bodies come in two shapes, both valid. Aggregate
             // glue (struct, enum, tuple, or union) carries a full
             // elaborate-synthesized CFG, validated by the standard
             // SSA / block walk below. Collection glue (`List` / `Map`
             // / `Set`) lowers empty and is synthesized at emit time
             // from the operand type, caught by the empty-blocks
-            // early-return after the parameter checks.
+            // early-return after the parameter checks. Immortal glue
+            // also lowers empty for a leaf, a box, and a closure.
         }
         FunctionKind::CopyClosureGlue { .. } => {
             if !function.blocks.is_empty() {

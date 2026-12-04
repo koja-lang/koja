@@ -39,6 +39,7 @@ pub(crate) const MEMSET_SYMBOL: &str = "memset";
 pub(crate) const PACK_BITS_SYMBOL: &str = "__koja_pack_bits";
 pub(crate) const PANIC_SYMBOL: &str = "__koja_panic";
 pub(crate) const RC_DEC_SYMBOL: &str = "koja_rc_dec";
+pub(crate) const RC_IMMORTAL_SYMBOL: &str = "koja_rc_immortal";
 pub(crate) const RC_INC_SYMBOL: &str = "koja_rc_inc";
 pub(crate) const RT_BUILD_ARGV_SYMBOL: &str = "koja_rt_build_argv";
 pub(crate) const RT_CALL_RECEIVE_SYMBOL: &str = "koja_rt_call_receive";
@@ -297,6 +298,13 @@ pub(crate) fn declare_panic_extern<'ctx>(ctx: &EmitContext<'ctx>) -> FunctionVal
 /// `void koja_rc_dec(i8* base)`, taking the block base.
 pub(crate) fn declare_rc_dec_extern<'ctx>(ctx: &EmitContext<'ctx>) -> FunctionValue<'ctx> {
     declare_with(ctx, RC_DEC_SYMBOL, &[Ty::Ptr], Ty::Void)
+}
+
+/// Declare (or look up) the `koja_rc_immortal` extern. Signature:
+/// `void koja_rc_immortal(i8* base)`, taking the block base. Makes
+/// the block immortal. Null and immortal blocks are no-ops.
+pub(crate) fn declare_rc_immortal_extern<'ctx>(ctx: &EmitContext<'ctx>) -> FunctionValue<'ctx> {
+    declare_with(ctx, RC_IMMORTAL_SYMBOL, &[Ty::Ptr], Ty::Void)
 }
 
 /// Declare (or look up) the `koja_rc_inc` extern. Signature:

@@ -23,6 +23,9 @@ use koja_ir::{
 
 use crate::ctx::{ClosureFrame, EmitContext, TcoFrame};
 use crate::debug::display_name;
+use crate::emit::closures::emit_copy_closure_glue_body;
+use crate::emit::collection_glue::emit_collection_glue_body;
+use crate::emit::immortal_glue::emit_immortal_glue_body;
 use crate::emit::process::{emit_process_entry_wrapper_body, emit_spawn_wrapper_body};
 use crate::emit::{self, BlockMap, ValueMap};
 use crate::error::{IceExt, LlvmError};
@@ -51,6 +54,7 @@ pub(crate) fn declare_function<'ctx>(
         FunctionKind::CloneGlue
         | FunctionKind::DeepCopyGlue
         | FunctionKind::DropGlue
+        | FunctionKind::ImmortalGlue
         | FunctionKind::Intrinsic(_)
         | FunctionKind::ProcessEntryWrapper { .. }
         | FunctionKind::Regular
@@ -160,27 +164,27 @@ pub(crate) fn define_function<'ctx>(
             // Env deep-copy glue has no IR body at all (it returns a
             // raw env pointer). Synthesize the whole `i8* (i8*)` body
             // from the capture layout.
-            return emit::closures::emit_copy_closure_glue_body(
-                ctx,
-                function,
-                llvm_function,
-                env_layout,
-            );
+            return emit_copy_closure_glue_body(ctx, function, llvm_function, env_layout);
         }
         FunctionKind::CloneGlue | FunctionKind::DeepCopyGlue | FunctionKind::DropGlue => {
             if function.blocks.is_empty() {
                 // Collection glue uses a runtime-shaped deep-copy or
                 // element walk synthesized from the operand type at
                 // emit time, not from an IR CFG.
-                return emit::collection_glue::emit_collection_glue_body(
-                    ctx,
-                    function,
-                    llvm_function,
-                );
+                return emit_collection_glue_body(ctx, function, llvm_function);
             }
             // Aggregate glue (struct / enum / union) carries a full
             // `elaborate`-synthesized CFG. Emit it exactly like a
             // `Regular` body (no closure env).
+            None
+        }
+        FunctionKind::ImmortalGlue => {
+            if function.blocks.is_empty() {
+                // A leaf, a box, a closure, and a collection get
+                // their body at emit time from the operand type.
+                return emit_immortal_glue_body(ctx, function, llvm_function);
+            }
+            // An aggregate carries an `elaborate`-synthesized CFG.
             None
         }
         FunctionKind::Intrinsic(id) => {

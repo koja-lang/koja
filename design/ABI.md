@@ -47,14 +47,19 @@ block base                              payload pointer
 SSA values and runtime pointers always address the **first payload byte**. The
 headers are reached by negative offsets.
 
-| Constant            | Value      | Meaning                                                                 |
-| ------------------- | ---------- | ----------------------------------------------------------------------- |
-| `BLOCK_HEADER_SIZE` | 16         | payload → block base distance                                           |
-| `LENGTH_OFFSET`     | 8          | payload → `bit_length` word distance                                    |
-| `RC_IMMORTAL`       | `i64::MIN` | rodata sentinel, any `rc < 0` is immortal (inc/dec no-ops, never freed) |
+| Constant            | Value      | Meaning                                                                |
+| ------------------- | ---------- | ---------------------------------------------------------------------- |
+| `BLOCK_HEADER_SIZE` | 16         | payload → block base distance                                          |
+| `LENGTH_OFFSET`     | 8          | payload → `bit_length` word distance                                   |
+| `RC_IMMORTAL`       | `i64::MIN` | immortal count, any `rc < 0` is immortal (inc/dec no-ops, never freed) |
 
-- Authoritative: `koja-runtime-posix/src/util.rs` (`BLOCK_HEADER_SIZE`, `LENGTH_OFFSET`, immortality is the `rc < 0`
-  test in `koja_rc_inc` / `koja_rc_dec`).
+Static data carries `RC_IMMORTAL` from the start. `koja_rc_immortal` writes it
+into each block of a constant that the program builds at start, before a
+process can read the constant. It takes the block base, and it does not write
+a null pointer or a block that is immortal already.
+
+- Authoritative: `koja-runtime-posix/src/util.rs` (`BLOCK_HEADER_SIZE`, `LENGTH_OFFSET`, `RC_IMMORTAL`, immortality
+  is the `rc < 0` test in `koja_rc_inc` / `koja_rc_dec`).
 - Mirrors: `koja-ir-llvm/src/emit/heap_layout.rs` (`HEADER_BYTES`, `LENGTH_OFFSET`, `RC_IMMORTAL`),
   `koja-ir-eval/src/abi.rs` (`BLOCK_HEADER_SIZE`, `LENGTH_OFFSET`).
 - Human spec for which IR types are heap-backed: `koja-ir/src/types.rs` doc comments.

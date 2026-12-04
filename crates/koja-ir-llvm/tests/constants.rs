@@ -226,6 +226,146 @@ fn built_constant_has_one_global_one_init_call_and_a_load_per_read() {
 }
 
 #[test]
+fn init_makes_a_built_constant_immortal_before_the_store() {
+    // Every process reads `TREE` and `LABEL`. The init hands each
+    // value to the `$immortal$` glue of its type before the store.
+    let source = "
+        enum Bst
+          Empty
+          Node(Int, Bst, Bst)
+        end
+
+        struct Label
+          text: String
+        end
+
+        impl IntLiteral for Label
+          fn from_int(value: Int) -> Self
+            Label{text: \"id-#{value}\"}
+          end
+        end
+
+        const TREE = Bst.Node(1, Bst.Empty, Bst.Empty)
+        const LABEL: Label = 42
+
+        fn size(tree: Bst) -> Int
+          match tree
+            Bst.Empty -> 0
+            Bst.Node(_, left, right) -> 1 + size(left) + size(right)
+          end
+        end
+
+        size(TREE) + LABEL.text.byte_length()
+        ";
+
+    let script = lower_script_source(&dedent(source));
+    let ir_text =
+        emit_script_llvm_ir(&script, APP_NAME).expect("emit_script_llvm_ir should succeed");
+
+    let init = extract_function_body(&ir_text, "__koja_const_init");
+    for (init_call, glue_call, store) in [
+        (
+            "@TestApp.TREE__init()",
+            "call void @\"TestApp.Bst.$immortal$\"(",
+            "ptr @koja_const.TestApp.TREE",
+        ),
+        (
+            "@TestApp.LABEL__init()",
+            "call void @\"TestApp.Label.$immortal$\"(",
+            "ptr @koja_const.TestApp.LABEL",
+        ),
+    ] {
+        let built = init.find(init_call).expect("init calls the constant init");
+        let glue = init.find(glue_call).expect("init calls the immortal glue");
+        let stored = init.find(store).expect("init stores the value");
+        assert!(
+            built < glue && glue < stored,
+            "the glue call sits between the init call and the store:\n{init}",
+        );
+    }
+
+    // The enum glue is IR. It hands each boxed payload to the box
+    // shell, which stamps the box and then walks the contents.
+    let enum_glue = extract_function_body(&ir_text, "\"TestApp.Bst.$immortal$\"");
+    assert_contains(
+        enum_glue,
+        "call void @\"Indirect_$TestApp.Bst$.$immortal$\"(",
+    );
+    let box_glue = extract_function_body(&ir_text, "\"Indirect_$TestApp.Bst$.$immortal$\"");
+    let stamp = box_glue
+        .find("call void @koja_rc_immortal(")
+        .expect("the box shell stamps the box");
+    let walk = box_glue
+        .find("call void @\"TestApp.Bst.$immortal$\"(")
+        .expect("the box shell walks the contents");
+    assert!(
+        stamp < walk,
+        "stamp the box before the contents:\n{box_glue}"
+    );
+    assert_not_contains(box_glue, "koja_rc_dec");
+    assert_not_contains(box_glue, "free");
+
+    // The string shell stamps the block of the string.
+    let string_glue = extract_function_body(&ir_text, "\"String.$immortal$\"");
+    assert_contains(string_glue, "call void @koja_rc_immortal(");
+}
+
+#[test]
+fn init_walks_the_elements_of_a_built_collection_constant() {
+    // A collection buffer has no count. The shell walks the elements
+    // and frees nothing.
+    let source = "
+        const NAMES = [\"a\", \"b\"]
+        const PORTS = [\"http\": 80]
+
+        NAMES.length() + PORTS.length()
+        ";
+
+    let script = lower_script_source(&dedent(source));
+    let ir_text =
+        emit_script_llvm_ir(&script, APP_NAME).expect("emit_script_llvm_ir should succeed");
+
+    let init = extract_function_body(&ir_text, "__koja_const_init");
+    assert_contains(init, "call void @\"List_$String$.$immortal$\"(");
+    assert_contains(init, "call void @\"Map_$String.Int64$.$immortal$\"(");
+
+    for glue in [
+        "\"List_$String$.$immortal$\"",
+        "\"Map_$String.Int64$.$immortal$\"",
+    ] {
+        let body = extract_function_body(&ir_text, glue);
+        assert_contains(body, "call void @koja_rc_immortal(");
+        assert_not_contains(body, "koja_rc_dec");
+        assert_not_contains(body, "@free");
+    }
+}
+
+#[test]
+fn built_constant_that_owns_no_heap_has_no_immortal_call() {
+    let source = "
+        enum Shape
+          Dot
+          Circle(Float)
+        end
+
+        const UNIT = Shape.Circle(1.0)
+
+        match UNIT
+          Shape.Dot -> 0
+          Shape.Circle(_) -> 1
+        end
+        ";
+
+    let script = lower_script_source(&dedent(source));
+    let ir_text =
+        emit_script_llvm_ir(&script, APP_NAME).expect("emit_script_llvm_ir should succeed");
+
+    let init = extract_function_body(&ir_text, "__koja_const_init");
+    assert_contains(init, "@TestApp.UNIT__init()");
+    assert_not_contains(init, "$immortal$");
+}
+
+#[test]
 fn init_calls_inits_in_built_constant_order_from_user_main() {
     // `ALL` sorts before `BASE` but reads it, so the IR order puts
     // `BASE` first and `__koja_const_init` must follow that order.
