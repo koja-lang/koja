@@ -406,6 +406,19 @@ list.filter(n -> n > 3)
 names.map(name -> name.upcase())
 ```
 
+A closure with more than one parameter puts the parameters in parentheses:
+
+```koja
+list.reduce(0, (acc, x) -> acc + x)
+```
+
+A parameter in parentheses can carry a type. Add one when the call does not give the type:
+
+```koja
+list.map((x: Int) -> x + 5)
+list.reduce(0, (acc: Int, x) -> acc + x)
+```
+
 A closure with no parameters writes `()` on the left of the arrow:
 
 ```koja
@@ -413,7 +426,7 @@ Task.async(() -> compute())
 assert Test.crashes(() -> list.get(5).unwrap())
 ```
 
-Both positional and named arguments accept the short form, including arguments to generic functions. Use the block form outside a call argument or when the closure needs multiple parameters or statements.
+Both positional and named arguments accept the short form, including arguments to generic functions. Use the block form outside a call argument or when the closure needs more than one statement.
 
 ### Capture Semantics
 

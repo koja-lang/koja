@@ -7,11 +7,14 @@
 //!   and > or > ternary > `rescue` > short-closure arrow
 //! - postfix forms (field access, method call, call, ternary)
 //! - the `expr -> expr` short-closure shape and its single-param /
-//!   wildcard / parenthesized variants
+//!   wildcard / parenthesized variants, and the `(a, b) -> expr`
+//!   parameter list with optional types
 //! - the error-channel forms `try expr`, `fail expr`, and
 //!   `expr rescue e -> handler`
 
-use koja_ast::ast::{BinOp, ClosureParam, Expr, ExprKind, Item, Literal, Statement, UnaryOp};
+use koja_ast::ast::{
+    BinOp, ClosureParam, Expr, ExprKind, Item, Literal, Statement, TypeExpr, UnaryOp,
+};
 use koja_ast::identifier::Resolution;
 
 mod common;
@@ -306,6 +309,102 @@ fn short_closure_in_parenthesized_context() {
     };
     assert_eq!(args.len(), 2);
     assert!(matches!(args[1].value.kind, ExprKind::ShortClosure { .. }));
+}
+
+fn short_closure_params(source: &str) -> Vec<ClosureParam> {
+    let expr = first_call_argument(source);
+    let ExprKind::ShortClosure { params, .. } = expr.kind else {
+        panic!("expected ShortClosure, got {expr:?}");
+    };
+    params
+}
+
+fn is_untyped(param: &ClosureParam, expected: &str) -> bool {
+    matches!(param, ClosureParam::Name { name, type_expr: None, .. } if name == expected)
+}
+
+fn is_typed(param: &ClosureParam, expected: &str) -> bool {
+    matches!(param, ClosureParam::Name { name, type_expr: Some(_), .. } if name == expected)
+}
+
+#[test]
+fn short_closure_two_params() {
+    let expr = first_call_argument("fold((acc, x) -> acc + x)");
+    let ExprKind::ShortClosure { params, body, .. } = &expr.kind else {
+        panic!("expected ShortClosure, got {expr:?}");
+    };
+    assert_eq!(params.len(), 2);
+    assert!(is_untyped(&params[0], "acc"));
+    assert!(is_untyped(&params[1], "x"));
+    assert!(is_binop(body, BinOp::Add));
+}
+
+#[test]
+fn short_closure_three_params() {
+    let params = short_closure_params("fold((a, b, c) -> a)");
+    assert_eq!(params.len(), 3);
+    assert!(is_untyped(&params[2], "c"));
+}
+
+#[test]
+fn short_closure_wildcard_in_param_list() {
+    let params = short_closure_params("fold((acc, _) -> acc)");
+    assert_eq!(params.len(), 2);
+    assert!(is_untyped(&params[0], "acc"));
+    assert!(matches!(&params[1], ClosureParam::Wildcard { .. }));
+}
+
+#[test]
+fn short_closure_typed_single_param() {
+    let params = short_closure_params("apply((x: Int) -> x + 5)");
+    assert_eq!(params.len(), 1);
+    assert!(is_typed(&params[0], "x"));
+}
+
+#[test]
+fn short_closure_typed_and_untyped_params() {
+    let params = short_closure_params("fold((acc: Int, x) -> acc + x)");
+    assert_eq!(params.len(), 2);
+    assert!(is_typed(&params[0], "acc"));
+    assert!(is_untyped(&params[1], "x"));
+}
+
+#[test]
+fn short_closure_union_typed_param() {
+    let params = short_closure_params("apply((x: Int | String) -> 1)");
+    assert!(matches!(
+        &params[0],
+        ClosureParam::Name {
+            type_expr: Some(TypeExpr::Union { types, .. }),
+            ..
+        } if types.len() == 2
+    ));
+}
+
+#[test]
+fn short_closure_function_typed_param() {
+    let params = short_closure_params("apply((f: fn (Int) -> Int, x) -> f(x))");
+    assert_eq!(params.len(), 2);
+    assert!(matches!(
+        &params[0],
+        ClosureParam::Name {
+            type_expr: Some(TypeExpr::Function { .. }),
+            ..
+        }
+    ));
+}
+
+#[test]
+fn short_closure_parenthesized_single_param() {
+    let params = short_closure_params("apply((x) -> x)");
+    assert_eq!(params.len(), 1);
+    assert!(is_untyped(&params[0], "x"));
+}
+
+#[test]
+fn parenthesized_tuple_argument_stays_a_tuple() {
+    let expr = first_call_argument("apply((a, b))");
+    assert!(matches!(expr.kind, ExprKind::Tuple { .. }));
 }
 
 // ---- `not` unary operator ----

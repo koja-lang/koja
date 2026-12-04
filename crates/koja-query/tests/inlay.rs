@@ -172,6 +172,25 @@ fn short_closure_params_get_types() {
 }
 
 #[test]
+fn short_closure_param_list_hints_only_untyped_params() {
+    let found = all_hints(
+        "
+        fn fold(f: fn (Int, String, Int) -> Int) -> Int
+          f(1, \"\", 2)
+        end
+
+        fn main
+          fold((a, b: String, c) -> a + c)
+        end
+        ",
+    );
+    assert_eq!(
+        found,
+        vec![param(6, 8, "f:"), ty(6, 10, ": Int"), ty(6, 24, ": Int")]
+    );
+}
+
+#[test]
 fn destructure_bindings_get_types() {
     let found = all_hints(
         r#"

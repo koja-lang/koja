@@ -86,7 +86,13 @@ impl Parser {
     }
 
     fn parse_expr_bp_with_short_closure(&mut self, min_bp: u8, allow_short_closure: bool) -> Expr {
-        let mut lhs = self.parse_prefix();
+        let mut lhs = if min_bp <= BP_ARROW
+            && let Some(close) = self.short_closure_params_end()
+        {
+            self.parse_paren_short_closure(close, allow_short_closure)
+        } else {
+            self.parse_prefix()
+        };
 
         loop {
             if matches!(self.peek(), TokenKind::Arrow) && min_bp <= BP_ARROW {
@@ -228,24 +234,8 @@ impl Parser {
     }
 
     fn parse_short_closure_tail(&mut self, lhs: Expr, allowed: bool) -> Expr {
-        if !allowed {
-            self.error_with_hint(
-                "short closures are only valid as call arguments".into(),
-                "use `fn (...) -> ... end` outside a call argument".into(),
-                self.current_span(),
-            );
-        }
-        self.advance(); // ->
-        let params = self.expr_to_closure_params(&lhs, lhs.span);
-        let body = self.parse_expr_bp(BP_ARROW);
-        let span = lhs.span.to(body.span);
-        Expr::new(
-            ExprKind::ShortClosure {
-                params,
-                body: Box::new(body),
-            },
-            span,
-        )
+        let params = self.expr_to_closure_params(&lhs);
+        self.parse_short_closure_body(params, lhs.span, allowed)
     }
 
     fn parse_rescue_tail(&mut self, subject: Expr) -> Expr {

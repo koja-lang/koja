@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A short closure takes more than one parameter, as in `list.reduce(0, (acc, x) -> acc + x)`. A parameter in parentheses can carry a type, as in `list.map((x: Int) -> x + 5)`.
+
 ### Fixed
 
 - A value in the payload of an enum variant reads its type from the variant. For a function that returns `(Connection, Result<Option<Event>, Error>)`, the line `return (conn, Result.Ok(Option.None))` compiles.
