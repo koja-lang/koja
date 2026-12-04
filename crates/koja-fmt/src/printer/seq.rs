@@ -67,10 +67,11 @@ pub(super) fn vertical(entries: Vec<SeqEntry>, spacing: Spacing, dangling: Vec<C
     let mut prev_forces = false;
 
     for entry in entries {
-        let first_line = entry
-            .leading
-            .first()
-            .map_or(entry.start_line, |c| c.span.start.line);
+        // A comment hoisted from inside the child starts after the child
+        // does, so the child's own line bounds the gap.
+        let first_line = entry.leading.first().map_or(entry.start_line, |c| {
+            c.span.start.line.min(entry.start_line)
+        });
         if let Some(prev) = prev_end {
             parts.push(hardline());
             let source_gap = first_line > prev + 1;

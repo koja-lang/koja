@@ -177,7 +177,7 @@ fn chain_comment_anchors_to_its_link() {
 }
 
 #[test]
-fn comment_between_equals_and_chain_root_forces_the_break() {
+fn comment_between_equals_and_chain_root_leads_the_statement() {
     assert_fmt_script(
         r#"
         h =
@@ -187,10 +187,9 @@ fn comment_between_equals_and_chain_root_forces_the_break() {
           .set("Connection", "close")
         "#,
         r#"
+        # a
         h =
-          HTTP.Headers
-          # a
-          .new()
+          HTTP.Headers.new()
           .set("Content-Type", "text/plain")
           .set("Connection", "close")
         "#,
@@ -276,5 +275,113 @@ fn broken_assignment_head_comment_hoists_above_statement() {
           r
         end
         "#,
+    );
+}
+
+#[test]
+fn comment_between_equals_and_list_leads_the_statement() {
+    assert_fmt_script(
+        "
+        total =
+        # note
+          [1, 2, 3]
+        ",
+        "
+        # note
+        total = [1, 2, 3]
+        ",
+    );
+}
+
+#[test]
+fn comment_between_equals_and_call_leads_the_statement() {
+    assert_fmt_script(
+        "
+        ref =
+        # note
+          Task.async(fn () -> Int 42 end)
+        ",
+        "
+        # note
+        ref = Task.async(fn () -> Int 42 end)
+        ",
+    );
+}
+
+#[test]
+fn comment_before_value_adds_no_blank_line_above_statement() {
+    assert_fmt_script(
+        "
+        first = 1
+        second =
+        # note
+          compute(first)
+        third = 3
+        ",
+        "
+        first = 1
+        # note
+        second = compute(first)
+        third = 3
+        ",
+    );
+}
+
+#[test]
+fn comment_between_field_name_and_value_leads_the_field() {
+    assert_fmt_script(
+        "
+        p = Point{x:
+        # note
+          1, y: 2}
+        ",
+        "
+        p = Point{
+          # note
+          x: 1,
+          y: 2,
+        }
+        ",
+    );
+}
+
+#[test]
+fn comment_between_map_key_and_value_leads_the_entry() {
+    assert_fmt_script(
+        "
+        m = [\"a\":
+        # note
+          1, \"b\": 2]
+        ",
+        "
+        m = [
+          # note
+          \"a\": 1,
+          \"b\": 2
+        ]
+        ",
+    );
+}
+
+#[test]
+fn comment_before_parameter_default_leads_the_parameter() {
+    assert_fmt(
+        "
+        fn compute(base: Int32 =
+        # note
+          1, scale: Int32 = 2) -> Int32
+          base * scale
+        end
+        ",
+        "
+        fn compute(
+          # note
+          base: Int32 = 1,
+          scale: Int32 = 2,
+        ) -> Int32
+
+          base * scale
+        end
+        ",
     );
 }

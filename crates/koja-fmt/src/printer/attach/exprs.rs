@@ -16,16 +16,10 @@ impl Attacher<'_> {
         match stmt {
             Statement::Expr(expr) => self.walk_expr(expr),
             Statement::Assignment { value, .. } | Statement::CompoundAssign { value, .. } => {
-                // A comment after `=` on a broken assignment's head line
-                // has no slot of its own, so hoist it above the statement.
-                let head = self.take_on_line(stmt_span(stmt).start.line, value.span.start.offset);
-                self.push(stmt_span(stmt), Slot::Leading, head);
                 self.walk_expr(value);
             }
             Statement::Destructure { pattern, value, .. } => {
                 self.walk_pattern(pattern);
-                let head = self.take_on_line(stmt_span(stmt).start.line, value.span.start.offset);
-                self.push(stmt_span(stmt), Slot::Leading, head);
                 self.walk_expr(value);
             }
             Statement::Return { value, .. } => {
@@ -41,6 +35,10 @@ impl Attacher<'_> {
         if !self.pending_before(expr.span.end.offset) {
             return;
         }
+        // A value never claims a comment that starts before it. The
+        // comment leads the innermost child that holds the value.
+        let early = self.take_before(expr.span.start.offset);
+        self.push(self.stray_owner.0, self.stray_owner.1, early);
         match &expr.kind {
             ExprKind::Ident { .. }
             | ExprKind::Literal { .. }
@@ -256,7 +254,7 @@ impl Attacher<'_> {
         // `after` clause they sit above it.
         let before_after = self.table.take(owner, Slot::Dangling);
         self.push(owner, Slot::BeforeAfter, before_after);
-        self.walk_expr(timeout);
+        self.with_stray_owner((owner, Slot::BeforeAfter), |a| a.walk_expr(timeout));
         let first_stmt = first_stmt_offset(after_body, owner.end.offset);
         self.take_header_trailing(timeout.span, timeout.span.end.line, first_stmt);
         self.walk_body(after_body, owner.end.offset, owner);
@@ -288,16 +286,18 @@ impl Attacher<'_> {
             let next_offset = arms.get(i + 1).map_or(bound, |a| a.span.start.offset);
             let leading = self.take_before(arm.span.start.offset);
             self.push(arm.span, Slot::Leading, leading);
-            self.walk_pattern(&arm.pattern);
+            self.with_stray_owner((arm.span, Slot::Leading), |a| {
+                a.walk_pattern(&arm.pattern);
 
-            let head_end = arm
-                .guard
-                .as_ref()
-                .map_or(pattern_span(&arm.pattern).end.line, |g| g.span.end.line);
-            if let Some(guard) = &arm.guard {
-                self.walk_expr(guard);
-            }
-            self.walk_arm_interior(arm.span, head_end, &arm.body, is_last, next_offset);
+                let head_end = arm
+                    .guard
+                    .as_ref()
+                    .map_or(pattern_span(&arm.pattern).end.line, |g| g.span.end.line);
+                if let Some(guard) = &arm.guard {
+                    a.walk_expr(guard);
+                }
+                a.walk_arm_interior(arm.span, head_end, &arm.body, is_last, next_offset);
+            });
         }
         let rest = self.take_before(bound);
         self.push(owner, Slot::Dangling, rest);
@@ -306,14 +306,16 @@ impl Attacher<'_> {
     fn walk_cond_arm(&mut self, arm: &CondArm, is_last: bool, next_offset: u32) {
         let leading = self.take_before(arm.span.start.offset);
         self.push(arm.span, Slot::Leading, leading);
-        self.walk_expr(&arm.condition);
-        self.walk_arm_interior(
-            arm.span,
-            arm.condition.span.end.line,
-            &arm.body,
-            is_last,
-            next_offset,
-        );
+        self.with_stray_owner((arm.span, Slot::Leading), |a| {
+            a.walk_expr(&arm.condition);
+            a.walk_arm_interior(
+                arm.span,
+                arm.condition.span.end.line,
+                &arm.body,
+                is_last,
+                next_offset,
+            );
+        });
     }
 
     /// Shared arm interior: head-line trailing, body, and the arm's

@@ -6,7 +6,9 @@
 //! `(Span, Slot)` key, in any order. Ownership is decided here, once. A
 //! comment on a construct's last line trails that construct, and any
 //! other comment belongs to the innermost enclosing block, leading the
-//! next sibling inside it or dangling before the block's terminator.
+//! next sibling inside it or dangling before the block's terminator. A
+//! value never claims a comment that starts before it. That comment leads
+//! the innermost child that holds the value.
 //!
 //! The `else` and `after` keywords have no spans in the AST, so the pass
 //! locates them in a token stream lexed from the same source.
@@ -19,6 +21,7 @@ mod exprs;
 mod items;
 
 use std::collections::HashMap;
+use std::mem;
 
 use koja_ast::ast::*;
 use koja_ast::span::Span;
@@ -98,6 +101,7 @@ pub(super) fn attach(file: &File, tokens: &[Token]) -> CommentTable {
     let mut attacher = Attacher {
         comments: &file.comments,
         pos: 0,
+        stray_owner: (file.span, Slot::Dangling),
         table: CommentTable {
             offsets: file.comments.iter().map(|c| c.span.start.offset).collect(),
             slots: HashMap::new(),
@@ -111,6 +115,8 @@ pub(super) fn attach(file: &File, tokens: &[Token]) -> CommentTable {
 struct Attacher<'a> {
     comments: &'a [Comment],
     pos: usize,
+    /// The slot that takes a comment that starts before a value.
+    stray_owner: (Span, Slot),
     table: CommentTable,
     tokens: &'a [Token],
 }
@@ -230,7 +236,7 @@ impl<'a> Attacher<'a> {
     fn walk_child(&mut self, child: &ChildInfo, next_offset: u32, walk: impl FnOnce(&mut Self)) {
         let leading = self.take_before(child.lead_offset);
         self.push(child.key, Slot::Leading, leading);
-        walk(self);
+        self.with_stray_owner((child.key, Slot::Leading), walk);
         // Comments the interior walk left behind relocate above the child
         // rather than leak into a sibling. Or-pattern separators are the
         // known case.
@@ -238,6 +244,14 @@ impl<'a> Attacher<'a> {
         self.push(child.key, Slot::Leading, strays);
         let trailing = self.take_on_line(content_end_line(child.span), next_offset);
         self.push(child.key, Slot::Trailing, trailing);
+    }
+
+    /// Runs `walk` with `owner` as the slot for a comment that starts
+    /// before a value, then restores the outer slot.
+    fn with_stray_owner(&mut self, owner: (Span, Slot), walk: impl FnOnce(&mut Self)) {
+        let outer = mem::replace(&mut self.stray_owner, owner);
+        walk(self);
+        self.stray_owner = outer;
     }
 
     /// Walks a uniform child slice, then routes region-final comments to

@@ -192,7 +192,7 @@ impl Attacher<'_> {
                 default: Some(d), ..
             } = param
             {
-                self.walk_expr(d);
+                self.with_stray_owner((span, Slot::Leading), |a| a.walk_expr(d));
             }
             // A comment on the signature's last line trails the whole
             // signature, not the parameter that happens to end there.
