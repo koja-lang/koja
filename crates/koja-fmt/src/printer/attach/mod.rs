@@ -99,9 +99,9 @@ impl CommentTable {
 /// Builds the comment table for a parsed file.
 pub(super) fn attach(file: &File, tokens: &[Token]) -> CommentTable {
     let mut attacher = Attacher {
+        child: file.span,
         comments: &file.comments,
         pos: 0,
-        stray_owner: (file.span, Slot::Dangling),
         table: CommentTable {
             offsets: file.comments.iter().map(|c| c.span.start.offset).collect(),
             slots: HashMap::new(),
@@ -113,10 +113,10 @@ pub(super) fn attach(file: &File, tokens: &[Token]) -> CommentTable {
 }
 
 struct Attacher<'a> {
+    /// The innermost open child.
+    child: Span,
     comments: &'a [Comment],
     pos: usize,
-    /// The slot that takes a comment that starts before a value.
-    stray_owner: (Span, Slot),
     table: CommentTable,
     tokens: &'a [Token],
 }
@@ -229,14 +229,21 @@ impl<'a> Attacher<'a> {
         self.push(owner, Slot::HeaderTrailing, trailing);
     }
 
+    /// Takes the child's leading comments, then walks its interior.
+    fn open_child(&mut self, key: Span, lead_offset: u32, walk: impl FnOnce(&mut Self)) {
+        let leading = self.take_before(lead_offset);
+        self.push(key, Slot::Leading, leading);
+        let outer = mem::replace(&mut self.child, key);
+        walk(self);
+        self.child = outer;
+    }
+
     /// Walks one sequence child: leading comments, interior, a safety
     /// sweep of unclaimed interior comments into `Leading`, and a
     /// trailing take on the child's last line. `next_offset` is where the
     /// following content starts (the next child, or the region bound).
     fn walk_child(&mut self, child: &ChildInfo, next_offset: u32, walk: impl FnOnce(&mut Self)) {
-        let leading = self.take_before(child.lead_offset);
-        self.push(child.key, Slot::Leading, leading);
-        self.with_stray_owner((child.key, Slot::Leading), walk);
+        self.open_child(child.key, child.lead_offset, walk);
         // Comments the interior walk left behind relocate above the child
         // rather than leak into a sibling. Or-pattern separators are the
         // known case.
@@ -244,14 +251,6 @@ impl<'a> Attacher<'a> {
         self.push(child.key, Slot::Leading, strays);
         let trailing = self.take_on_line(content_end_line(child.span), next_offset);
         self.push(child.key, Slot::Trailing, trailing);
-    }
-
-    /// Runs `walk` with `owner` as the slot for a comment that starts
-    /// before a value, then restores the outer slot.
-    fn with_stray_owner(&mut self, owner: (Span, Slot), walk: impl FnOnce(&mut Self)) {
-        let outer = mem::replace(&mut self.stray_owner, owner);
-        walk(self);
-        self.stray_owner = outer;
     }
 
     /// Walks a uniform child slice, then routes region-final comments to
