@@ -71,8 +71,8 @@ pub(crate) fn emit_immortal_glue_body<'ctx>(
 }
 
 /// Stamp the box behind the payload pointer `self`, then the contents
-/// through `inner`. A null pointer is a slot that was never written.
-/// Leaves the builder in the block that returns.
+/// through `inner`. The pointer is never null, because the glue of
+/// the owner tests the slot with `IndirectPresent` before the call.
 fn immortal_box<'ctx>(
     ctx: &EmitContext<'ctx>,
     function: &IRFunction,
@@ -80,20 +80,8 @@ fn immortal_box<'ctx>(
     inner: &IRType,
 ) -> Result<(), LlvmError> {
     let payload = nth_pointer(function, llvm_function, 0, "self");
-    let stamp = ctx.context.append_basic_block(llvm_function, "stamp");
-    let done = ctx.context.append_basic_block(llvm_function, "done");
-    let is_null = ctx.builder.build_is_null(payload, "is_null").or_ice()?;
-    ctx.builder
-        .build_conditional_branch(is_null, done, stamp)
-        .or_ice()?;
-
-    ctx.builder.position_at_end(stamp);
     let base = block_base(ctx, payload, "immortal.base")?;
     ctx.call_rt_unit(declare_rc_immortal_extern, &[base.into()])?;
     // The payload pointer doubles as a `T` slot.
-    apply_in_slot(ctx, ElementOp::Immortal, inner, payload)?;
-    ctx.builder.build_unconditional_branch(done).or_ice()?;
-
-    ctx.builder.position_at_end(done);
-    Ok(())
+    apply_in_slot(ctx, ElementOp::Immortal, inner, payload)
 }

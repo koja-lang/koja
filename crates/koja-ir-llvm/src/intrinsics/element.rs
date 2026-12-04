@@ -202,7 +202,7 @@ pub(crate) fn walk_buffer<'ctx>(
     element_size: IntValue<'ctx>,
     label: &str,
 ) -> Result<(), LlvmError> {
-    if !owns_heap(ctx, element) {
+    if !owns_heap(ctx, op, element) {
         return Ok(());
     }
     index_loop(ctx, llvm_function, count, label, |ctx, index| {
@@ -211,20 +211,14 @@ pub(crate) fn walk_buffer<'ctx>(
     })
 }
 
-/// Whether `element` carries any acquire / deep-copy / release /
-/// immortal work: a heap leaf (rc), a closure (env rc), or a composite
-/// with declared glue. Scalars and no-glue aggregates answer `false`, letting the
+/// Whether `op` has work to do on `element`. That is a heap leaf
+/// (rc), a closure (env rc), or a composite with declared glue for
+/// `op`. Scalars and no-glue aggregates answer `false`, letting the
 /// buffer walks skip entirely.
-fn owns_heap<'ctx>(ctx: &EmitContext<'ctx>, element: &IRType) -> bool {
+fn owns_heap<'ctx>(ctx: &EmitContext<'ctx>, op: ElementOp, element: &IRType) -> bool {
     is_heap_leaf(element)
         || matches!(element, IRType::Function { .. })
-        || ctx.declared_function(&clone_glue_symbol(element)).is_some()
-        || ctx
-            .declared_function(&deep_copy_glue_symbol(element))
-            .is_some()
-        || ctx
-            .declared_function(&immortal_glue_symbol(element))
-            .is_some()
+        || ctx.declared_function(&glue_symbol(op, element)).is_some()
 }
 
 /// Pointer to element `index` in a byte-addressed buffer.

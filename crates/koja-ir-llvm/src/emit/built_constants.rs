@@ -63,9 +63,10 @@ pub(crate) fn declare_built_constant_globals(
 }
 
 /// Define `void __koja_const_init()` that calls each init in `order`,
-/// makes the result immortal, and stores it into the constant's global. Every init must
-/// already be declared. Emits nothing when `order` is empty, and
-/// [`emit_built_constant_init_call`] then emits nothing either.
+/// makes the result immortal, and stores it into the constant's
+/// global. Every init must already be declared. Emits nothing when
+/// `order` is empty, and [`emit_built_constant_init_call`] then emits
+/// nothing either.
 pub(crate) fn emit_built_constant_init(
     ctx: &EmitContext<'_>,
     packages: &[IRPackage],
