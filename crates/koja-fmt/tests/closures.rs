@@ -193,3 +193,97 @@ fn closure_with_block_body_takes_broken_layout() {
         "#,
     );
 }
+
+#[test]
+fn comment_between_equals_and_closure_leads_the_statement() {
+    assert_fmt_script(
+        "
+        failing =
+        # note
+          fn () -> Bool
+            false
+          end
+        ",
+        "
+        # note
+        failing = fn () -> Bool false end
+        ",
+    );
+}
+
+#[test]
+fn comment_before_closure_in_compound_assignment_leads_the_statement() {
+    assert_fmt_script(
+        "
+        handlers +=
+        # note
+          fn (n: Int) -> Int n + 1 end
+        ",
+        "
+        # note
+        handlers += fn (n: Int) -> Int n + 1 end
+        ",
+    );
+}
+
+#[test]
+fn comment_before_closure_in_destructure_leads_the_statement() {
+    assert_fmt_script(
+        "
+        (first, second) =
+        # note
+          fn () -> (Int, Int) (1, 2) end
+        ",
+        "
+        # note
+        (first, second) = fn () -> (Int, Int) (1, 2) end
+        ",
+    );
+}
+
+#[test]
+fn comment_between_argument_name_and_closure_leads_the_argument() {
+    assert_fmt_script(
+        "
+        run(job:
+        # note
+          fn (n: Int) -> Int n + 1 end)
+        ",
+        "
+        run(
+          # note
+          job: fn (n: Int) -> Int n + 1 end,
+        )
+        ",
+    );
+}
+
+#[test]
+fn comment_before_closure_in_ternary_branch_leads_the_statement() {
+    assert_fmt_script(
+        "
+        pick = fast ?
+        # note
+          fn (n: Int) -> Int n end : fn (n: Int) -> Int n + 1 end
+        ",
+        "
+        # note
+        pick = fast ? fn (n: Int) -> Int n end : fn (n: Int) -> Int n + 1 end
+        ",
+    );
+}
+
+#[test]
+fn comment_before_closure_in_group_leads_the_statement() {
+    assert_fmt_script(
+        "
+        wrapped = (
+        # note
+          fn (n: Int) -> Int n + 1 end)
+        ",
+        "
+        # note
+        wrapped = (fn (n: Int) -> Int n + 1 end)
+        ",
+    );
+}

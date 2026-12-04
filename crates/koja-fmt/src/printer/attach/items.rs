@@ -186,14 +186,14 @@ impl Attacher<'_> {
             let next_offset = params
                 .get(i + 1)
                 .map_or(after_sig, |p| param_span(p).start.offset);
-            let leading = self.take_before(span.start.offset);
-            self.push(span, Slot::Leading, leading);
-            if let Param::Regular {
-                default: Some(d), ..
-            } = param
-            {
-                self.walk_expr(d);
-            }
+            self.open_child(span, span.start.offset, |a| {
+                if let Param::Regular {
+                    default: Some(d), ..
+                } = param
+                {
+                    a.walk_expr(d);
+                }
+            });
             // A comment on the signature's last line trails the whole
             // signature, not the parameter that happens to end there.
             if span.end.line < sig_end {

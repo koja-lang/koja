@@ -16,16 +16,10 @@ impl Attacher<'_> {
         match stmt {
             Statement::Expr(expr) => self.walk_expr(expr),
             Statement::Assignment { value, .. } | Statement::CompoundAssign { value, .. } => {
-                // A comment after `=` on a broken assignment's head line
-                // has no slot of its own, so hoist it above the statement.
-                let head = self.take_on_line(stmt_span(stmt).start.line, value.span.start.offset);
-                self.push(stmt_span(stmt), Slot::Leading, head);
                 self.walk_expr(value);
             }
             Statement::Destructure { pattern, value, .. } => {
                 self.walk_pattern(pattern);
-                let head = self.take_on_line(stmt_span(stmt).start.line, value.span.start.offset);
-                self.push(stmt_span(stmt), Slot::Leading, head);
                 self.walk_expr(value);
             }
             Statement::Return { value, .. } => {
@@ -41,6 +35,10 @@ impl Attacher<'_> {
         if !self.pending_before(expr.span.end.offset) {
             return;
         }
+        // A value never claims a comment that starts before it. The
+        // comment leads the innermost child that holds the value.
+        let early = self.take_before(expr.span.start.offset);
+        self.push(self.child, Slot::Leading, early);
         match &expr.kind {
             ExprKind::Ident { .. }
             | ExprKind::Literal { .. }
@@ -286,34 +284,34 @@ impl Attacher<'_> {
         for (i, arm) in arms.iter().enumerate() {
             let is_last = i + 1 == arms.len() && region_ends;
             let next_offset = arms.get(i + 1).map_or(bound, |a| a.span.start.offset);
-            let leading = self.take_before(arm.span.start.offset);
-            self.push(arm.span, Slot::Leading, leading);
-            self.walk_pattern(&arm.pattern);
+            self.open_child(arm.span, arm.span.start.offset, |a| {
+                a.walk_pattern(&arm.pattern);
 
-            let head_end = arm
-                .guard
-                .as_ref()
-                .map_or(pattern_span(&arm.pattern).end.line, |g| g.span.end.line);
-            if let Some(guard) = &arm.guard {
-                self.walk_expr(guard);
-            }
-            self.walk_arm_interior(arm.span, head_end, &arm.body, is_last, next_offset);
+                let head_end = arm
+                    .guard
+                    .as_ref()
+                    .map_or(pattern_span(&arm.pattern).end.line, |g| g.span.end.line);
+                if let Some(guard) = &arm.guard {
+                    a.walk_expr(guard);
+                }
+                a.walk_arm_interior(arm.span, head_end, &arm.body, is_last, next_offset);
+            });
         }
         let rest = self.take_before(bound);
         self.push(owner, Slot::Dangling, rest);
     }
 
     fn walk_cond_arm(&mut self, arm: &CondArm, is_last: bool, next_offset: u32) {
-        let leading = self.take_before(arm.span.start.offset);
-        self.push(arm.span, Slot::Leading, leading);
-        self.walk_expr(&arm.condition);
-        self.walk_arm_interior(
-            arm.span,
-            arm.condition.span.end.line,
-            &arm.body,
-            is_last,
-            next_offset,
-        );
+        self.open_child(arm.span, arm.span.start.offset, |a| {
+            a.walk_expr(&arm.condition);
+            a.walk_arm_interior(
+                arm.span,
+                arm.condition.span.end.line,
+                &arm.body,
+                is_last,
+                next_offset,
+            );
+        });
     }
 
     /// Shared arm interior: head-line trailing, body, and the arm's

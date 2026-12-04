@@ -95,8 +95,12 @@ delimiter). Examples include function bodies, `struct`/`enum`/`protocol`/
 `impl`/`extend` bodies, `match`/`cond`/`receive`, block closures, and
 broken collection literals.
 
-Two refinements:
+Three refinements:
 
+- **An assignment that breaks after `=` is still a line construct.** The
+  break has no terminator, so the assignment has no interior to hold a
+  comment between `=` and the value. A broken ternary is the same. The
+  value can be a block construct with an interior of its own.
 - **Arms classify by authored shape.** A `match`, `cond`, or `receive` arm
   written on one line (`1 -> 10`) is a line construct. An arm whose body
   spans multiple lines is a block. The construct kind does not decide, the
@@ -111,7 +115,7 @@ Two refinements:
 Before printing, the formatter assigns every comment to an owner slot in
 one pass over the AST in source order. The printer consumes slots while it
 renders, and an empty table after printing proves no comment was dropped.
-Ownership follows three rules:
+Ownership follows four rules:
 
 1. A comment on a construct's last line trails that construct.
 2. Any other comment belongs to the innermost block that contains it.
@@ -119,6 +123,11 @@ Ownership follows three rules:
    follows, it dangles before the block's terminator.
 3. A comment between an annotation and its declaration hoists above the
    annotation.
+4. A value never claims a comment that starts before it. Rule 2 places a
+   comment between two children of a block. A comment inside one child,
+   before the value of that child, leads the child. The child is the
+   innermost statement, argument, element, field, parameter, or arm that
+   holds the value.
 
 Dangling comments before `else` or `after` render above that keyword at
 the keyword's indent. The AST records no span for these keywords, so the
@@ -257,6 +266,36 @@ match n
 end
 ```
 
+**A comment before a value.** A comment after `=`, `name:`, or `?` with
+the value on a later line moves above the innermost child that holds the
+value (attachment rule 4). For an assignment that child is the statement.
+For a named argument it is the argument, and the comment keeps the
+argument list broken.
+
+```koja
+add =
+  # adds one
+  fn (n: Int) -> Int
+    n + 1
+  end
+
+run(job:
+  # adds one
+  fn (n: Int) -> Int n + 1 end)
+```
+
+The formatter produces:
+
+```koja
+# adds one
+add = fn (n: Int) -> Int n + 1 end
+
+run(
+  # adds one
+  job: fn (n: Int) -> Int n + 1 end,
+)
+```
+
 **A comment between an annotation and its declaration.** It moves above
 the annotation. An annotation glues to its declaration, so nothing can sit
 between them:
@@ -272,3 +311,8 @@ fn add_one(x: Int32) -> Int32
 The formatter does not rewrite comments. It does not hoist trailing
 comments onto their own line, reflow comment text, or normalize comment
 markers. Comment content is preserved byte for byte.
+
+A comment trails a construct only on the last line of that construct
+(attachment rule 1). A comment after `=`, after `name:`, or after `?` with
+the value on a later line is not a trailing comment, so attachment rule 4
+applies.

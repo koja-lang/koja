@@ -420,3 +420,49 @@ fn adjacent_comment_before_receive_after_stays_with_previous_arm() {
         "#,
     );
 }
+
+#[test]
+fn comment_between_equals_and_match_leads_the_statement() {
+    assert_fmt_script(
+        r#"
+        label =
+        # note
+          match code
+            1 -> "one"
+            _ -> "other"
+          end
+        "#,
+        r#"
+        # note
+        label =
+          match code
+            1 -> "one"
+            _ -> "other"
+          end
+        "#,
+    );
+}
+
+#[test]
+fn comment_between_equals_and_if_leads_the_statement() {
+    assert_fmt_script(
+        r#"
+        label =
+        # note
+          if ready
+            "yes"
+          else
+            "no"
+          end
+        "#,
+        r#"
+        # note
+        label =
+          if ready
+            "yes"
+          else
+            "no"
+          end
+        "#,
+    );
+}
