@@ -12,6 +12,14 @@ fn run(f: fn () -> Int) -> Int
   f()
 end
 
+fn apply3(a: Int, b: Int, c: Int, f: fn (Int, Int, Int) -> Int) -> Int
+  f(a, b, c)
+end
+
+fn pick<T>(x: T, f: fn (T) -> T) -> T
+  f(x)
+end
+
 # basic short closure passed inline to a typed function
 apply(5, x -> x * 2).print()
 
@@ -43,6 +51,18 @@ run(() -> 42).print()
 
 # zero-parameter short closure capturing a variable
 run(() -> offset + 1).print()
+
+# two parameters
+[1, 2, 3, 4].reduce(0, (acc, x) -> acc + x).print()
+
+# three parameters
+apply3(2, 3, 4, (a, b, c) -> a * b + c).print()
+
+# typed parameter in a generic slot
+pick(5, (x: Int) -> x + 5).print()
+
+# two parameters capturing a variable
+[1, 2].reduce(0, (acc, x) -> acc + x + offset).print()
 
 # closure_pattern_locals
 

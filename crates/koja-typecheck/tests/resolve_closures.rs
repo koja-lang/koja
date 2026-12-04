@@ -128,6 +128,78 @@ fn zero_param_short_closure_against_unary_slot_reports_count() {
 }
 
 #[test]
+fn two_param_short_closure_takes_each_type_from_context() {
+    let source = "
+        fn fold(start: String, f: fn (String, Int) -> String) -> String
+          f(start, 1)
+        end
+
+        fn make -> String
+          fold(\"\", (acc, x) -> acc)
+        end
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let string = global_leaf(&checked, "String");
+    let int = global_leaf(&checked, "Int");
+    let body = function_body(&checked, "make");
+    let trailing = last_expr(body);
+    let ExprKind::Call { args, .. } = &trailing.kind else {
+        panic!("expected Call, got {:?}", trailing.kind);
+    };
+    let closure = &args[1].value;
+    assert_eq!(
+        closure.resolution,
+        fn_type(vec![string.clone(), int], string)
+    );
+}
+
+#[test]
+fn typed_short_closure_param_needs_no_context() {
+    let source = "
+        fn apply<T>(f: fn (T) -> T, value: T) -> T
+          f(value)
+        end
+
+        fn make -> Int
+          apply((x: Int) -> x + 5, 1)
+        end
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let int = global_leaf(&checked, "Int");
+    let body = function_body(&checked, "make");
+    let trailing = last_expr(body);
+    let ExprKind::Call { args, .. } = &trailing.kind else {
+        panic!("expected Call, got {:?}", trailing.kind);
+    };
+    let closure = &args[0].value;
+    assert_eq!(closure.resolution, fn_type(vec![int.clone()], int));
+}
+
+#[test]
+fn three_param_short_closure_against_binary_slot_reports_count() {
+    let source = "
+        fn fold(start: Int, f: fn (Int, Int) -> Int) -> Int
+          f(start, 1)
+        end
+
+        fn make -> Int
+          fold(0, (a, b, c) -> a)
+        end
+        ";
+
+    let failure = typecheck_fail(&dedent(source));
+    let messages = diagnostic_messages(&failure);
+    assert!(
+        messages
+            .iter()
+            .any(|m| m.contains("closure expects 2 parameters, got 3")),
+        "expected parameter count diagnostic, got {messages:?}",
+    );
+}
+
+#[test]
 fn closure_captures_outer_local_with_local_resolution() {
     // The body's reference to outer `factor` resolves to
     // `Resolution::Local(<factor's local id>)`. Capture analysis at

@@ -380,3 +380,31 @@ fn short_closure_outside_call_argument_is_rejected() {
     assert_message_contains(&result, "short closures are only valid as call arguments");
     assert_hint_contains(&result, "fn (...) -> ... end");
 }
+
+#[test]
+fn short_closure_param_list_outside_call_argument_is_rejected() {
+    let result = parse_failing_script("add = (a, b) -> a + b");
+    assert_eq!(
+        error_messages(&result),
+        vec!["short closures are only valid as call arguments"],
+    );
+}
+
+#[test]
+fn short_closure_tuple_pattern_param_reports_one_error() {
+    let result = parse_failing_script("pairs.map(((a, b)) -> a)");
+    assert_eq!(
+        error_messages(&result),
+        vec!["expected closure parameter, found `(`"],
+    );
+    assert_hint_contains(&result, "Destructuring patterns are not valid here");
+}
+
+#[test]
+fn short_closure_expression_param_reports_one_error() {
+    let result = parse_failing_script("fold((a + 1, b) -> a)");
+    assert_eq!(
+        error_messages(&result),
+        vec!["expected `,` or `)` after closure parameter, found `+`"],
+    );
+}

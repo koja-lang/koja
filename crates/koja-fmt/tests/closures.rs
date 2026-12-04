@@ -43,6 +43,48 @@ fn zero_param_short_closure_round_trips() {
 }
 
 #[test]
+fn short_closure_param_list_keeps_parens() {
+    assert_unchanged_script("total = items.reduce(0, (acc, x) -> acc + x)");
+    assert_unchanged_script("total = fold(items, (acc: Int, _) -> acc + 1)");
+}
+
+#[test]
+fn typed_short_closure_param_keeps_parens() {
+    assert_unchanged_script("shifted = items.map((x: Int) -> x + 5)");
+}
+
+#[test]
+fn untyped_single_short_closure_param_drops_parens() {
+    assert_fmt_script(
+        "
+        same = items.map((x) -> x)
+        zero = items.map((_) -> 0)
+        ",
+        "
+        same = items.map(x -> x)
+        zero = items.map(_ -> 0)
+        ",
+    );
+}
+
+#[test]
+fn comment_in_short_closure_param_list_leads_the_argument() {
+    assert_fmt_script(
+        "
+        total = items.reduce(0, (acc, # running sum
+          x) -> acc + x)
+        ",
+        "
+        total = items.reduce(
+          0,
+          # running sum
+          (acc, x) -> acc + x,
+        )
+        ",
+    );
+}
+
+#[test]
 fn short_block_closure_assignment_stays_inline() {
     assert_fmt_script(
         "
