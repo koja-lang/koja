@@ -134,9 +134,9 @@ impl fmt::Display for IRBlockId {
 /// per-kind body shape. Kinds with empty `blocks` get their body
 /// from the backend.
 ///
-/// The `$clone$` / `$drop$` / `$deep_copy$` glue kinds are
-/// synthesized by [`crate::elaborate`], which also explains when a
-/// composite `Clone` / `Drop` / `DeepCopy` becomes a glue `Call`.
+/// The `$clone$` / `$drop$` / `$deep_copy$` / `$immortal$` glue kinds
+/// are synthesized by [`crate::elaborate`], which also explains when
+/// a composite `Clone` / `Drop` / `DeepCopy` becomes a glue `Call`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FunctionKind {
     /// Per-type clone glue (`<T>.$clone$`) for a heap-managed
@@ -186,6 +186,12 @@ pub enum FunctionKind {
     /// the C symbol named by [`IRExternAttrs::link_name`] (or the
     /// function's last path segment when `None`) and emits no body.
     Extern(IRExternAttrs),
+    /// Per-type immortal glue (`<T>.$immortal$`) for a type that a
+    /// built constant holds. Makes every heap block that
+    /// `params[0].ty` reaches immortal and returns `Unit`. Aggregates
+    /// carry a synthesized CFG, and every other type carries empty
+    /// `blocks`. Only the LLVM backend calls it.
+    ImmortalGlue,
     /// A builtin with empty `blocks`. Backends match exhaustively on
     /// the [`IRIntrinsicId`] to synthesize the body. The id is
     /// independent of [`IRSymbol::mangled`] so monomorphized symbols

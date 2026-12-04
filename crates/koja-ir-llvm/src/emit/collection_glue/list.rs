@@ -88,6 +88,33 @@ pub(super) fn drop_list<'ctx>(
     ctx.builder.build_return(None).or_ice().map(|_| ())
 }
 
+/// `immortal_List<T>`: make the blocks of every element immortal. The
+/// buffer has no count of its own.
+pub(super) fn immortal_list<'ctx>(
+    ctx: &EmitContext<'ctx>,
+    function: &IRFunction,
+    llvm_function: FunctionValue<'ctx>,
+    element: &IRType,
+) -> Result<(), LlvmError> {
+    let self_val = nth_struct(function, llvm_function, 0, "self");
+    let buf = extract_pointer(ctx, self_val, 0, "buf")?;
+    let len = extract_int(ctx, self_val, 1, "len")?;
+    let element_size = element_byte_size(ctx, element)?;
+
+    walk_buffer(
+        ctx,
+        llvm_function,
+        ElementOp::Immortal,
+        element,
+        buf,
+        len,
+        element_size,
+        "immortal",
+    )?;
+
+    ctx.builder.build_return(None).or_ice().map(|_| ())
+}
+
 fn element_byte_size<'ctx>(
     ctx: &EmitContext<'ctx>,
     element: &IRType,

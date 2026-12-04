@@ -498,3 +498,34 @@ reading `koja-ir-llvm/src/emit/constants.rs` and `emit/unions.rs`, and
 nobody has tried it. Do payload variants and unions in one change.
 Static unions alone would leave `Option.Some(1)` built at start and a
 union static, with no reason a user could see.
+
+---
+
+## A closure capture in a built constant keeps a live count
+
+Found 2026-12-03 with the immortal glue for built constants. Every
+process reads a built constant, so `__koja_const_init` makes each
+block of the value immortal before the store. For a closure the glue
+(`emit/immortal_glue.rs` in `koja-ir-llvm`) sets the count of the env
+block only. The types of the captures are not part of the function
+type, so the glue cannot walk them. A captured `String`, box, or
+closure keeps its count of 1.
+
+A constant gets a closure with a capture only through the body of a
+literal protocol, as in `const SIZER: Sizer = 42` where
+`Sizer.from_int` stores `fn (x: Int) -> String label end` in a field.
+
+Consequence: a call that copies the capture writes its count from
+each process that runs the call, and the count is not atomic. Eight
+processes that each call such a closure 200,000 times gave a wrong
+total or a crash in 5 of 40 release runs. A closure body that only
+reads the capture did not fail in 10 runs. The interpreter is not
+affected.
+
+**Fix path:** not decided. Two options are known.
+
+- The env header gains an immortal function beside `drop_fn` and
+  `copy_fn`, and the glue calls it. This changes the env layout in
+  `ABI.md` and adds one glue function for each closure body.
+- The compiler rejects a built constant whose type reaches a function
+  type. This is a source-level rule and needs a diagnostic.

@@ -67,6 +67,16 @@
 //! members, and the inner type behind a transparent `Indirect` box),
 //! because a composite's glue body recurses into its constituents'
 //! glue. Leaves and `Indirect` boxes themselves carry no glue family.
+//!
+//! ## Immortal glue
+//!
+//! Every process reads a built constant, so its heap blocks must not
+//! carry a live count. The backend calls `<T>.$immortal$` on the value
+//! of each [`IRConstantValue::Built`] before a process can read it.
+//! Discovery seeds from the constant types and keeps every
+//! heap-managed constituent, leaves and boxes included. An aggregate
+//! body is the drop walk of [`synthesis`] with a stamp in place of
+//! each release. Every other shell is empty for the backend.
 
 mod consume;
 mod delivery;
@@ -80,6 +90,7 @@ use std::collections::BTreeSet;
 
 use delivery::DeliveryKind;
 
+use crate::constant::IRConstantValue;
 use crate::declarations::{find_in, union_members_in};
 use crate::enum_decl::{IREnumDecl, IREnumVariant, IRVariantPayload};
 use crate::function::{
@@ -89,7 +100,9 @@ use crate::intrinsic_id::{
     IRIntrinsicId, LogRuntimeMethod, RefMethod, ReplyToMethod, TraceRuntimeMethod,
 };
 use crate::local::IRLocalId;
-use crate::mangling::{clone_glue_symbol, deep_copy_glue_symbol, drop_glue_symbol};
+use crate::mangling::{
+    clone_glue_symbol, deep_copy_glue_symbol, drop_glue_symbol, immortal_glue_symbol,
+};
 use crate::package::{IRPackage, insert_package_function};
 use crate::struct_decl::IRStructDecl;
 use crate::types::IRType;
@@ -111,7 +124,11 @@ pub(crate) fn elaborate(packages: &mut [IRPackage], body: &mut [IRBasicBlock]) {
     consume::fuse_consuming_sites(packages, body);
     let needed = discover_glue_types(packages, body);
     let deep_needed = discover_deep_copy_types(packages, body);
+    let immortal_needed = discover_immortal_types(packages);
     register_all(packages, &needed, &deep_needed);
+    for ty in &immortal_needed {
+        register_immortal_glue(packages, ty);
+    }
     rewrite_all(packages, &needed, &deep_needed);
     rewrite::rewrite_blocks_standalone(body, &needed, &deep_needed);
     delivery::deliver(packages, DeliveryKind::IoReady);
@@ -358,6 +375,29 @@ fn discover_deep_copy_types(packages: &[IRPackage], body: &[IRBasicBlock]) -> BT
     close_over_constituents(work, packages)
 }
 
+/// Seed from the type of every [`IRConstantValue::Built`] and close
+/// over the constituents, to get the types that need immortal glue.
+/// Unlike [`discover_glue_types`], the set keeps leaves, closures,
+/// and `Indirect` boxes, because each one owns a block to stamp.
+fn discover_immortal_types(packages: &[IRPackage]) -> BTreeSet<IRType> {
+    let mut work: Vec<IRType> = packages
+        .iter()
+        .flat_map(|pkg| pkg.constants.values())
+        .filter_map(|value| match value {
+            IRConstantValue::Built { ty, .. } => Some(ty.clone()),
+            _ => None,
+        })
+        .collect();
+    let mut needed: BTreeSet<IRType> = BTreeSet::new();
+    while let Some(ty) = work.pop() {
+        if !needs_drop(&ty, packages) || !needed.insert(ty.clone()) {
+            continue;
+        }
+        work.extend(constituent_types(&ty, packages));
+    }
+    needed
+}
+
 /// Transitively close a seed worklist over each composite's
 /// heap-managed constituents (whose glue its body calls), keeping
 /// only the types that actually carry glue.
@@ -528,6 +568,28 @@ fn register_deep_copy_glue(packages: &mut [IRPackage], ty: &IRType) {
             FunctionKind::DeepCopyGlue,
             ty.clone(),
             ty.clone(),
+            blocks,
+        ),
+    );
+}
+
+/// Register the immortal glue shell for `ty`. Idempotent. An
+/// aggregate gets a synthesized body, and every other type stays
+/// empty for the backend to synthesize.
+fn register_immortal_glue(packages: &mut [IRPackage], ty: &IRType) {
+    let blocks = if is_aggregate(ty) {
+        synthesis::immortal_body(ty, packages)
+    } else {
+        Vec::new()
+    };
+    insert_glue(
+        packages,
+        ty,
+        glue_shell(
+            immortal_glue_symbol(ty),
+            FunctionKind::ImmortalGlue,
+            ty.clone(),
+            IRType::Unit,
             blocks,
         ),
     );

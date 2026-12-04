@@ -5,14 +5,16 @@
 //! and `built_constant_order` runs each init after the constants it
 //! reaches.
 
-use koja_ir::{ConstValue, IRConstantValue, IRInstruction, IRScript, IRType, lower_script};
+use koja_ir::{
+    ConstValue, FunctionKind, IRConstantValue, IRInstruction, IRScript, IRType, lower_script,
+};
 use koja_parser::ParseMode;
 
 mod common;
 
 use common::{
-    PACKAGE, all_instructions, expect_diagnostics, lower_script_source, script_function,
-    script_function_names, typecheck,
+    PACKAGE, all_instructions, expect_diagnostics, lower_script_source, mangled_function,
+    script_function, script_function_names, typecheck,
 };
 
 /// The pool entry for the test package constant `name`.
@@ -346,6 +348,146 @@ fn constant_read_of_a_scalar_constant_folds_inline() {
     let script = lower_script_source(source);
     assert_eq!(pooled_constants_len(&script), 0);
     assert_eq!(count_load_const(&script), 0);
+}
+
+// Immortal glue. Every process reads a built constant, so the type of
+// the constant and every type it reaches that owns heap get
+// `$immortal$` glue.
+
+/// The mangled names of the `$immortal$` glue in `script`, sorted.
+fn immortal_glue_names(script: &IRScript) -> Vec<String> {
+    script_function_names(script)
+        .into_iter()
+        .filter(|name| name.ends_with(".$immortal$"))
+        .collect()
+}
+
+#[test]
+fn built_constant_of_a_recursive_enum_registers_immortal_glue() {
+    let source = "
+        enum Bst
+          Empty
+          Node(Int, Bst, Bst)
+        end
+
+        const TREE = Bst.Node(1, Bst.Empty, Bst.Empty)
+
+        match TREE
+          Bst.Empty -> 0
+          Bst.Node(value, _, _) -> value
+        end
+        ";
+
+    let script = lower_script_source(source);
+    assert_eq!(built_init(&script, "TREE"), "TestApp.TREE__init");
+    assert_eq!(
+        immortal_glue_names(&script),
+        [
+            "Indirect_$TestApp.Bst$.$immortal$",
+            "TestApp.Bst.$immortal$"
+        ],
+    );
+
+    // The enum carries a body that hands each boxed payload to the
+    // glue of the box.
+    let enum_glue = mangled_function(&script, "TestApp.Bst.$immortal$");
+    assert_eq!(enum_glue.kind, FunctionKind::ImmortalGlue);
+    assert_eq!(enum_glue.return_type, IRType::Unit);
+    let callees: Vec<&str> = all_instructions(&enum_glue.blocks)
+        .filter_map(|inst| match inst {
+            IRInstruction::Call { callee, .. } => Some(callee.mangled()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        callees,
+        [
+            "Indirect_$TestApp.Bst$.$immortal$",
+            "Indirect_$TestApp.Bst$.$immortal$",
+        ],
+    );
+    assert!(
+        !all_instructions(&enum_glue.blocks)
+            .any(|inst| matches!(inst, IRInstruction::DropValue { .. })),
+        "immortal glue releases nothing",
+    );
+
+    // The box is a shell. The backend fills the body.
+    let box_glue = mangled_function(&script, "Indirect_$TestApp.Bst$.$immortal$");
+    assert_eq!(box_glue.kind, FunctionKind::ImmortalGlue);
+    assert!(box_glue.blocks.is_empty());
+}
+
+#[test]
+fn built_constant_registers_immortal_shells_for_leaves_and_collections() {
+    let source = "
+        struct Config
+          name: String
+          ports: List<Int>
+        end
+
+        const DEFAULT = Config{name: \"web\", ports: [80, 443]}
+
+        DEFAULT.ports.length()
+        ";
+
+    let script = lower_script_source(source);
+    assert_eq!(
+        immortal_glue_names(&script),
+        [
+            "List_$Int64$.$immortal$",
+            "String.$immortal$",
+            "TestApp.Config.$immortal$",
+        ],
+    );
+    for shell in ["List_$Int64$.$immortal$", "String.$immortal$"] {
+        assert!(
+            mangled_function(&script, shell).blocks.is_empty(),
+            "`{shell}` should be a shell",
+        );
+    }
+    assert!(
+        !mangled_function(&script, "TestApp.Config.$immortal$")
+            .blocks
+            .is_empty(),
+        "a struct carries a body",
+    );
+}
+
+#[test]
+fn constants_that_own_no_heap_register_no_immortal_glue() {
+    // `UNIT` builds at start but holds no block. `ORIGIN` holds a
+    // string, but it is static data that is immortal from the start.
+    let source = "
+        enum Shape
+          Dot
+          Circle(Float)
+        end
+
+        struct Named
+          name: String
+        end
+
+        const UNIT = Shape.Circle(1.0)
+        const ORIGIN = Named{name: \"origin\"}
+
+        ORIGIN.name.byte_length()
+        ";
+
+    let script = lower_script_source(source);
+    assert_eq!(built_init(&script, "UNIT"), "TestApp.UNIT__init");
+    assert!(
+        matches!(
+            pooled_value(&script, "ORIGIN"),
+            IRConstantValue::Struct { .. }
+        ),
+        "a struct of static data keeps its static shape",
+    );
+    assert!(
+        immortal_glue_names(&script).is_empty(),
+        "got {:?}",
+        immortal_glue_names(&script)
+    );
 }
 
 // Union widening. A value that widens into a union needs a wrap that

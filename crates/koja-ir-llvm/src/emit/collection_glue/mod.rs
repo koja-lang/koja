@@ -15,6 +15,8 @@
 //!   swapped for a deep copy, so the result shares no storage with
 //!   the source (process-boundary hand-off).
 //! - **drop** *releases* each element then `free`s the backing buffer.
+//! - **immortal** makes the blocks of each element immortal, for a
+//!   [`FunctionKind::ImmortalGlue`] shell. The buffer has no count.
 //!
 //! The per-element ops live in [`crate::intrinsics::element`]
 //! (shared with the copy-on-write mutators). This module owns the
@@ -91,6 +93,15 @@ pub(crate) fn emit_collection_glue_body<'ctx>(
         ),
         (FunctionKind::DropGlue, IRType::Map { key, value }) => {
             table::drop_table(ctx, function, llvm_function, key, Some(value))
+        }
+        (FunctionKind::ImmortalGlue, IRType::List(element)) => {
+            list::immortal_list(ctx, function, llvm_function, element)
+        }
+        (FunctionKind::ImmortalGlue, IRType::Set(element)) => {
+            table::immortal_table(ctx, function, llvm_function, element, None)
+        }
+        (FunctionKind::ImmortalGlue, IRType::Map { key, value }) => {
+            table::immortal_table(ctx, function, llvm_function, key, Some(value))
         }
         (kind, other) => panic!(
             "collection glue `{}`: unexpected ({kind:?}, operand {other:?}). \

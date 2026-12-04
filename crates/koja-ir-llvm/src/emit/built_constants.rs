@@ -7,6 +7,11 @@
 //! process is spawned from PID 1 or a descendant, so no read needs a
 //! guard.
 //!
+//! Every process reads the same value, and a count is not atomic. So
+//! the init makes each heap block of the value immortal through the
+//! `$immortal$` glue of its type before the store. A read then never
+//! writes a count (see [`super::immortal_glue`]).
+//!
 //! The call sits inside PID 1 rather than in `@llvm.global_ctors`
 //! because each init is a `FunctionKind::Regular` body with yield
 //! checks, and [`crate::reductions`] requires that only glue runs
@@ -19,6 +24,7 @@
 //! of its own.
 
 use inkwell::module::Linkage;
+use koja_ir::mangling::immortal_glue_symbol;
 use koja_ir::{IRConstantValue, IRPackage, IRSymbol};
 
 use crate::ctx::EmitContext;
@@ -56,10 +62,11 @@ pub(crate) fn declare_built_constant_globals(
     Ok(())
 }
 
-/// Define `void __koja_const_init()` that calls each init in `order`
-/// and stores the result into the constant's global. Every init must
-/// already be declared. Emits nothing when `order` is empty, and
-/// [`emit_built_constant_init_call`] then emits nothing either.
+/// Define `void __koja_const_init()` that calls each init in `order`,
+/// makes the result immortal, and stores it into the constant's
+/// global. Every init must already be declared. Emits nothing when
+/// `order` is empty, and [`emit_built_constant_init_call`] then emits
+/// nothing either.
 pub(crate) fn emit_built_constant_init(
     ctx: &EmitContext<'_>,
     packages: &[IRPackage],
@@ -77,11 +84,11 @@ pub(crate) fn emit_built_constant_init(
     let entry = ctx.context.append_basic_block(init_fn, "entry");
     ctx.builder.position_at_end(entry);
     for symbol in order {
-        let init = packages
+        let (init, ty) = packages
             .iter()
             .find_map(|package| package.constants.get(symbol))
             .and_then(|value| match value {
-                IRConstantValue::Built { init, .. } => Some(init),
+                IRConstantValue::Built { init, ty } => Some((init, ty)),
                 _ => None,
             })
             .unwrap_or_else(|| {
@@ -94,6 +101,11 @@ pub(crate) fn emit_built_constant_init(
             )
         });
         let value = ctx.call_basic(init_fn, &[], "built")?;
+        // Every process reads this value, so no block in it keeps a
+        // live count. A type that owns no heap has no glue.
+        if let Some(glue) = ctx.declared_function(&immortal_glue_symbol(ty)) {
+            ctx.builder.build_call(glue, &[value.into()], "").or_ice()?;
+        }
         let global = ctx
             .module
             .get_global(&built_global_name(symbol))

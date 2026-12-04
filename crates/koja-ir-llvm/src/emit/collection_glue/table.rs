@@ -74,9 +74,31 @@ pub(super) fn drop_table<'ctx>(
     ctx.builder.build_return(None).or_ice().map(|_| ())
 }
 
+/// `immortal_Map<K,V>` / `immortal_Set<T>`: make the blocks of the key
+/// (and value) of every occupied bucket immortal. The buffers have no
+/// count of their own.
+pub(super) fn immortal_table<'ctx>(
+    ctx: &EmitContext<'ctx>,
+    function: &IRFunction,
+    llvm_function: FunctionValue<'ctx>,
+    key: &IRType,
+    value: Option<&IRType>,
+) -> Result<(), LlvmError> {
+    let (table, layout) = table_prologue(ctx, function, llvm_function, key, value)?;
+    apply_occupied(
+        ctx,
+        llvm_function,
+        &layout,
+        &table,
+        ElementOp::Immortal,
+        "immortal",
+    )?;
+    ctx.builder.build_return(None).or_ice().map(|_| ())
+}
+
 /// Read `self` and size the entry for the `key` / `value` pair the
-/// glue was instantiated at. Shared by [`copy_table`] and
-/// [`drop_table`].
+/// glue was instantiated at. Shared by [`copy_table`], [`drop_table`],
+/// and [`immortal_table`].
 fn table_prologue<'ctx, 'ty>(
     ctx: &EmitContext<'ctx>,
     function: &IRFunction,
