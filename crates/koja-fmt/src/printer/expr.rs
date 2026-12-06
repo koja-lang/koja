@@ -161,13 +161,18 @@ impl Printer {
             }
             ExprKind::Self_ { .. } => text("self"),
             ExprKind::ShortClosure { params, body } => {
-                let params_doc = if params.is_empty() {
-                    text("()")
-                } else {
-                    intersperse(
-                        params.iter().map(closure_param_to_doc).collect(),
-                        text(", "),
-                    )
+                let list = intersperse(
+                    params.iter().map(closure_param_to_doc).collect(),
+                    text(", "),
+                );
+                let params_doc = match params.as_slice() {
+                    [
+                        ClosureParam::Wildcard { .. }
+                        | ClosureParam::Name {
+                            type_expr: None, ..
+                        },
+                    ] => list,
+                    _ => concat(vec![text("("), list, text(")")]),
                 };
                 group(concat(vec![
                     params_doc,

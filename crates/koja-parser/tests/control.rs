@@ -420,6 +420,50 @@ fn match_arm_body_accepts_short_closure_call_argument() {
 }
 
 #[test]
+fn cond_arm_with_parenthesized_condition_is_not_a_short_closure() {
+    let expr = first_function_expr(
+        "
+        fn run
+          cond
+            (ready) ->
+              prepare()
+              start()
+            (a or b) -> 1
+            else -> 0
+          end
+        end
+        ",
+    );
+    let ExprKind::Cond { arms, .. } = expr.kind else {
+        panic!("expected Cond, got {expr:?}");
+    };
+    assert_eq!(arms.len(), 2);
+    assert_eq!(arms[0].body.len(), 2);
+    assert!(matches!(arms[0].condition.kind, ExprKind::Group { .. }));
+}
+
+#[test]
+fn match_arm_with_tuple_pattern_after_body_is_not_a_short_closure() {
+    let expr = first_function_expr(
+        "
+        fn run
+          match pair
+            (0, y) ->
+              prepare()
+              y
+            (x, y) -> x + y
+          end
+        end
+        ",
+    );
+    let ExprKind::Match { arms, .. } = expr.kind else {
+        panic!("expected Match, got {expr:?}");
+    };
+    assert_eq!(arms.len(), 2);
+    assert_eq!(arms[0].body.len(), 2);
+}
+
+#[test]
 fn receive_arm_body_accepts_assigned_block_closure() {
     let expr = first_function_expr(
         "
