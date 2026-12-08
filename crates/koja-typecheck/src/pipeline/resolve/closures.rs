@@ -102,8 +102,8 @@ pub(super) fn resolve_closure(
     })
 }
 
-/// Resolve a short closure (`x -> body_expr`). Single-expression
-/// body, otherwise mirrors [`resolve_closure`].
+/// Resolve a short closure (`x -> body` or `(a, b) -> body`).
+/// Single-expression body, otherwise mirrors [`resolve_closure`].
 pub(super) fn resolve_short_closure(
     params: &mut [ClosureParam],
     body: &mut Expr,

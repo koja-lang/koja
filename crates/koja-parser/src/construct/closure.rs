@@ -4,7 +4,7 @@
 //!   parameter list with optional types and an explicit body.
 //! - Short closure: `x -> expr` or `(params) -> expr`. For a name or
 //!   `_`, the Pratt loop in [`crate::expr`] sees the `->` and calls
-//!   [`Parser::expr_to_closure_params`] to read the parsed LHS as the
+//!   [`Parser::expr_to_closure_param`] to read the parsed LHS as the
 //!   parameter. For a `(` whose matching `)` comes before `->`, it
 //!   calls [`Parser::parse_paren_short_closure`], which parses the
 //!   same parameter list as the block form. `()` is no parameters.
@@ -123,7 +123,7 @@ impl Parser {
         self.advance(); // (
         let errors_before = self.errors.len();
         let params = self.comma_separated(&TokenKind::RParen, Self::parse_closure_param);
-        if self.pos != close {
+        if self.pos != close || self.pending_token.is_some() {
             if self.errors.len() == errors_before {
                 self.error_with_hint(
                     format!(
@@ -172,28 +172,28 @@ impl Parser {
     /// Reads the expression before a short closure arrow as the one
     /// parameter. `x -> ...` gives a name and `_ -> ...` a wildcard.
     /// Anything else is a syntax error.
-    pub(crate) fn expr_to_closure_params(&mut self, expr: &Expr) -> Vec<ClosureParam> {
+    pub(crate) fn expr_to_closure_param(&mut self, expr: &Expr) -> ClosureParam {
         match &expr.kind {
-            ExprKind::Ident { name, .. } if name == "_" => {
-                vec![ClosureParam::Wildcard {
-                    local_id: None,
-                    span: expr.span,
-                }]
-            }
-            ExprKind::Ident { name, .. } => {
-                vec![ClosureParam::Name {
-                    local_id: None,
-                    name: Name::new(name.clone(), expr.span),
-                    span: expr.span,
-                    type_expr: None,
-                }]
-            }
+            ExprKind::Ident { name, .. } if name == "_" => ClosureParam::Wildcard {
+                local_id: None,
+                span: expr.span,
+            },
+            ExprKind::Ident { name, .. } => ClosureParam::Name {
+                local_id: None,
+                name: Name::new(name.clone(), expr.span),
+                span: expr.span,
+                type_expr: None,
+            },
             _ => {
-                self.error("invalid closure parameter list".to_string(), expr.span);
-                vec![ClosureParam::Wildcard {
+                self.error_with_hint(
+                    "expected closure parameter before `->`".into(),
+                    CLOSURE_PARAM_HINT.into(),
+                    expr.span,
+                );
+                ClosureParam::Wildcard {
                     local_id: None,
                     span: expr.span,
-                }]
+                }
             }
         }
     }

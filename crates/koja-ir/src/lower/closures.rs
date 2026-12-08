@@ -77,7 +77,7 @@ pub(super) fn lower_block_closure(
     emit_make_closure(symbol, &captures_with_types, closure_resolution, ctx, block)
 }
 
-/// Lower a `x -> body_expr` short closure expression.
+/// Lower a short closure expression, `x -> body` or `(a, b) -> body`.
 pub(super) fn lower_short_closure(
     params: &[ClosureParam],
     body: &Expr,
