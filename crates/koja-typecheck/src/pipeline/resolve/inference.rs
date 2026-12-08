@@ -1,5 +1,5 @@
 //! Shared core for type-parameter inference at struct, enum, bare-call,
-//! and method-call sites. Four helpers cover the work every site does:
+//! and method-call sites. Five helpers cover the work every site does:
 //!
 //! - [`unify_pairs`] walks `(template, actual)` pairs into a [`Substitution`],
 //!   routing conflicts through a caller-supplied closure so each site can
@@ -11,6 +11,8 @@
 //! - [`try_pre_seeded_subst`] runs the expected type first and the
 //!   values second on a copy, and gives the copy back when the values
 //!   agree with it.
+//! - [`infer_expected_first`] runs that attempt and, when it fails,
+//!   the value-first order with the expected type as the fallback.
 //! - [`finalize_inference`] surfaces phantom-param diagnostics and
 //!   bound-check diagnostics for every callee scope in one pass.
 //!
@@ -222,6 +224,33 @@ pub(super) fn try_pre_seeded_subst<'a, T>(
         had_conflict = true;
     });
     (!had_conflict).then_some(scratch)
+}
+
+/// Inference in the order that every call site uses. The expected
+/// type goes first through [`try_pre_seeded_subst`]. On a conflict,
+/// or with no expected type, the values go first, `on_conflict` gets
+/// each conflict, and the expected type fills the empty slots.
+pub(super) fn infer_expected_first<'a, T, I, F>(
+    subst: &mut Substitution,
+    template: &ResolvedType,
+    expected: Option<&ResolvedType>,
+    pairs: I,
+    registry: &GlobalRegistry,
+    on_conflict: F,
+) where
+    I: IntoIterator<Item = (&'a ResolvedType, &'a ResolvedType, T)> + Clone,
+    F: FnMut(Conflict, T),
+{
+    if let Some(pre_seeded) =
+        try_pre_seeded_subst(subst, template, expected, pairs.clone(), registry)
+    {
+        *subst = pre_seeded;
+        return;
+    }
+    unify_pairs(pairs, subst, registry, on_conflict);
+    if let Some(hint) = expected {
+        fill_from_expected(template, hint, subst, registry);
+    }
 }
 
 /// Complete `subst` from protocol bounds, then surface phantom-param

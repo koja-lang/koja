@@ -17,6 +17,10 @@
 //! - The payload values of a variant take the declared payload types
 //!   as expected, after the enclosing expected type fills the type
 //!   params, so `Result.Ok(Option.None)` infers the inner `Option`.
+//! - A closure argument sees the type params that the expected type
+//!   of its call fills, so `xs.map(x -> Result.Ok(x))` infers `E`
+//!   under `List<Result<Int, String>>`. A short closure body widens
+//!   into the return type that the call expects.
 //!
 //! The kernel.koja `Option.map` / `Result.map` shapes are the real-
 //! world driver. These tests recreate them in a hermetic fixture so
@@ -509,4 +513,170 @@ fn generic_return_hint_inside_unit_body_does_not_widen_unrelated_call() {
         identity(1)
         ";
     typecheck(&dedent(source));
+}
+
+#[test]
+fn closure_body_variant_infers_from_annotated_binding() {
+    let source = "
+        xs = [1, 2, 3]
+        r: List<Result<Int, String>> = xs.map(x -> Result.Ok(x))
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn closure_body_variant_infers_from_call_argument() {
+    let source = "
+        fn take(rs: List<Result<Int, String>>) -> Int
+          rs.length()
+        end
+
+        xs = [1, 2, 3]
+        take(xs.map(x -> Result.Ok(x)))
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn closure_body_variant_infers_from_function_return() {
+    let source = "
+        fn all(xs: List<Int>) -> List<Result<Int, String>>
+          xs.map(x -> Result.Ok(x))
+        end
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn closure_body_unit_variant_and_empty_list_infer_from_annotation() {
+    let source = "
+        xs = [1, 2, 3]
+        none: List<Option<Int>> = xs.map(x -> Option.None)
+        some: List<Option<Int>> = xs.map(x -> x > 1 ? Option.Some(x) : Option.None)
+        empty: List<List<Int>> = xs.map(x -> [])
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn block_closure_returns_infer_from_function_return() {
+    let source = "
+        fn build<U>(n: Int, f: fn (Int) -> U) -> U
+          f(n)
+        end
+
+        fn go() -> Result<Int, String>
+          build(1, fn (x)
+            if x > 5
+              return Result.Err(\"big\")
+            end
+            Result.Ok(x)
+          end)
+        end
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn closure_param_takes_the_annotated_type_over_the_literal_default() {
+    let source = "
+        xs = [1, 2, 3]
+        total: Int32 = xs.reduce(0, (acc, x) -> acc)
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn unit_hint_does_not_pin_a_closure_return() {
+    // The tail of a `Unit` body has the expected type `Unit`. That
+    // hint must not make `return x` in the closure an error.
+    let source = "
+        fn build<U>(n: Int, f: fn (Int) -> U) -> U
+          f(n)
+        end
+
+        fn go()
+          build(1, fn (x)
+            if x > 5
+              return x
+            end
+            0
+          end)
+        end
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn block_closure_return_mismatch_under_a_generic_hint_diagnoses() {
+    let source = "
+        fn build<U>(n: Int, f: fn (Int) -> U) -> U
+          f(n)
+        end
+
+        fn go() -> Int
+          build(1, fn (x)
+            if x > 5
+              return \"s\"
+            end
+            0
+          end)
+        end
+        ";
+    assert_script_fails_with(
+        source,
+        &["return type mismatch. Expected `Int`, found `String`"],
+    );
+}
+
+#[test]
+fn closure_body_variant_without_expected_still_diagnoses() {
+    let source = "
+        xs = [1, 2, 3]
+        r = xs.map(x -> Result.Ok(x))
+        ";
+    assert_script_fails_with(source, &["cannot infer type parameter `E`"]);
+}
+
+#[test]
+fn short_closure_literal_body_widens_into_a_sized_return() {
+    let source = "
+        fn pick32(f: fn (Int) -> Int32) -> Int32
+          f(1)
+        end
+
+        xs = [1, 2, 3]
+        a = pick32(x -> 1)
+        narrow: List<Int32> = xs.map(x -> 1)
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn short_closure_body_widens_into_a_union_return() {
+    let source = "
+        fn pick(f: fn (Int) -> Int | String) -> Int | String
+          f(1)
+        end
+
+        xs = [1, 2, 3]
+        a = pick(x -> x)
+        mixed: List<Int | String> = xs.map(x -> x)
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn short_closure_body_does_not_narrow_into_the_expected_return() {
+    let source = "
+        fn pick32(f: fn (Int) -> Int32) -> Int32
+          f(1)
+        end
+
+        a = pick32(x -> x)
+        ";
+    assert_script_fails_with(
+        source,
+        &["expects `fn (Int) -> Int32`, got `fn (Int) -> Int`"],
+    );
 }

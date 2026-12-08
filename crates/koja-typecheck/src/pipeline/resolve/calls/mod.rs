@@ -52,10 +52,11 @@ use super::coercion::{check_compatible_stamping, mismatch_message};
 use super::ctx::{BoundContext, Callee, Resolver};
 use super::expr::resolve_expr_with_expected;
 use super::inference::{
-    PhantomContext, fill_from_expected, finalize_inference, try_pre_seeded_subst, unify_pairs,
+    PhantomContext, fill_from_expected, finalize_inference, infer_expected_first,
 };
 use super::paths::{PackageMember, lookup_package_member};
 use super::process::check_monitor_call_site;
+use super::types::is_primitive;
 
 /// Co-traveling call-site context shared by [`resolve_call`] /
 /// [`resolve_method_call`] and the inner generic-inference helpers.
@@ -724,10 +725,10 @@ fn try_field_callable(
     })
 }
 
-/// Drive call-site type inference for a generic callee. Tries a
-/// speculative pre-seed ([`try_pre_seeded_subst`]: the expected type,
-/// then per-arg unify on a scratch). On success the pre-seeded
-/// substitution wins so
+/// Drive call-site type inference for a generic callee through
+/// [`infer_expected_first`]. It tries a speculative pre-seed (the
+/// expected type, then per-arg unify on a scratch). On success the
+/// pre-seeded substitution wins so
 /// `x: Int32 = identity(42)` keeps `T = Int32` via `literal_widens_into`.
 /// On any conflict (e.g. outer expected `Unit` vs `identity(1) : Int`)
 /// the fallback runs the original arg-first / advisory-fill order so
@@ -747,23 +748,14 @@ fn infer_call_type_args(
         span: call_span,
     } = site;
     let mut subst = Substitution::single(callee.id, callee.type_params.len());
-    if let Some(pre_seeded) = try_pre_seeded_subst(
-        &subst,
+    infer_expected_first(
+        &mut subst,
         &sig.return_type,
         expected,
         arg_pairs(&sig.params, args),
         registry,
-    ) {
-        subst = pre_seeded;
-    } else {
-        let pairs = arg_pairs(&sig.params, args);
-        unify_pairs(pairs, &mut subst, registry, |conflict, arg_span| {
-            emit_conflict(&callee, conflict, arg_span, registry, diagnostics);
-        });
-        if let Some(hint) = expected {
-            fill_from_expected(&sig.return_type, hint, &mut subst, registry);
-        }
-    }
+        |conflict, arg_span| emit_conflict(&callee, conflict, arg_span, registry, diagnostics),
+    );
     finalize_inference(
         &[callee],
         &mut subst,
@@ -786,11 +778,12 @@ fn infer_call_type_args(
 }
 
 /// The `(declared type, argument type, argument span)` triple for
-/// each argument of a call, in the shape that [`unify_pairs`] takes.
+/// each argument of a call, in the shape that
+/// [`infer_expected_first`] takes.
 pub(super) fn arg_pairs<'a>(
     params: &'a [ResolvedParam],
     args: &'a [Arg],
-) -> impl Iterator<Item = (&'a ResolvedType, &'a ResolvedType, Span)> {
+) -> impl Iterator<Item = (&'a ResolvedType, &'a ResolvedType, Span)> + Clone {
     params
         .iter()
         .zip(args)
@@ -1144,10 +1137,11 @@ struct ArgTarget<'a> {
 
 /// Resolve `args` in two passes so closure args see the best known
 /// param types. Pass one resolves the non-closure args against
-/// params substituted from the expected-type hint. Pass two unifies
-/// those results into a fresh clone of the target's substitution and
-/// resolves the closure args against the partially substituted
-/// params.
+/// params substituted from the expected-type hint. Pass two infers
+/// from the expected type and those results through
+/// [`infer_expected_first`], and resolves the closure args against
+/// the partially substituted params. A `Unit` hint is ignored there,
+/// because the tail of a `Unit` body must not pin a closure return.
 fn resolve_args_in_two_passes(
     args: &mut [Arg],
     target: &ArgTarget<'_>,
@@ -1160,15 +1154,15 @@ fn resolve_args_in_two_passes(
     }
     let hinted_params = substitute_params(target.params, &hint_subst, resolver.registry);
     resolve_non_closure_args(args, Some(&hinted_params), resolver, diagnostics);
+    let closure_hint = target
+        .expected
+        .filter(|hint| !is_primitive(hint, resolver.registry, "Unit"));
     let mut partial_subst = target.subst.clone();
-    let partial_pairs = target
-        .params
-        .iter()
-        .zip(args.iter())
-        .map(|(p, a)| (&p.ty, &a.value.resolution, ()));
-    unify_pairs(
-        partial_pairs,
+    infer_expected_first(
         &mut partial_subst,
+        target.return_type,
+        closure_hint,
+        arg_pairs(target.params, args),
         resolver.registry,
         |_, _| {},
     );

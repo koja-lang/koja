@@ -14,9 +14,7 @@ use koja_ast::span::Span;
 
 use super::super::ctx::{BoundContext, Callee, Resolver};
 use super::super::expr::resolve_expr;
-use super::super::inference::{
-    PhantomContext, fill_from_expected, finalize_inference, try_pre_seeded_subst, unify_pairs,
-};
+use super::super::inference::{PhantomContext, finalize_inference, infer_expected_first};
 use super::super::paths::static_dotted_path;
 use super::super::types::{lookup_type, peel_alias};
 use super::structural::StructuralShape;
@@ -328,28 +326,21 @@ pub(super) fn infer_method_call_type_args(
     // of the receiver-seeded substitution. It lets binding annotations
     // pin sized-numeric type params before arg-driven default-literal
     // types lock in.
-    if let Some(pre_seeded) = try_pre_seeded_subst(
-        &subst,
+    infer_expected_first(
+        &mut subst,
         &sig.return_type,
         expected,
         arg_pairs(explicit_params, args),
         registry,
-    ) {
-        subst = pre_seeded;
-    } else {
-        let pairs = arg_pairs(explicit_params, args);
-        unify_pairs(pairs, &mut subst, registry, |conflict, arg_span| {
+        |conflict, arg_span| {
             let scope_callee = if conflict.owner == method.id {
                 &method
             } else {
                 &receiver
             };
             emit_conflict(scope_callee, conflict, arg_span, registry, diagnostics);
-        });
-        if let Some(hint) = expected {
-            fill_from_expected(&sig.return_type, hint, &mut subst, registry);
-        }
-    }
+        },
+    );
     finalize_inference(
         &[method, receiver],
         &mut subst,
