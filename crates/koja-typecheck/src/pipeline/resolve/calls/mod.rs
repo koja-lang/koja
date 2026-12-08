@@ -725,14 +725,9 @@ fn try_field_callable(
     })
 }
 
-/// Drive call-site type inference for a generic callee through
-/// [`infer_expected_first`]. It tries a speculative pre-seed (the
-/// expected type, then per-arg unify on a scratch). On success the
-/// pre-seeded substitution wins so
-/// `x: Int32 = identity(42)` keeps `T = Int32` via `literal_widens_into`.
-/// On any conflict (e.g. outer expected `Unit` vs `identity(1) : Int`)
-/// the fallback runs the original arg-first / advisory-fill order so
-/// every existing diagnostic still fires.
+/// Infer the type args of a generic callee through
+/// [`infer_expected_first`]. Returns the substituted params and
+/// return type.
 fn infer_call_type_args(
     callee: Callee<'_>,
     sig: &FunctionSignature,

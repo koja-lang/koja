@@ -209,7 +209,7 @@ pub(super) fn canonical_template(owner: GlobalRegistryId, arity: usize) -> Resol
 /// into it. `x: Int32 = identity(42)` keeps `T = Int32`, and
 /// `Option.Some(cat)` in a position that expects `Option<Cat | Dog>`
 /// keeps `T = Cat | Dog`.
-pub(super) fn try_pre_seeded_subst<'a, T>(
+fn try_pre_seeded_subst<'a, T>(
     baseline: &Substitution,
     template: &ResolvedType,
     expected: Option<&ResolvedType>,
@@ -226,10 +226,11 @@ pub(super) fn try_pre_seeded_subst<'a, T>(
     (!had_conflict).then_some(scratch)
 }
 
-/// Inference in the order that every call site uses. The expected
-/// type goes first through [`try_pre_seeded_subst`]. On a conflict,
-/// or with no expected type, the values go first, `on_conflict` gets
-/// each conflict, and the expected type fills the empty slots.
+/// Inference in the order that calls and enum constructions use.
+/// The expected type goes first through [`try_pre_seeded_subst`]. On
+/// a conflict, or with no expected type, the values go first,
+/// `on_conflict` gets each conflict, and the expected type fills the
+/// empty slots.
 pub(super) fn infer_expected_first<'a, T, I, F>(
     subst: &mut Substitution,
     template: &ResolvedType,

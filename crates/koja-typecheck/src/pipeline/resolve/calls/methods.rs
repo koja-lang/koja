@@ -322,10 +322,7 @@ pub(super) fn infer_method_call_type_args(
     } = target;
 
     let mut subst = seed_method_subst(receiver, method, receiver_type, &sig.impl_args, registry);
-    // The same speculative pre-seed as `infer_call_type_args`, on top
-    // of the receiver-seeded substitution. It lets binding annotations
-    // pin sized-numeric type params before arg-driven default-literal
-    // types lock in.
+    // Inference runs on top of the receiver-seeded substitution.
     infer_expected_first(
         &mut subst,
         &sig.return_type,
