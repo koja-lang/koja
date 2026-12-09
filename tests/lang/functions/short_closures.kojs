@@ -64,6 +64,21 @@ pick(5, (x: Int) -> x + 5).print()
 # two parameters capturing a variable
 [1, 2].reduce(0, (acc, x) -> acc + x + offset).print()
 
+# body typed by the annotation on the binding
+nums = [1, 2, 3]
+wrapped: List<Result<Int, String>> = nums.map(x -> Result.Ok(x))
+wrapped.print()
+empties: List<Option<Int>> = nums.map(x -> Option.None)
+empties.print()
+folded: Int32 = nums.reduce(0, (acc, x) -> acc)
+folded.print()
+
+# body widened into the annotated element type
+narrow: List<Int32> = nums.map(x -> 1)
+narrow.print()
+mixed: List<Int | String> = nums.map(x -> x)
+mixed.print()
+
 # closure_pattern_locals
 
 # Locals introduced *inside* a closure body are body locals, not

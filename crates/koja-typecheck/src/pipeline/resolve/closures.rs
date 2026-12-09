@@ -33,6 +33,7 @@ use koja_ast::ast::{ClosureParam, Diagnostic, Expr, Statement, TypeExpr};
 use koja_ast::identifier::{AnonymousKind, ResolvedType};
 use koja_ast::span::Span;
 
+use super::coercion::check_compatible_stamping;
 use super::ctx::Resolver;
 use super::error_channel::channel_for_closure;
 use super::expr::resolve_expr_with_expected;
@@ -136,7 +137,17 @@ pub(super) fn resolve_short_closure(
     resolver.current_return_type = saved_return;
     resolver.scope.restore(snapshot);
 
-    let ret = closure_return_type(None, Some(body_return_ty), expected_return);
+    // A body that widens into the expected return takes that type.
+    let coerced = expected_return.filter(|expected| {
+        expected.is_resolved()
+            && body_return_ty.is_resolved()
+            && check_compatible_stamping(body, &body_return_ty, expected, resolver.registry)
+                .is_none()
+    });
+    let ret = match coerced {
+        Some(expected) => expected.clone(),
+        None => closure_return_type(None, Some(body_return_ty), expected_return),
+    };
     ResolvedType::Anonymous(AnonymousKind::Function {
         params: resolved_params,
         ret: Box::new(ret),

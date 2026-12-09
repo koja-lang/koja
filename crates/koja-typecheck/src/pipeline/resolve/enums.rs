@@ -32,8 +32,8 @@ use super::coercion::{check_compatible_stamping, mismatch_message};
 use super::ctx::{BoundContext, Callee, Resolver};
 use super::expr::{resolve_expr, resolve_expr_with_expected};
 use super::inference::{
-    PhantomContext, canonical_template, fill_from_expected, finalize_inference,
-    seed_subst_from_expected, try_pre_seeded_subst, unify_pairs,
+    PhantomContext, canonical_template, finalize_inference, infer_expected_first,
+    seed_subst_from_expected,
 };
 use super::structs::{validate_named_fields, walk_field_inits};
 use super::types::{lookup_type, peel_alias};
@@ -176,7 +176,7 @@ pub(super) fn resolve_enum_construction(
 /// Shape-mismatched constructions skip inference and let
 /// [`validate_variant_payload`] surface the shape diagnostic.
 ///
-/// `expected` has the first say, through [`try_pre_seeded_subst`].
+/// `expected` has the first say, through [`infer_expected_first`].
 /// It fills the slots, and each payload value must then agree with
 /// its slot. A value that widens into the slot agrees, so
 /// `Option.Some(cat)` under an expected `Option<Cat | Dog>` keeps
@@ -203,12 +203,13 @@ fn infer_enum_type_args(
     let pairs = payload_pairs(variant, data);
     let template = canonical_template(callee.id, callee.type_params.len());
     let mut subst = Substitution::single(callee.id, callee.type_params.len());
-    if let Some(pre_seeded) =
-        try_pre_seeded_subst(&subst, &template, expected, pairs.iter().copied(), registry)
-    {
-        subst = pre_seeded;
-    } else {
-        unify_pairs(pairs, &mut subst, registry, |conflict, payload_span| {
+    infer_expected_first(
+        &mut subst,
+        &template,
+        expected,
+        pairs.iter().copied(),
+        registry,
+        |conflict, payload_span| {
             emit_conflict(
                 &callee,
                 &variant.name,
@@ -217,11 +218,8 @@ fn infer_enum_type_args(
                 registry,
                 diagnostics,
             );
-        });
-        if let Some(hint) = expected {
-            fill_from_expected(&template, hint, &mut subst, registry);
-        }
-    }
+        },
+    );
     let context = match variant.data {
         ResolvedVariantData::Unit => PhantomContext::UnitVariant(&variant.name),
         _ => PhantomContext::Payload(&variant.name),
@@ -231,9 +229,10 @@ fn infer_enum_type_args(
 }
 
 /// The `(declared type, value type, value span)` triple for each
-/// payload value of a construction, in the shape that [`unify_pairs`]
-/// takes. A construction whose shape does not match the variant gives
-/// no pairs, and [`validate_variant_payload`] reports the shape.
+/// payload value of a construction, in the shape that
+/// [`infer_expected_first`] takes. A construction whose shape does
+/// not match the variant gives no pairs, and
+/// [`validate_variant_payload`] reports the shape.
 fn payload_pairs<'a>(
     variant: &'a ResolvedEnumVariant,
     data: &'a EnumConstructionData,

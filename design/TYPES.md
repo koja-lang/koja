@@ -83,8 +83,9 @@ by value, using the same copy rules as arguments and assignments. Function
 types describe parameter and return types without exposing whether a callable
 has an environment.
 
-Short closures rely on context for parameter inference. Stored closures use
-the explicit block form so their complete type is visible.
+Short closures rely on context for their parameter types and their return
+type. Stored closures use the explicit block form so their complete type is
+visible.
 
 ## Generics and protocols
 

@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The body of a closure argument reads its type from the expected type of the call. `results: List<Result<Int, String>> = list.map(x -> Result.Ok(x))` compiles. The same call also compiles as an argument or as the result of a function.
+- A short closure body that fits the return type of its parameter takes that type. `sizes: List<Int32> = list.map(x -> 1)` and `mixed: List<Int | String> = list.map(x -> x)` compile.
 - A value in the payload of an enum variant reads its type from the variant. For a function that returns `(Connection, Result<Option<Event>, Error>)`, the line `return (conn, Result.Ok(Option.None))` compiles.
 - `koja format` keeps a comment that sits between `=` and a closure. A comment before a value goes above the statement or element that holds the value.
 - More than one process can read a constant that holds a recursive value or a value from a literal protocol under `--backend=llvm`. For `enum Tree` with a `Node(Int, Tree, Tree)` variant, processes that read `const ROOT = Tree.Node(1, Tree.Leaf, Tree.Leaf)` at the same time no longer crash or get a wrong value. The same is true for `const LABEL: Label = 42` when `Label.from_int` builds a string.
