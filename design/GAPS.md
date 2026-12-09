@@ -352,13 +352,20 @@ The slot owner then runs `check_compatible` (`coercion.rs`). It sees a
 literal whose value fits the slot's width and stamps
 `NumericLiteralWidth` on the node, so lowering emits that width while
 `resolution` still says `Int`. Annotated locals, `==` and arithmetic in
-`binary_type`, argument checks, and return checks each call it.
+`binary_type`, argument checks, return checks, and the body of a short
+closure each call it.
 
 So a literal's type is decided by its consumer for the width types and
 by the literal for `IntLiteral` carriers. Every new consumer has to
 remember the second step. The `assert` operand bindings are the latest
 site to do so (`resolve_comparison_operands` checks each operand for
 `Compatible::Coerced` against the other operand's type).
+
+A literal in an arm of `?:`, `if`, `match`, or `cond` falls between the
+two. The arm receives the expected type and the literal ignores it. The
+slot owner then checks the whole expression, which is not a literal. So
+`x: Int32 = flag ? 1 : 2` is an error, in an annotation, an argument, a
+field, and a return alike.
 
 **Fix path:** make the expected type the single owner of literal
 typing. `resolve_scalar_literal` treats the builtin width types the way
@@ -368,7 +375,8 @@ it treats `IntLiteral` carriers: an expected `UInt32` yields resolution
 then only serves consumers that resolve a literal before they know the
 slot type, and each of those can thread an expected type and drop the
 arm. `resolve_comparison_operands` loses its coercion check once this
-lands.
+lands. A literal in a control-flow arm then gets its width from the
+expected type that the arm already receives.
 
 The further step, a provisional `{integer}` type that unifies with the
 first concrete width it meets and defaults to `Int` at the end of the
