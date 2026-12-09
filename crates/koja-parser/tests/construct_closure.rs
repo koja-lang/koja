@@ -1,7 +1,7 @@
 //! Coverage for the block-form closure `fn(params) ... end`.
 //!
-//! The short-closure `expr -> expr` form is covered alongside the
-//! Pratt loop in `tests/expr.rs`.
+//! The short forms `x -> body` and `(a, b) -> body` are covered
+//! alongside the Pratt loop in `tests/expr.rs`.
 
 use koja_ast::ast::{ClosureParam, ExprKind, TypeExpr};
 

@@ -6,7 +6,8 @@
 //!
 //! Modules:
 //! - `binary`: `<<...>>` binary literal expressions
-//! - `closure`: block-form `fn(...) ... end` and short `expr -> expr` closures
+//! - `closure`: block-form `fn(...) ... end` and the short forms
+//!   `x -> body` and `(a, b) -> body`
 //! - `list`: `[...]` list / map literals and `(...)` paren expressions
 //! - `string`: quoted strings + multiline triple-quoted dedent
 //! - `type_construction`: struct construction, enum variant construction

@@ -1278,14 +1278,9 @@ type Value = Bool | Int | String | List<Value> | Map<String, Value>
 
 fn count(value: Value) -> Int
   match value
-    items: List<Value> ->
-      items.reduce(0, fn (sum: Int, item: Value) -> Int sum + count(item) end)
-
-    fields: Map<String, Value> ->
-      fields.length()
-
-    _ ->
-      1
+    items: List<Value> -> items.reduce(0, (sum, item) -> sum + count(item))
+    fields: Map<String, Value> -> fields.length()
+    _ -> 1
   end
 end
 

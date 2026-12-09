@@ -234,8 +234,8 @@ impl Parser {
     }
 
     fn parse_short_closure_tail(&mut self, lhs: Expr, allowed: bool) -> Expr {
-        let params = self.expr_to_closure_params(&lhs);
-        self.parse_short_closure_body(params, lhs.span, allowed)
+        let param = self.expr_to_closure_param(&lhs);
+        self.parse_short_closure_body(vec![param], lhs.span, allowed)
     }
 
     fn parse_rescue_tail(&mut self, subject: Expr) -> Expr {

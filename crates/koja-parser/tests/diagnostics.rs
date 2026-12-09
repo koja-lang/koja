@@ -408,3 +408,22 @@ fn short_closure_expression_param_reports_one_error() {
         vec!["expected `,` or `)` after closure parameter, found `+`"],
     );
 }
+
+#[test]
+fn short_closure_expression_before_arrow_is_rejected() {
+    let result = parse_failing_script("apply(x + 1 -> x)");
+    assert_eq!(
+        error_messages(&result),
+        vec!["expected closure parameter before `->`"],
+    );
+    assert_hint_contains(&result, "a closure parameter is a name");
+}
+
+#[test]
+fn short_closure_stray_angle_in_param_type_reports_one_error() {
+    let result = parse_failing_script("apply((x: List<Int>>) -> 1)");
+    assert_eq!(
+        error_messages(&result),
+        vec!["expected `,` or `)` after closure parameter, found `>`"],
+    );
+}
