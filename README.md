@@ -15,20 +15,19 @@ For the full language specification, see [LANGUAGE.md](LANGUAGE.md).
 
 ## Installation
 
-The easiest way to install Koja is with [asdf](https://asdf-vm.com). This
+The easiest way to install Koja is with the install script. This
 ships the `koja` compiler and `koja-lsp` language server for Apple Silicon
 and x86-64 and arm64 Linux.
 
 ```sh
-asdf plugin add koja https://github.com/koja-lang/asdf-koja.git
-asdf install koja latest
-asdf set --home koja latest
+curl -fsSL https://get.kojalang.org | sh
+exec $SHELL -l
 ```
 
-Prebuilt tarballs are also attached to every
-[release](https://github.com/koja-lang/koja/releases). For other
-platforms, or to build from source, see
-[INSTALLING.md](INSTALLING.md).
+To install with Homebrew or asdf, to use another platform, or to build
+from source, see [INSTALLING.md](INSTALLING.md). Prebuilt tarballs are
+also attached to every
+[release](https://github.com/koja-lang/koja/releases).
 
 ## Getting Started
 

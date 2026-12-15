@@ -6,7 +6,52 @@ This document covers installing prebuilt Koja binaries and building the compiler
 
 Releases from v0.12.1 onward ship prebuilt binaries for macOS arm64 (Apple Silicon) and Linux x86_64 (glibc), and releases from v0.14.1 onward add Linux arm64 (glibc). Each tarball contains the `koja` compiler and the `koja-lsp` language server. If you're on one of these platforms and don't plan to modify the compiler, this is the recommended path — no Rust or LLVM toolchain required.
 
-### Via asdf (recommended)
+### Via the install script (recommended)
+
+```sh
+curl -fsSL https://get.kojalang.org | sh
+```
+
+The script downloads the newest release for your platform, checks its sha256, and puts `koja` and `koja-lsp` in `~/.koja/bin`. It does not use `sudo`. If `~/.koja/bin` is not on your `PATH`, the script adds one line to your shell profile and tells you which file it changed. To use `koja` in the same terminal, restart the shell:
+
+```sh
+exec $SHELL -l
+koja --version
+```
+
+To install the newest release in a minor line, or one exact version, pass the version:
+
+```sh
+curl -fsSL https://get.kojalang.org | sh -s -- 0.21
+```
+
+To keep the script away from your shell profile, set `KOJA_NO_MODIFY_PATH`. The script then prints the line to add:
+
+```sh
+curl -fsSL https://get.kojalang.org | KOJA_NO_MODIFY_PATH=1 sh
+```
+
+To upgrade, run the script again. To uninstall, remove `~/.koja` and the line in your shell profile. To install in a different directory, set `KOJA_HOME`. You can read the script before you run it at [kojalang.org/install.sh](https://kojalang.org/install.sh).
+
+### Via Homebrew
+
+```sh
+brew install koja-lang/tap/koja
+```
+
+The full name adds the [koja-lang tap](https://github.com/koja-lang/homebrew-tap) and trusts only this formula.
+
+`brew upgrade` moves `koja` to the newest release, which can be a new minor line. To stay on one minor line, install the formula for that line:
+
+```sh
+brew install koja-lang/tap/koja@0.21
+```
+
+If no other Koja formula is installed, Homebrew links the line formula and `koja` is on your `PATH`. If another Koja formula is installed, Homebrew does not link the line formula and prints the `PATH` line to add.
+
+### Via asdf
+
+Use [asdf](https://asdf-vm.com) to pin a different Koja version for each project:
 
 ```sh
 asdf plugin add koja https://github.com/koja-lang/asdf-koja.git

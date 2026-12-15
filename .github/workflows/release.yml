@@ -175,3 +175,42 @@ jobs:
           git add -A
           git commit -m "feat: koja $VERSION"
           git push
+
+  # The tap owns its formula template. This job hands it the version
+  # and the checksum sidecars through bin/generate, then pushes with a
+  # deploy key scoped to that repo. It runs after publish, so a formula
+  # never points at a tarball that is not uploaded.
+  tap:
+    name: Update the Homebrew tap
+    if: github.ref_type == 'tag'
+    needs: [version, build, publish]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: actions/checkout@v6
+        with:
+          repository: koja-lang/homebrew-tap
+          ssh-key: ${{ secrets.TAP_DEPLOY_KEY }}
+          path: tap
+
+      # A rerun, or a release older than the first tap line, changes
+      # nothing. The step then has nothing to commit.
+      - name: Record the release in the tap
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          tap/bin/generate "$VERSION" dist
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The tap already holds koja $VERSION"
+          else
+            git commit -m "feat: koja $VERSION"
+            git push
+          fi
