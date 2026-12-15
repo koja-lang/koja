@@ -37,7 +37,7 @@ use super::coercion::check_compatible_stamping;
 use super::ctx::Resolver;
 use super::error_channel::channel_for_closure;
 use super::expr::resolve_expr_with_expected;
-use super::return_type::check_return_type;
+use super::return_type::{check_inferred_returns, check_return_type};
 use super::walker::resolve_body_with_expected;
 use crate::pipeline::lift_signatures::{TypeParamScope, resolve_type_expr};
 
@@ -83,12 +83,17 @@ pub(super) fn resolve_closure(
     // parameter `E` of `Global.Result`".
     resolve_body_with_expected(body, return_hint.as_ref(), resolver, diagnostics);
     // A return annotation makes the same promise as the return type
-    // of a named function, so the body gets the same check. With no
-    // annotation the closure takes its return type from the body.
+    // of a named function, so the body gets the same check.
     if annotated_return.is_some() {
         check_return_type(body, None, span, resolver, diagnostics);
     }
-    let body_return_ty = trailing_expr_type(body);
+    // With no declared return type, the body gives the type and each
+    // `return` gets its check here.
+    let hint_resolved = return_hint.as_ref().is_some_and(ResolvedType::is_resolved);
+    let mut body_return_ty = trailing_expr_type(body);
+    if annotated_return.is_none() && !hint_resolved {
+        body_return_ty = check_inferred_returns(body, body_return_ty, resolver, diagnostics);
+    }
     resolver.loop_break_seen = saved_loop_break_seen;
     resolver.loop_depth = saved_loop_depth;
     resolver.in_script_body = saved_in_script_body;
@@ -248,8 +253,9 @@ fn declare_closure_params(
 }
 
 /// Pick the closure's return type. Explicit annotation wins, else
-/// the body's trailing expression, else the expected return from
-/// context, else [`ResolvedType::Unresolved`].
+/// the type the body gives (its trailing expression or its first
+/// `return`), else the expected return from context, else
+/// [`ResolvedType::Unresolved`].
 fn closure_return_type(
     annotation: Option<ResolvedType>,
     body_return: Option<ResolvedType>,

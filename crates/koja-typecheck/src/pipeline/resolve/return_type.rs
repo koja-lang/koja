@@ -8,11 +8,13 @@
 //! return type is non-Unit, the trailing statement must be a `return`
 //! or a [`Statement::Expr`] whose resolution is compatible with the
 //! declared return type. [`check_explicit_return`] applies the same
-//! compatibility rules at each `return` site.
+//! compatibility rules at each `return` site. A closure with no
+//! declared return type gets them from [`check_inferred_returns`].
 
-use koja_ast::ast::{Diagnostic, Edit, Expr, Statement};
+use koja_ast::ast::{Diagnostic, Edit, Expr, ExprKind, Statement};
 use koja_ast::identifier::ResolvedType;
 use koja_ast::span::{Position, Span};
+use koja_ast::visit_mut::{VisitorMut, walk_body_mut, walk_expr_mut, walk_statement_mut};
 
 use crate::registry::{DisplayStyle, GlobalRegistry, display_type};
 
@@ -165,8 +167,8 @@ fn auto_wrap_hint(
 /// (coercion stamping, `Never` carve-out, unresolved skips) at the
 /// `return` site. Additionally rejects a bare `return` in a valued
 /// function and a valued `return` in a Unit-returning body, with
-/// script-tailored wording for the latter. Skipped when no declared
-/// type is in scope (unannotated closure under inference).
+/// script-tailored wording for the latter. Skipped when no resolved
+/// declared type is in scope (see [`check_inferred_returns`]).
 pub(super) fn check_explicit_return(
     value: Option<&mut Expr>,
     span: Span,
@@ -176,10 +178,23 @@ pub(super) fn check_explicit_return(
     let Some(declared) = resolver.current_return_type.as_ref() else {
         return;
     };
-    let registry = resolver.registry;
     if !declared.is_resolved() {
         return;
     }
+    check_return_value(value, span, declared, false, resolver, diagnostics);
+}
+
+/// Check one `return` against `declared`. `inferred` adds the hint
+/// for a closure with no annotation.
+fn check_return_value(
+    value: Option<&mut Expr>,
+    span: Span,
+    declared: &ResolvedType,
+    inferred: bool,
+    resolver: &Resolver<'_>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let registry = resolver.registry;
     let declares_unit = is_primitive(declared, registry, "Unit");
     let Some(value) = value else {
         if !declares_unit {
@@ -207,8 +222,74 @@ pub(super) fn check_explicit_return(
     }
     if let Some(mismatch) = check_compatible_stamping(value, &actual, declared, registry) {
         let message = mismatch_message(mismatch, declared, &actual, None, registry);
-        let hint = auto_wrap_hint(resolver.error_channel.as_ref(), &actual, registry);
+        let hint = auto_wrap_hint(resolver.error_channel.as_ref(), &actual, registry)
+            .or_else(|| inferred.then(|| INFERRED_RETURN_HINT.to_string()));
         diagnostics.push(mismatch_diagnostic(message, hint, value.span));
+    }
+}
+
+const INFERRED_RETURN_HINT: &str = "the closure has no return annotation, so it takes its return \
+     type from its body. Add `-> T` to declare one";
+
+/// Check each `return` of a closure with no declared return type, and
+/// give back the return type of its body. That is the type of `tail`,
+/// or of the first `return` when the body cannot fall off the end.
+pub(super) fn check_inferred_returns(
+    body: &mut [Statement],
+    tail: Option<ResolvedType>,
+    resolver: &Resolver<'_>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Option<ResolvedType> {
+    let registry = resolver.registry;
+    let reference = match &tail {
+        Some(ty) if ty.is_resolved() && !is_primitive(ty, registry, "Never") => ty.clone(),
+        _ if body_can_fall_off(body, registry) => return tail,
+        _ => {
+            let unit = registry.primitive("Unit");
+            let mut first = None;
+            for_each_return(body, &mut |value, _| {
+                let ty = value.map_or_else(|| unit.clone(), |value| value.resolution.clone());
+                if first.is_none() && ty.is_resolved() && !is_primitive(&ty, registry, "Never") {
+                    first = Some(ty);
+                }
+            });
+            match first {
+                Some(ty) => ty,
+                None => return tail,
+            }
+        }
+    };
+    for_each_return(body, &mut |value, span| {
+        check_return_value(value, span, &reference, true, resolver, diagnostics);
+    });
+    Some(reference)
+}
+
+/// Call `visit` on each `return` of `body`, except in a nested closure.
+fn for_each_return(body: &mut [Statement], visit: &mut dyn FnMut(Option<&mut Expr>, Span)) {
+    walk_body_mut(&mut ReturnSites { visit }, body);
+}
+
+struct ReturnSites<'a> {
+    visit: &'a mut dyn FnMut(Option<&mut Expr>, Span),
+}
+
+impl VisitorMut for ReturnSites<'_> {
+    fn visit_statement_mut(&mut self, statement: &mut Statement) {
+        if let Statement::Return { value, span } = statement {
+            (self.visit)(value.as_mut(), *span);
+        }
+        walk_statement_mut(self, statement);
+    }
+
+    fn visit_expr_mut(&mut self, expr: &mut Expr) {
+        if matches!(
+            expr.kind,
+            ExprKind::Closure { .. } | ExprKind::ShortClosure { .. }
+        ) {
+            return;
+        }
+        walk_expr_mut(self, expr);
     }
 }
 
