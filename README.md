@@ -17,17 +17,15 @@ For the full language specification, see [LANGUAGE.md](LANGUAGE.md).
 
 The easiest way to install Koja is with the install script. This
 ships the `koja` compiler and `koja-lsp` language server for Apple Silicon
-and x86-64 and arm64 Linux.
+and x86-64 and arm64 Linux. Restart your shell after install.
 
 ```sh
 curl -fsSL https://get.kojalang.org | sh
-exec $SHELL -l
 ```
 
-To install with Homebrew or asdf, to use another platform, or to build
-from source, see [INSTALLING.md](INSTALLING.md). Prebuilt tarballs are
-also attached to every
-[release](https://github.com/koja-lang/koja/releases).
+To install with Homebrew, asdf, or to build from source, see
+[INSTALLING.md](INSTALLING.md). Prebuilt tarballs are also attached
+to every [release](https://github.com/koja-lang/koja/releases).
 
 ## Getting Started
 
