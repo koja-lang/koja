@@ -978,13 +978,17 @@ pub enum CompoundOp {
 /// lower keys its `LocalRead` / `LocalWrite` instructions on that
 /// [`LocalId`].
 ///
-/// `head_resolved_type` is `None` after parse and stamped by
-/// typecheck-resolve for multi-segment paths (`segments.len() >= 2`)
-/// with the head local's [`ResolvedType`]. IR lower walks
-/// [`Self::segments`]`[1..]` against the registry starting from this
-/// type to derive each intermediate field's struct-id, field-index,
-/// and substituted field type. Single-segment writes leave it
-/// `None`, since they don't need a chain walk.
+/// `head_resolved_type` is `None` after parse. Typecheck-resolve
+/// stamps it with the head local's [`ResolvedType`] on a target that
+/// reads its head before it writes. That is a field path
+/// (`segments.len() >= 2`) and the target of a compound assignment
+/// (`x += 1`). A plain `x = value` reads nothing and keeps `None`.
+///
+/// IR lower uses the type in two ways. For a field path it walks
+/// [`Self::segments`]`[1..]` against the registry from this type to
+/// derive each intermediate field's struct-id, field-index, and
+/// substituted field type. For a closure body it tells the capture
+/// analysis that the head is a read of an outer local.
 #[derive(Debug, Clone)]
 pub struct LValue {
     pub head_resolved_type: Option<ResolvedType>,

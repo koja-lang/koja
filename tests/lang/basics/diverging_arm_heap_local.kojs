@@ -1,0 +1,107 @@
+# A heap local that each arm that reaches the join assigns stays
+# valid after the join. An arm that returns, panics, or breaks does
+# not veto it. Runs on both backends.
+
+# The else arm returns.
+fn pick(flag: Bool, n: Int) -> String
+  if flag
+    s = "item-" <> "#{n}"
+  else
+    return "none"
+  end
+
+  other = "other-" <> "#{n + 1}"
+  s <> "/" <> other
+end
+
+pick(true, 1).print()
+pick(true, 22).print()
+pick(false, 3).print()
+
+# The then arm returns.
+fn pick_else(flag: Bool, n: Int) -> String
+  if flag
+    return "none"
+  else
+    s = "item-" <> "#{n}"
+  end
+
+  other = "other-" <> "#{n + 1}"
+  s <> "/" <> other
+end
+
+pick_else(false, 4).print()
+pick_else(true, 5).print()
+
+# One cond arm returns and each other arm assigns.
+fn size(n: Int) -> String
+  cond
+    n > 10 -> return "big"
+    n > 5 -> s = "mid-" <> "#{n}"
+    else -> s = "small-" <> "#{n}"
+  end
+
+  other = "other-" <> "#{n + 1}"
+  s <> "/" <> other
+end
+
+size(20).print()
+size(7).print()
+size(1).print()
+
+# The else arm panics.
+fn checked(n: Int) -> String
+  if n > 0
+    s = "pos-" <> "#{n}"
+  else
+    Kernel.panic("not positive")
+  end
+
+  other = "other-" <> "#{n + 1}"
+  s <> "/" <> other
+end
+
+checked(6).print()
+
+# The then arm breaks out of the loop.
+fn joined(limit: Int) -> String
+  out = ""
+  i = 0
+
+  while true
+    if i >= limit
+      break
+    else
+      s = "i" <> "#{i}"
+    end
+
+    pad = "," <> "#{i * 2}"
+    out = out <> s <> pad <> " "
+    i += 1
+  end
+
+  out
+end
+
+joined(3).print()
+
+# A List local, and a closure that captures the local after the join.
+fn total(flag: Bool, n: Int) -> Int
+  if flag
+    items = [n, n + 1, n + 2]
+  else
+    return 0
+  end
+
+  more = [n * 10, n * 20]
+
+  add =
+    fn (extra: Int) -> Int
+      items.length() + more.length() + items.get(2).unwrap() + extra
+    end
+
+  add(100)
+end
+
+total(true, 4).print()
+total(false, 4).print()

@@ -21,12 +21,21 @@ use super::ownership::{drop_discarded_temp, materialize_owned};
 use super::package::resolved_type_to_ir_type;
 
 /// One lowered arm's join inputs, the open tail block and the
-/// post-body slot state. The tail is `None` when an early `return`
-/// closed the arm, whose exit drops already released its slots.
+/// post-body slot state. The tail is `None` when the arm closed its
+/// flow with a `return`, a `break`, or a `Never` statement. A closed
+/// arm never reaches the join, and its exit drops already released
+/// its slots.
 pub(super) type ArmJoinState = (Option<IRBlockId>, SlotStateSnapshot);
 
 /// Merge per-arm post-states into the construct's post-join slot
 /// state, releasing arm-scoped heap bindings on the way out.
+///
+/// Only a path that reaches the join takes part in the merge. That
+/// is each arm with an open tail, plus `bypass`, the slot state of
+/// an edge that skips every arm (an `if` with no `else`). A closed
+/// arm does not take part, so a slot that every open arm wrote stays
+/// live after the join. The definite-assignment pass in the
+/// typecheck joins arms by the same rule.
 ///
 /// A slot declared in only some arms does not survive
 /// [`FnLowerCtx::merge_slot_states`], so function-exit drops never
@@ -35,8 +44,22 @@ pub(super) type ArmJoinState = (Option<IRBlockId>, SlotStateSnapshot);
 /// branch arg is already an owned value ([`finalize_arm_value`]) and
 /// appended instructions land before the terminator, so the drop is
 /// safe on the merge edge.
-pub(super) fn join_arm_states(ctx: &mut FnLowerCtx<'_>, arms: Vec<ArmJoinState>) {
-    let states: Vec<SlotStateSnapshot> = arms.iter().map(|(_, state)| state.clone()).collect();
+pub(super) fn join_arm_states(
+    ctx: &mut FnLowerCtx<'_>,
+    arms: Vec<ArmJoinState>,
+    bypass: Option<SlotStateSnapshot>,
+) {
+    let mut states: Vec<SlotStateSnapshot> = arms
+        .iter()
+        .filter(|(tail, _)| tail.is_some())
+        .map(|(_, state)| state.clone())
+        .collect();
+    states.extend(bypass);
+    // No path reaches the join, so the code after it is unreachable.
+    // Merge the closed arms to keep one defined state for it.
+    if states.is_empty() {
+        states = arms.iter().map(|(_, state)| state.clone()).collect();
+    }
     ctx.merge_slot_states(states);
     let merged = ctx.snapshot_slot_states();
     for (tail, state) in arms {

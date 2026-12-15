@@ -2,12 +2,16 @@
 //!
 //! 1. **Capture analysis**: walk the closure body, collect the
 //!    outer-scope [`LocalId`]s referenced (deduped, in encounter
-//!    order). Nested closures contribute their own captures up to
-//!    this closure's scope.
+//!    order). A local is an outer local when it has a value in the
+//!    enclosing context at the point that makes the closure. Nested
+//!    closures contribute their own captures up to this closure's
+//!    scope.
 //! 2. **Body synthesis**: mint a `<enclosing>__closure<N>` symbol
 //!    and a [`FunctionKind::Closure`] [`IRFunction`] whose body
 //!    lowers under a fresh ctx whose [`super::ctx::ClosureState::set_captures`]
-//!    redirects outer-local idents through env-loads.
+//!    redirects outer-local idents through env-loads. A capture that
+//!    the body assigns is copied into a local slot at entry, so the
+//!    assignment changes the copy and not the env.
 //! 3. **Fn-as-value adapter**: wrap a named function in a
 //!    captureless [`FunctionKind::Closure`] so it can flow through
 //!    closure-typed slots ([`synthesize_fn_as_closure_wrapper`]).
@@ -17,9 +21,9 @@
 //! Captures copy into the env (value semantics, so the outer binding
 //! stays live).
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
-use koja_ast::ast::{ClosureParam, Expr, ExprKind, LValue, MatchArm, Pattern, Statement};
+use koja_ast::ast::{ClosureParam, Expr, ExprKind, LValue, Pattern, Statement};
 use koja_ast::identifier::{AnonymousKind, LocalId, Resolution, ResolvedType};
 use koja_ast::visit::{self, Visitor};
 use koja_typecheck::{FunctionSignature, GlobalRegistry};
@@ -35,7 +39,7 @@ use super::body::{finalize_open_flow, lower_body};
 use super::ctx::{FnLowerCtx, LowerOutput};
 use super::drops::emit_function_exit_drops;
 use super::equality::{Conjunction, lower_value_equality};
-use super::ownership::{materialize_owned, promote_param};
+use super::ownership::{materialize_owned, promote_capture, promote_param};
 use super::package::resolved_type_to_ir_type;
 use super::patterns::pattern_binding_ids;
 
@@ -49,8 +53,7 @@ pub(super) fn lower_block_closure(
 ) -> Result<(ValueId, IRBlockId), ()> {
     let fn_params = expect_function_params(closure_resolution);
     let fn_ret = expect_function_return(closure_resolution);
-    let captures = collect_captures(BodyShape::Block(body), param_ids(params));
-    let captures_with_types = resolve_capture_types(&captures, ctx.registry, ctx.output);
+    let captures_with_types = collect_captures(BodyShape::Block(body), ctx);
 
     let symbol = ctx.closures_mut().mint_symbol();
     let synthesized = synthesize_body(
@@ -87,8 +90,7 @@ pub(super) fn lower_short_closure(
 ) -> Result<(ValueId, IRBlockId), ()> {
     let fn_params = expect_function_params(closure_resolution);
     let fn_ret = expect_function_return(closure_resolution);
-    let captures = collect_captures(BodyShape::Short(body), param_ids(params));
-    let captures_with_types = resolve_capture_types(&captures, ctx.registry, ctx.output);
+    let captures_with_types = collect_captures(BodyShape::Short(body), ctx);
 
     let symbol = ctx.closures_mut().mint_symbol();
     let synthesized = synthesize_body(
@@ -305,8 +307,10 @@ enum BodyShape<'a> {
 
 /// One capture, keyed by the outer [`LocalId`] it pulls from. The
 /// resolved type stays alongside the IR type because the `$eq_env$`
-/// glue dispatches capture equality on it.
+/// glue dispatches capture equality on it. `assigned` is true when
+/// the closure body assigns the local at its own level.
 struct CaptureInfo {
+    assigned: bool,
     ir_type: IRType,
     local_id: LocalId,
     resolution: ResolvedType,
@@ -332,116 +336,109 @@ fn expect_function_return(resolution: &ResolvedType) -> &ResolvedType {
     }
 }
 
-/// Build the closure's "own" [`LocalId`] set: stamped param ids
-/// plus any single-segment assignment targets in the body.
-fn param_ids(params: &[ClosureParam]) -> HashSet<LocalId> {
-    params
-        .iter()
-        .filter_map(|param| match param {
-            ClosureParam::Name {
-                local_id: Some(id), ..
-            } => Some(*id),
-            _ => None,
-        })
-        .collect()
-}
-
-/// Walk `body` collecting every [`LocalId`] referenced through
-/// `Resolution::Local` (or `Self_::local_id`) that the closure
-/// does not bind itself (params, assignments, pattern bindings).
-/// Returns dedup'd ids in encounter order. Nested closures
-/// contribute via a per-scope frame, and their own params /
-/// body-locals shadow the enclosing closure's during their subwalk.
-fn collect_captures(body: BodyShape<'_>, params: HashSet<LocalId>) -> Vec<(LocalId, ResolvedType)> {
+/// Walk `body` and collect each outer local that the closure reads,
+/// with no duplicates and in encounter order. A local is an outer
+/// local when it has a value in `ctx`, the enclosing context, at the
+/// point that makes the closure
+/// ([`FnLowerCtx::local_has_value`]). A read inside a nested closure
+/// counts, because this closure must forward the value.
+fn collect_captures(body: BodyShape<'_>, ctx: &mut FnLowerCtx<'_>) -> Vec<CaptureInfo> {
     let mut walker = CaptureWalker {
-        scopes: vec![params],
-        seen: BTreeSet::new(),
+        assigned: BTreeSet::new(),
+        closure_depth: 0,
+        enclosing: &*ctx,
         order: Vec::new(),
+        seen: BTreeSet::new(),
         types: BTreeMap::new(),
     };
     match body {
         BodyShape::Block(statements) => visit::walk_body(&mut walker, statements),
         BodyShape::Short(expr) => walker.visit_expr(expr),
     }
-    walker
-        .order
+    let CaptureWalker {
+        assigned,
+        order,
+        mut types,
+        ..
+    } = walker;
+    order
         .into_iter()
-        .map(|id| (id, walker.types.remove(&id).unwrap()))
+        .map(|local_id| {
+            let resolution = types
+                .remove(&local_id)
+                .expect("each recorded capture has a type");
+            let ir_type = resolved_type_to_ir_type(&resolution, ctx.registry, ctx.output);
+            CaptureInfo {
+                assigned: assigned.contains(&local_id),
+                ir_type,
+                local_id,
+                resolution,
+            }
+        })
         .collect()
 }
 
-struct CaptureWalker {
-    scopes: Vec<HashSet<LocalId>>,
-    seen: BTreeSet<LocalId>,
+struct CaptureWalker<'a, 'ctx> {
+    /// The locals that the closure body assigns at its own level. An
+    /// assignment in a nested closure does not add to this set.
+    assigned: BTreeSet<LocalId>,
+    /// The number of nested closures around the current node. Zero
+    /// in the body of the closure that the walk started from.
+    closure_depth: u32,
+    enclosing: &'a FnLowerCtx<'ctx>,
     order: Vec<LocalId>,
+    seen: BTreeSet<LocalId>,
     types: BTreeMap<LocalId, ResolvedType>,
 }
 
-impl CaptureWalker {
-    fn visible(&self, id: LocalId) -> bool {
-        self.scopes.iter().any(|frame| frame.contains(&id))
-    }
-
-    /// A read of `id` that no frame binds is a capture. Later reads
-    /// of the same id add nothing.
+impl CaptureWalker<'_, '_> {
+    /// A read of `id` is a capture when `id` has a value in the
+    /// enclosing context. Later reads of the same id add nothing.
     fn record(&mut self, id: LocalId, resolution: &ResolvedType) {
-        if self.visible(id) || !self.seen.insert(id) {
+        if !self.enclosing.local_has_value(id) || !self.seen.insert(id) {
             return;
         }
         self.order.push(id);
         self.types.insert(id, resolution.clone());
     }
 
-    /// Walk `expr` inside a fresh frame that binds `locals`.
-    fn in_frame(&mut self, locals: HashSet<LocalId>, expr: &Expr) {
-        self.scopes.push(locals);
-        visit::walk_expr(self, expr);
-        self.scopes.pop();
-    }
-
-    /// An assignment's target local belongs to the current frame:
-    /// later reads of that id are body locals, not captures.
-    /// Recording as-encountered (rather than pre-scanning the body)
-    /// also covers assignments nested inside `if` / `match` / loop
-    /// blocks. [`LocalId`]s are unique per enclosing function, so a
-    /// flat frame per closure cannot conflate shadowed names.
-    fn note_assignment_local(&mut self, target: &LValue) {
-        if target.segments.len() != 1 {
-            return;
+    /// Note that the closure body assigns `id` at its own level.
+    fn note_assigned(&mut self, id: LocalId) {
+        if self.closure_depth == 0 {
+            self.assigned.insert(id);
         }
-        if let Some(id) = target.local_id {
-            let frame = self.scopes.last_mut().expect("walker always has a frame");
-            frame.insert(id);
-        }
-    }
-
-    /// A destructure's pattern bindings belong to the current frame,
-    /// like [`Self::note_assignment_local`] but for every binding the
-    /// tuple pattern introduces.
-    fn note_pattern_locals(&mut self, pattern: &Pattern) {
-        let frame = self.scopes.last_mut().expect("walker always has a frame");
-        frame.extend(pattern_binding_ids(pattern));
     }
 }
 
-impl<'ast> Visitor<'ast> for CaptureWalker {
-    /// The value is read before the target binds, so `x = x + 1`
-    /// captures the outer `x` and later reads see the body local.
+impl<'ast> Visitor<'ast> for CaptureWalker<'_, '_> {
+    /// A destructure assigns each local that its pattern binds.
     fn visit_statement(&mut self, statement: &'ast Statement) {
         visit::walk_statement(self, statement);
-        match statement {
-            Statement::Assignment { target, .. } => self.note_assignment_local(target),
-            Statement::Destructure { pattern, .. } => self.note_pattern_locals(pattern),
-            _ => {}
+        if let Statement::Destructure { pattern, .. } = statement {
+            for id in pattern_binding_ids(pattern) {
+                self.note_assigned(id);
+            }
         }
+    }
+
+    /// A target that carries the type of its head reads the head
+    /// before it writes (a field path, a compound assignment), so the
+    /// head is a capture. A plain `x = value` reads nothing.
+    fn visit_lvalue(&mut self, lvalue: &'ast LValue) {
+        let Some(id) = lvalue.local_id else { return };
+        if let Some(head_ty) = &lvalue.head_resolved_type {
+            self.record(id, head_ty);
+        }
+        self.note_assigned(id);
     }
 
     fn visit_expr(&mut self, expr: &'ast Expr) {
         match &expr.kind {
-            ExprKind::Closure { params, .. } | ExprKind::ShortClosure { params, .. } => {
-                self.in_frame(param_ids(params), expr);
+            ExprKind::Closure { .. } | ExprKind::ShortClosure { .. } => {
+                self.closure_depth += 1;
+                visit::walk_expr(self, expr);
+                self.closure_depth -= 1;
             }
-            ExprKind::For { pattern, .. } => self.in_frame(pattern_binding_ids(pattern), expr),
             ExprKind::Ident {
                 resolution: Resolution::Local(id),
                 ..
@@ -451,39 +448,9 @@ impl<'ast> Visitor<'ast> for CaptureWalker {
         }
     }
 
-    /// An arm's pattern bindings (`Shape.Circle(n)`, `event: Lifecycle`)
-    /// are locals of the arm's scope, not references to the outer
-    /// function. Push them as a frame so guard / body reads of the
-    /// bound names are not misclassified as captures.
-    fn visit_match_arm(&mut self, arm: &'ast MatchArm) {
-        self.scopes.push(pattern_binding_ids(&arm.pattern));
-        visit::walk_match_arm(self, arm);
-        self.scopes.pop();
-    }
-
-    /// Patterns bind names and never read locals. A binary pattern
-    /// segment holds its binding as an `Ident` expression, so walking
-    /// into it would misread the bind as a capture.
+    /// Patterns bind names and never read locals, so the walk does
+    /// not go into them.
     fn visit_pattern(&mut self, _pattern: &'ast Pattern) {}
-}
-
-/// Resolve each capture's [`IRType`] alongside its AST resolution.
-fn resolve_capture_types(
-    captures: &[(LocalId, ResolvedType)],
-    registry: &GlobalRegistry,
-    output: &mut LowerOutput,
-) -> Vec<CaptureInfo> {
-    captures
-        .iter()
-        .map(|(local_id, resolution)| {
-            let ir_type = resolved_type_to_ir_type(resolution, registry, output);
-            CaptureInfo {
-                ir_type,
-                local_id: *local_id,
-                resolution: resolution.clone(),
-            }
-        })
-        .collect()
 }
 
 /// AST + lifted-signature view of one closure expression. Bundles
@@ -500,7 +467,10 @@ struct ClosureSig<'a> {
 
 /// Build the closure body's [`IRFunction`] under a fresh ctx. The
 /// ctx is seeded with the captures map so outer-local idents
-/// inside the body lower to [`IRInstruction::LoadCapture`].
+/// inside the body lower to [`IRInstruction::LoadCapture`]. A
+/// capture that the body assigns is not in the map. The entry block
+/// copies it into a local slot ([`promote_capture`]), and the body
+/// reads and writes that slot.
 fn synthesize_body(
     symbol: &IRSymbol,
     sig: ClosureSig<'_>,
@@ -510,11 +480,28 @@ fn synthesize_body(
 ) -> Result<IRFunction, ()> {
     let mut ctx = FnLowerCtx::new(registry, output);
     ctx.closures_mut().set_enclosing_symbol(symbol.clone());
-    let capture_ids: Vec<LocalId> = captures.iter().map(|c| c.local_id).collect();
-    ctx.closures_mut().set_captures(&capture_ids);
+    let redirected: Vec<(LocalId, u32)> = captures
+        .iter()
+        .enumerate()
+        .filter(|(_, capture)| !capture.assigned)
+        .map(|(index, capture)| (capture.local_id, index as u32))
+        .collect();
+    ctx.closures_mut().set_captures(&redirected);
 
     let entry = ctx.fresh_block("entry");
     let params = lower_closure_params(sig.closure_params, sig.fn_params, &mut ctx);
+    for (index, capture) in captures.iter().enumerate() {
+        if capture.assigned {
+            let local = IRLocalId::from_local_id(capture.local_id);
+            promote_capture(
+                &mut ctx,
+                entry,
+                local,
+                index as u32,
+                capture.ir_type.clone(),
+            );
+        }
+    }
     let body_statements = match sig.body {
         BodyShape::Block(stmts) => stmts.to_vec(),
         BodyShape::Short(expr) => vec![Statement::Expr(expr.clone())],
@@ -615,9 +602,10 @@ fn emit_make_closure(
 }
 
 /// Read a single capture's current value in the outer ctx. Under
-/// value semantics every capture copies into the env: a `LoadCapture`
-/// when the outer ctx is itself a closure body, otherwise a
-/// `LocalRead` of the outer slot. The outer binding stays live.
+/// value semantics every capture copies into the env. The read is a
+/// `LoadCapture` when the outer ctx is a closure body that reads the
+/// local from its own env, otherwise a `LocalRead` of the outer slot.
+/// The outer binding stays live.
 fn read_capture(capture: &CaptureInfo, ctx: &mut FnLowerCtx<'_>, block: IRBlockId) -> ValueId {
     if let Some(capture_index) = ctx.closures().capture_index(capture.local_id) {
         let dest = ctx.fresh_value(capture.ir_type.clone());

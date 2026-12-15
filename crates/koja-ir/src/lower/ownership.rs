@@ -8,13 +8,15 @@
 //! [`IRType::is_heap_managed`] type. [`crate::elaborate`] decides
 //! what each lowers to.
 //!
-//! Five lowering-side primitives:
+//! Six lowering-side primitives:
 //!
 //! - [`materialize_owned`]: acquire a value at an ownership boundary.
 //! - [`materialize_boundary_copy`]: deep-copy a value at a process
 //!   boundary (send / spawn payloads).
 //! - [`promote_param`]: declare a parameter's slot in the entry block
 //!   and acquire the caller's borrowed argument into it.
+//! - [`promote_capture`] declares the slot of an assigned capture in
+//!   the entry block and acquires the captured value into it.
 //! - [`emit_slot_drops`]: release every heap-managed local at a
 //!   control-flow exit.
 //! - [`drop_discarded_temp`]: release an owned value whose statement
@@ -132,6 +134,48 @@ pub(super) fn promote_param(
         local_id: local,
         ty,
     }
+}
+
+/// Promote one capture that the closure body assigns into a local
+/// slot at the entry block. The slot holds a copy of the captured
+/// value, so an assignment changes the copy and the env keeps the
+/// value that each later call starts from.
+///
+/// A heap-managed capture is acquired (`rc++`) into the slot. The
+/// env still owns its reference, and the exit drops of this frame
+/// release the reference of the slot.
+pub(super) fn promote_capture(
+    ctx: &mut FnLowerCtx<'_>,
+    entry: IRBlockId,
+    local: IRLocalId,
+    capture_index: u32,
+    ty: IRType,
+) {
+    ctx.cfg.append(
+        entry,
+        IRInstruction::LocalDecl {
+            local,
+            ty: ty.clone(),
+        },
+    );
+    let captured = ctx.fresh_value(ty.clone());
+    ctx.cfg.append(
+        entry,
+        IRInstruction::LoadCapture {
+            capture_index,
+            dest: captured,
+            ty: ty.clone(),
+        },
+    );
+    let stored = materialize_owned(ctx, entry, captured, &ty);
+    ctx.cfg.append(
+        entry,
+        IRInstruction::LocalWrite {
+            local,
+            value: stored,
+        },
+    );
+    ctx.mark_local_declared(local, ty);
 }
 
 /// Release every heap-managed local slot at a control-flow exit

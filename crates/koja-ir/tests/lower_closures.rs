@@ -12,6 +12,9 @@
 //!   [`IRInstruction::LoadCapture`] inside the body, and copy into
 //!   the env via a [`IRInstruction::LocalRead`] of the outer slot
 //!   (value semantics, the outer binding stays live).
+//! - **Assigned captures** are copied into a local slot in the entry
+//!   block of the body. The body reads and writes that slot, and the
+//!   outer binding keeps its value.
 //! - **Closure-typed local calls** lower to
 //!   [`IRInstruction::CallClosure`] dispatching through a
 //!   [`IRInstruction::LocalRead`] of the slot.
@@ -25,7 +28,8 @@ use koja_ir::{FunctionKind, IRBasicBlock, IRFunction, IRInstruction, IRType};
 mod common;
 
 use common::{
-    all_instructions, lower_script_source as lower, mangled_function, script_function_names,
+    all_instructions, entry_block, lower_script_source as lower, mangled_function,
+    script_function_names,
 };
 
 fn make_closure_in(blocks: &[IRBasicBlock]) -> Vec<&IRInstruction> {
@@ -211,6 +215,149 @@ fn nested_block_assignment_inside_closure_is_not_captured() {
         "nested-block locals are body locals, not captures: {env_layout:?}",
     );
     assert!(load_captures_in(body).is_empty());
+}
+
+/// Assert that `body` captures one value of type `ty` and copies it
+/// into a local slot. The one `LoadCapture` is in the entry block,
+/// and each later read of the local is a `LocalRead`.
+fn assert_capture_promoted_to_slot(body: &IRFunction, ty: IRType) {
+    let FunctionKind::Closure { env_layout } = &body.kind else {
+        unreachable!("body kind already checked in the no-capture test")
+    };
+    assert_eq!(env_layout, &vec![ty.clone()], "the body captures one local");
+
+    let loads = load_captures_in(body);
+    assert_eq!(loads.len(), 1, "the body loads the capture one time");
+    let entry_loads = entry_block(&body.blocks)
+        .instructions
+        .iter()
+        .filter(|i| matches!(i, IRInstruction::LoadCapture { .. }))
+        .count();
+    assert_eq!(entry_loads, 1, "the entry block loads the capture");
+
+    let declares_slot = all_instructions(&body.blocks)
+        .any(|i| matches!(i, IRInstruction::LocalDecl { ty: slot_ty, .. } if *slot_ty == ty));
+    assert!(declares_slot, "the body declares a slot for the capture");
+    let reads_slot = all_instructions(&body.blocks)
+        .any(|i| matches!(i, IRInstruction::LocalRead { ty: read_ty, .. } if *read_ty == ty));
+    assert!(reads_slot, "the body reads the capture from its slot");
+}
+
+#[test]
+fn assigned_capture_is_copied_into_a_slot_at_entry() {
+    // The body assigns the captured `total`. The name is a copy
+    // inside the body, so the body reads and writes a slot of its
+    // own and the env keeps the captured value.
+    let source = "
+        total = 10
+        add = fn (n: Int) -> Int
+          total = total + n
+          total
+        end
+        0
+        ";
+
+    let script = lower(source);
+    let body = mangled_function(&script, "TestApp.__script_body__closure0");
+    assert_capture_promoted_to_slot(body, IRType::Int64);
+}
+
+#[test]
+fn capture_assigned_only_inside_an_if_is_captured() {
+    // The first event for `s` in the body is an assignment on one
+    // path. The read after the `if` must see the captured value on
+    // the other path, so `s` is a capture.
+    let source = "
+        s = \"outer\"
+        f = fn (flag: Bool) -> String
+          if flag
+            s = \"inner\"
+          end
+
+          s
+        end
+        0
+        ";
+
+    let script = lower(source);
+    let body = mangled_function(&script, "TestApp.__script_body__closure0");
+    assert_capture_promoted_to_slot(body, IRType::String);
+}
+
+#[test]
+fn compound_assignment_target_is_captured() {
+    // `total += n` reads `total` before it writes, so the target is
+    // a capture with no other read in the body.
+    let source = "
+        total = 10
+        add = fn (n: Int) -> Int
+          total += n
+          n
+        end
+        0
+        ";
+
+    let script = lower(source);
+    let body = mangled_function(&script, "TestApp.__script_body__closure0");
+    assert_capture_promoted_to_slot(body, IRType::Int64);
+}
+
+#[test]
+fn outer_local_that_the_body_only_writes_is_not_captured() {
+    // The body never reads `z`, so the assignment makes a body local
+    // and the env stays empty.
+    let source = "
+        z = 7
+        f = fn () -> Int
+          z = 99
+          1
+        end
+        0
+        ";
+
+    let script = lower(source);
+    let body = mangled_function(&script, "TestApp.__script_body__closure0");
+    let FunctionKind::Closure { env_layout } = &body.kind else {
+        unreachable!("body kind already checked in the no-capture test")
+    };
+    assert!(
+        env_layout.is_empty(),
+        "a local that the body only writes is not a capture: {env_layout:?}",
+    );
+    assert!(load_captures_in(body).is_empty());
+}
+
+#[test]
+fn nested_closure_assignment_does_not_promote_the_outer_capture() {
+    // The inner closure assigns `x`. The outer closure only forwards
+    // `x`, so it reads `x` from its env and has no slot for it.
+    let source = "
+        x = 1
+        outer = fn () -> Int
+          inner = fn () -> Int
+            x = x + 10
+            x
+          end
+
+          inner() + x
+        end
+        0
+        ";
+
+    let script = lower(source);
+    let outer = mangled_function(&script, "TestApp.__script_body__closure0");
+    let FunctionKind::Closure { env_layout } = &outer.kind else {
+        unreachable!("body kind already checked in the no-capture test")
+    };
+    assert_eq!(env_layout, &vec![IRType::Int64], "outer captures `x`");
+    assert_eq!(
+        load_captures_in(outer).len(),
+        2,
+        "outer loads `x` for the inner env and for its own read",
+    );
+
+    let inner = mangled_function(&script, "TestApp.__script_body__closure0__closure0");
+    assert_capture_promoted_to_slot(inner, IRType::Int64);
 }
 
 #[test]
