@@ -87,17 +87,18 @@ pub(super) fn lower_if(
     let then_tail = lower_arm_into(then_body, ctx, then_block, merge_block, &result_ty)?;
     arm_states.push((then_tail, ctx.snapshot_slot_states()));
 
-    if let (Some(else_body), Some(else_block)) = (else_body, else_block) {
+    let bypass = if let (Some(else_body), Some(else_block)) = (else_body, else_block) {
         ctx.restore_slot_states(entry_snapshot.clone());
         let else_tail = lower_arm_into(else_body, ctx, else_block, merge_block, &result_ty)?;
         arm_states.push((else_tail, ctx.snapshot_slot_states()));
+        None
     } else {
         // With no `else` arm, the cond=false edge bypasses the body
-        // straight to the merge, so the "else" post-state is the
-        // entry snapshot (no slot writes occur on that path).
-        arm_states.push((None, entry_snapshot));
-    }
-    join_arm_states(ctx, arm_states);
+        // straight to the merge, so the state of that path is the
+        // entry snapshot (no slot writes occur on it).
+        Some(entry_snapshot)
+    };
+    join_arm_states(ctx, arm_states, bypass);
     Ok((result_id, merge_block))
 }
 
@@ -180,20 +181,23 @@ pub(super) fn lower_cond(
         }
     }
 
-    if let (Some(else_body), Some(else_block)) = (else_body, else_block) {
+    let bypass = if let (Some(else_body), Some(else_block)) = (else_body, else_block) {
         ctx.restore_slot_states(entry_snapshot.clone());
         let else_tail = lower_arm_into(else_body, ctx, else_block, merge_block, &result_ty)?;
         arm_states.push((else_tail, ctx.snapshot_slot_states()));
+        None
     } else if !arms.is_empty() {
         // No else on a parser-produced cond. Contribute the
         // entry-snapshot to the merge so a slot that some arm
         // writes (and others do not) does not get over-promoted.
-        arm_states.push((None, entry_snapshot.clone()));
-    }
+        Some(entry_snapshot.clone())
+    } else {
+        None
+    };
     if arm_states.is_empty() {
         ctx.restore_slot_states(entry_snapshot);
     } else {
-        join_arm_states(ctx, arm_states);
+        join_arm_states(ctx, arm_states, bypass);
     }
     Ok((result_id, merge_block))
 }

@@ -270,10 +270,12 @@ impl ClosureState {
         parent.derived(&suffix)
     }
 
-    /// Record the captures-by-position list for a closure-body ctx.
-    pub(crate) fn set_captures(&mut self, captures: &[LocalId]) {
-        for (index, local) in captures.iter().enumerate() {
-            self.captures.insert(*local, index as u32);
+    /// Record the captures that a closure-body ctx reads from the
+    /// env, each with its env index. A capture that the body assigns
+    /// is not in this list, because it lives in a local slot.
+    pub(crate) fn set_captures(&mut self, captures: &[(LocalId, u32)]) {
+        for (local, index) in captures {
+            self.captures.insert(*local, *index);
         }
     }
 
@@ -531,6 +533,13 @@ impl<'a> FnLowerCtx<'a> {
     /// the re-decl and the stale-value drop.
     pub(crate) fn local_is_live(&self, local: IRLocalId) -> bool {
         self.locals.contains_key(&local)
+    }
+
+    /// Does `local` hold a value at this point of the function? True for
+    /// a live slot and for a capture of this closure body.
+    pub(crate) fn local_has_value(&self, local: LocalId) -> bool {
+        self.local_is_live(IRLocalId::from_local_id(local))
+            || self.closures.capture_index(local).is_some()
     }
 
     /// Return a declared-but-dead slot to the live set so later

@@ -444,6 +444,24 @@ multiplier = 10 # does not affect triple
 triple(5).print() # 15
 ```
 
+A captured variable is also a copy inside the closure body. An assignment in the body changes that copy. The outer variable keeps its value, and each call starts from the captured value:
+
+```koja
+total = 10
+
+add =
+  fn (n: Int) -> Int
+    total = total + n # changes the copy inside the closure
+    total
+  end
+
+add(2).print() # 12
+add(2).print() # 12
+total.print()  # 10
+```
+
+To change the outer variable, assign the result of the call, as in `total = add(2)`.
+
 Captured closures use heap-allocated environment structs.
 
 ### Function Types

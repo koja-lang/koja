@@ -77,9 +77,9 @@ impl Substituter<'_> {
 }
 
 impl VisitorMut for Substituter<'_> {
-    /// A multi-segment target (`self.field = ...`) carries the head's
-    /// type, which can be generic (a field of type `T` on the
-    /// enclosing struct). Single-segment targets carry `None`.
+    /// A target that reads its head (`self.field = ...`, `x += 1`)
+    /// carries the head's type, which can be generic (a local of
+    /// type `T`). A plain `x = value` target carries `None`.
     fn visit_lvalue_mut(&mut self, lvalue: &mut LValue) {
         if let Some(head) = lvalue.head_resolved_type.as_mut() {
             self.rewrite(head);

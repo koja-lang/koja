@@ -1,11 +1,11 @@
 //! Pins that heap-managed locals carry a `DropLocal` at scope exit
 //! while purely scalar functions carry none.
 
-use koja_ir::{IRBasicBlock, IRInstruction};
+use koja_ir::{IRBasicBlock, IRFunction, IRInstruction, IRTerminator};
 
 mod common;
 
-use common::{all_instructions, lower_script_source as lower, script_function};
+use common::{all_instructions, block_labeled, lower_script_source as lower, script_function};
 
 /// Assert `blocks` emit at least one `DropLocal` (rc drop glue is
 /// active for the body's heap-leaf locals).
@@ -193,6 +193,105 @@ fn arm_scoped_heap_binding_dropped_at_join() {
     assert!(
         arm_drops_line,
         "`make` should release the arm-scoped `line` slot at the arm tail",
+    );
+}
+
+/// The blocks of `function` that end in a branch to the block
+/// labeled `merge_label`.
+fn blocks_branching_to<'a>(function: &'a IRFunction, merge_label: &str) -> Vec<&'a IRBasicBlock> {
+    let merge = block_labeled(&function.blocks, merge_label).id;
+    function
+        .blocks
+        .iter()
+        .filter(
+            |block| matches!(&block.terminator, IRTerminator::Branch(edge) if edge.block == merge),
+        )
+        .collect()
+}
+
+#[test]
+fn heap_local_survives_join_with_returning_else_arm() {
+    // The `else` arm returns, so only the `then` arm reaches the
+    // join and `s` stays live after it. The arm tail must not
+    // release `s`. Before the fix, the read after the `if` saw freed
+    // memory on the LLVM backend. The function exit releases `s`.
+    let source = "
+        fn pick(flag: Bool, n: Int) -> Int
+          if flag
+            s = \"item-\" <> \"#{n}\"
+          else
+            return 0
+          end
+
+          s.length()
+        end
+
+        pick(true, 1)
+    ";
+
+    let script = lower(source);
+    let function = script_function(&script, "pick");
+    for block in blocks_branching_to(function, "if_merge") {
+        assert_no_drops(std::slice::from_ref(block), "the `then` arm tail of `pick`");
+    }
+    assert_has_drop(&function.blocks, "pick");
+}
+
+#[test]
+fn heap_local_survives_join_with_returning_cond_arm() {
+    // The first arm returns. Each other arm writes `s`, so `s` stays
+    // live after the join and no arm tail releases it. The function
+    // exit releases it.
+    let source = "
+        fn size(n: Int) -> Int
+          cond
+            n > 10 -> return 0
+            n > 5 -> s = \"mid-\" <> \"#{n}\"
+            else -> s = \"small-\" <> \"#{n}\"
+          end
+
+          s.length()
+        end
+
+        size(1)
+    ";
+
+    let script = lower(source);
+    let function = script_function(&script, "size");
+    let tails = blocks_branching_to(function, "cond_merge");
+    assert_eq!(tails.len(), 2, "two `cond` arms of `size` reach the join");
+    for block in tails {
+        assert_no_drops(std::slice::from_ref(block), "an open arm tail of `size`");
+    }
+    assert_has_drop(&function.blocks, "size");
+}
+
+#[test]
+fn heap_local_of_one_arm_is_dropped_when_no_else_bypasses_it() {
+    // With no `else`, one path skips the body, so `s` does not
+    // survive the join and the `then` arm tail releases it.
+    let source = "
+        fn show(flag: Bool, n: Int) -> Int
+          if flag
+            s = \"item-\" <> \"#{n}\"
+            s.print()
+          end
+
+          n
+        end
+
+        show(true, 1)
+    ";
+
+    let script = lower(source);
+    let function = script_function(&script, "show");
+    let tail_drops_s = blocks_branching_to(function, "if_merge")
+        .iter()
+        .flat_map(|block| &block.instructions)
+        .any(|inst| matches!(inst, IRInstruction::DropLocal { .. }));
+    assert!(
+        tail_drops_s,
+        "`show` should release the arm-scoped `s` slot at the `then` arm tail",
     );
 }
 

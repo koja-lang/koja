@@ -1,0 +1,285 @@
+# A captured local is a copy inside the closure body. An assignment
+# changes the copy, the outer local keeps its value, and each call
+# starts from the captured value. Runs on both backends.
+
+# plain assignment
+
+total = 10
+
+add =
+  fn (n: Int) -> Int
+    total = total + n
+    total
+  end
+
+add(2).print()
+add(2).print()
+total.print()
+
+# compound assignment
+
+count = 10
+
+bump =
+  fn (n: Int) -> Int
+    count += n
+    count
+  end
+
+bump(2).print()
+bump(5).print()
+count.print()
+
+# assignment on one path of an if
+
+s = "outer"
+
+pick =
+  fn (flag: Bool) -> String
+    if flag
+      s = "inner"
+    end
+
+    s
+  end
+
+pick(true).print()
+pick(false).print()
+s.print()
+
+limit = 10
+
+pick_int =
+  fn (flag: Bool) -> Int
+    if flag
+      limit = 99
+    end
+
+    limit
+  end
+
+pick_int(true).print()
+pick_int(false).print()
+limit.print()
+
+xs = [1, 2, 3]
+
+pick_list =
+  fn (flag: Bool) -> Int
+    if flag
+      xs = [9]
+    end
+
+    xs.length()
+  end
+
+pick_list(true).print()
+pick_list(false).print()
+xs.length().print()
+
+# assignment in a while loop that can run zero times
+
+level = 10
+
+climb =
+  fn (n: Int) -> Int
+    i = 0
+
+    while i < n
+      level = level + 1
+      i += 1
+    end
+
+    level
+  end
+
+climb(0).print()
+climb(3).print()
+level.print()
+
+# assignment in a for loop
+
+sum = 100
+
+add_all =
+  fn (items: List<Int>) -> Int
+    for n in items
+      sum = sum + n
+    end
+
+    sum
+  end
+
+add_all([1, 2, 3]).print()
+add_all([]).print()
+sum.print()
+
+# assignment in a match arm
+
+best = "none"
+
+choose =
+  fn (o: Option<String>) -> String
+    match o
+      Option.Some(v) -> best = v
+      Option.None -> ()
+    end
+
+    best
+  end
+
+choose(Option.Some("x")).print()
+choose(Option.None).print()
+best.print()
+
+# destructuring assignment
+
+a = 1
+b = 2
+
+swap =
+  fn () -> Int
+    (a, b) = (b, a)
+    a * 10 + b
+  end
+
+swap().print()
+swap().print()
+(a * 10 + b).print()
+
+# field write on a captured struct
+
+struct Config
+  name: String
+  scale: Int
+end
+
+config = Config{name: "cfg", scale: 1}
+
+rescale =
+  fn () -> String
+    config.scale = 7
+    config.scale += 4
+    config.name = config.name <> "!"
+    "#{config.scale} #{config.name}"
+  end
+
+rescale().print()
+rescale().print()
+"#{config.scale} #{config.name}".print()
+
+# nested closure
+
+x = 1
+
+outer =
+  fn () -> Int
+    inner =
+      fn () -> Int
+        x = x + 10
+        x
+      end
+
+    inner() + x
+  end
+
+outer().print()
+x.print()
+
+# the outer closure assigns after it makes the inner closure
+
+y = 2
+
+late =
+  fn () -> Int
+    read = fn () -> Int y end
+
+    y = 50
+    read() + y
+  end
+
+late().print()
+y.print()
+
+# inside a named function
+
+fn in_function(flag: Bool) -> String
+  word = "outer"
+
+  f =
+    fn () -> String
+      if flag
+        word = "inner"
+      end
+
+      word
+    end
+
+  f() <> "/" <> word
+end
+
+in_function(true).print()
+in_function(false).print()
+
+# assignment before each read
+
+z = 7
+
+first =
+  fn () -> Int
+    z = 5
+    z
+  end
+
+first().print()
+z.print()
+
+# assignment with no read
+
+w = 7
+
+only_write =
+  fn () -> Int
+    w = 99
+    1
+  end
+
+only_write().print()
+w.print()
+
+# a captured closure that the body replaces
+
+op = fn (n: Int) -> Int n + 1 end
+
+run =
+  fn (n: Int) -> Int
+    if n > 10
+      op = fn (m: Int) -> Int m * 2 end
+    end
+
+    op(n)
+  end
+
+run(3).print()
+run(20).print()
+op(3).print()
+
+# an early return after an assignment to a heap capture
+
+log = "a"
+
+append =
+  fn (suffix: String) -> String
+    log = log <> suffix
+
+    if suffix == "stop"
+      return log
+    end
+
+    log = log <> "!"
+    log
+  end
+
+append("b").print()
+append("stop").print()
+log.print()

@@ -579,7 +579,8 @@ fn destructure_pattern_is_irrefutable(
 /// already resolve to an arithmetic type (`Int` or `Float`), and
 /// the rhs must match. On success, stamps `target.local_id` (the
 /// head local) so IR lower can desugar to `LocalRead + (FieldGet*)
-/// + BinaryOp + (FieldSet*) + LocalWrite`.
+/// + BinaryOp + (FieldSet*) + LocalWrite`. Also stamps
+/// `target.head_resolved_type`, because the statement reads the head.
 pub(super) fn resolve_compound_assignment(
     target: &mut LValue,
     op: CompoundOp,
@@ -611,6 +612,9 @@ pub(super) fn resolve_compound_assignment(
         return;
     };
 
+    // A compound assignment reads its head before it writes, so the
+    // target carries the type of the head for a path of any length.
+    target.head_resolved_type = Some(head.ty.clone());
     let leaf_ty = if target.segments.len() == 1 {
         head.ty
     } else {
@@ -620,7 +624,6 @@ pub(super) fn resolve_compound_assignment(
         let Some(leaf) = walk_field_segments(&head.ty, target, resolver, diagnostics) else {
             return;
         };
-        target.head_resolved_type = Some(head.ty);
         leaf
     };
 

@@ -198,7 +198,7 @@ pub(super) fn lower_match(
     if arm_states.is_empty() {
         ctx.restore_slot_states(entry_snapshot);
     } else {
-        join_arm_states(ctx, arm_states);
+        join_arm_states(ctx, arm_states, None);
     }
 
     Ok((result_id, merge_block))
