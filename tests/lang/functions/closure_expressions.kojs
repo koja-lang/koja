@@ -62,3 +62,67 @@ clamp =
 
 apply(25, clamp).print()
 apply(3, clamp).print()
+
+# closure with no return annotation and an early return
+size =
+  fn (n: Int)
+    if n > 5
+      return "big"
+    end
+
+    "small"
+  end
+
+size(9).print()
+size(3).print()
+
+# closure with no return annotation that ends with a return
+pick =
+  fn (n: Int)
+    if n > 5
+      return 5
+    end
+
+    return n
+  end
+
+apply(9, pick).print()
+apply(2, pick).print()
+
+# closure that returns from a loop
+first_over =
+  fn (limit: Int)
+    i = 0
+
+    loop
+      if i * i > limit
+        return i
+      end
+
+      i += 1
+    end
+  end
+
+first_over(10).print()
+
+# unit closure with a bare return
+report =
+  fn (n: Int)
+    if n > 5
+      return
+    end
+
+    IO.puts("small")
+  end
+
+report(9)
+report(3)
+
+# closure argument with an early return
+[1, 7, 3].map(fn (x: Int)
+    if x > 5
+      return 0
+    end
+
+    x
+  end).print()

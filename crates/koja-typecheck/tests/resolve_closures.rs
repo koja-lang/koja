@@ -488,3 +488,214 @@ fn unit_closure_discards_its_last_value() {
 
     typecheck(&dedent(source));
 }
+
+/// The type of the closure that the last statement of the script
+/// assigns to a local.
+fn last_closure_type(checked: &CheckedProgram) -> ResolvedType {
+    let Some(Statement::Assignment { value, .. }) = script_body(checked).last() else {
+        panic!("expected the script to end with an assignment");
+    };
+    value.resolution.clone()
+}
+
+#[test]
+fn unannotated_closure_rejects_a_return_of_another_type() {
+    let source = "
+        pick = fn (n: Int)
+          if n > 1
+            return \"big\"
+          end
+
+          n
+        end
+        ";
+
+    let failure = typecheck_fail(&dedent(source));
+    assert_eq!(
+        diagnostic_messages(&failure),
+        vec!["return type mismatch. Expected `Int`, found `String`"],
+    );
+    let hint = failure.diagnostics[0].hint.as_deref().unwrap_or_default();
+    assert!(hint.contains("no return annotation"), "got hint `{hint}`");
+}
+
+#[test]
+fn unannotated_closure_argument_rejects_a_return_of_another_type() {
+    // The expected return of `map` is an open type parameter.
+    let source = "
+        nums = [1, 2, 3]
+        out = nums.map(fn (x: Int)
+          if x > 1
+            return \"big\"
+          end
+
+          x
+        end)
+        ";
+
+    assert_script_fails_with(
+        source,
+        &["return type mismatch. Expected `Int`, found `String`"],
+    );
+}
+
+#[test]
+fn unannotated_task_closure_rejects_a_return_of_another_type() {
+    let source = "
+        ref = Task.async(fn ()
+          if true
+            return \"early\"
+          end
+
+          1
+        end)
+        ";
+
+    assert_script_fails_with(
+        source,
+        &["return type mismatch. Expected `Int`, found `String`"],
+    );
+}
+
+#[test]
+fn unannotated_closure_rejects_a_bare_return_before_a_value() {
+    let source = "
+        pick = fn (flag: Bool)
+          if flag
+            return
+          end
+
+          1
+        end
+        ";
+
+    assert_script_fails_with(source, &["return is missing a value", "`Int`"]);
+}
+
+#[test]
+fn unannotated_unit_closure_rejects_a_return_value() {
+    let source = "
+        show = fn (flag: Bool)
+          if flag
+            return 5
+          end
+
+          IO.puts(\"tail\")
+        end
+        ";
+
+    assert_script_fails_with(source, &["cannot return a value", "`Unit`"]);
+}
+
+#[test]
+fn unannotated_closure_accepts_returns_that_match_its_last_expression() {
+    let source = "
+        size = fn (n: Int)
+          if n > 5
+            return \"big\"
+          end
+
+          \"small\"
+        end
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let int = global_leaf(&checked, "Int");
+    let string = global_leaf(&checked, "String");
+    assert_eq!(last_closure_type(&checked), fn_type(vec![int], string));
+}
+
+#[test]
+fn unannotated_closure_that_ends_with_a_return_takes_its_type() {
+    let source = "
+        pick = fn (n: Int)
+          return 2
+        end
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let int = global_leaf(&checked, "Int");
+    assert_eq!(last_closure_type(&checked), fn_type(vec![int.clone()], int));
+}
+
+#[test]
+fn unannotated_closure_whose_arms_all_return_takes_the_first_return_type() {
+    let source = "
+        pick = fn (flag: Bool)
+          if flag
+            return 1
+          else
+            return 2
+          end
+        end
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let bool = global_leaf(&checked, "Bool");
+    let int = global_leaf(&checked, "Int");
+    assert_eq!(last_closure_type(&checked), fn_type(vec![bool], int));
+}
+
+#[test]
+fn unannotated_closure_rejects_returns_that_disagree() {
+    // No last expression, so the first `return` gives the type.
+    let source = "
+        pick = fn (flag: Bool)
+          if flag
+            return 1
+          else
+            return \"two\"
+          end
+        end
+        ";
+
+    let failure = typecheck_fail(&dedent(source));
+    assert_eq!(
+        diagnostic_messages(&failure),
+        vec!["return type mismatch. Expected `Int`, found `String`"],
+    );
+}
+
+#[test]
+fn unannotated_closure_coerces_a_returned_literal_to_its_last_expression() {
+    let source = "
+        small: Int32 = 5
+        pick = fn (flag: Bool)
+          if flag
+            return 0
+          end
+
+          small
+        end
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let bool = global_leaf(&checked, "Bool");
+    let int32 = global_leaf(&checked, "Int32");
+    assert_eq!(last_closure_type(&checked), fn_type(vec![bool], int32));
+}
+
+#[test]
+fn return_in_a_nested_closure_is_not_checked_against_the_outer_closure() {
+    let source = "
+        outer = fn (n: Int)
+          inner = fn (m: Int)
+            if m > 1
+              return \"big\"
+            end
+
+            \"small\"
+          end
+
+          if n > 5
+            return 0
+          end
+
+          inner(n).length()
+        end
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let int = global_leaf(&checked, "Int");
+    assert_eq!(last_closure_type(&checked), fn_type(vec![int.clone()], int));
+}

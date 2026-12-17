@@ -319,7 +319,7 @@ end
 
 `return` is a statement. It cannot appear inside another expression. It can be the last statement of a function or a closure.
 
-Every explicit `return` is typechecked against the declared return type with the same rules as the trailing expression, including numeric literal coercion (`return 5` in a `-> Int8` function produces an `Int8`). A bare `return` in a function that declares a return type is an error, and `return <value>` in a function that returns `Unit` is an error. A `return` whose value diverges (such as `return Kernel.panic("boom")`) is accepted in any function.
+Every explicit `return` is typechecked against the declared return type with the same rules as the trailing expression, including numeric literal coercion (`return 5` in a `-> Int8` function produces an `Int8`). A bare `return` in a function that declares a return type is an error, and `return <value>` in a function that returns `Unit` is an error. A `return` whose value diverges (such as `return Kernel.panic("boom")`) is accepted in any function. A closure with no declared return type checks each `return` against the type of its body (see [Block Closures](#block-closures)).
 
 Scripts (`.kojs`) have no return channel. A bare `return` at the top level ends the script early as a normal exit (exit code 0), while `return <value>` is a compile error. Use `Kernel.exit(code)` to set an exit code, or print the value.
 
@@ -389,6 +389,8 @@ add =
 ```
 
 A closure that declares a return type checks its last expression against that type, with the same rules as a function.
+
+A closure with no return type takes the type of its last expression, and each `return` in its body must give that type. A body that ends with a `return` takes the type of its first `return`.
 
 Closure parameters are passed by value, like function parameters:
 

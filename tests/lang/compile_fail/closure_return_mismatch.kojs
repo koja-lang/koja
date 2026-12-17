@@ -1,0 +1,9 @@
+nums = [1, 2, 3]
+
+out = nums.map(fn (x: Int)
+  if x > 1
+    return "big"
+  end
+
+  x
+end)

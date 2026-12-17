@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A closure body can assign to a captured variable. The variable is a copy inside the body, so the outer variable keeps its value and each call starts from the captured value. With `total = 10`, a closure with the body `total += n` and then `total` gives `12` for `add(2)`, and `total` is still `10`. Before, the result was a wrong value, a compiler panic, or a crash.
 - A variable that gets its first value in one arm of an `if` or a `cond` stays valid after the block when another arm returns, panics, or breaks. Before, a `String` or a `List` in such a variable was freed too early under `--backend=llvm`.
+- A `return` in a block closure with no return type is checked against the type of the last expression. `nums.map(fn (x: Int) ... end)` with `return "big"` and a last expression of `x` reports a return type mismatch. Before, the compiler panicked. A closure that ends with a `return` takes the type of that value, so `pick = fn (n: Int) return 2 end` compiles.
 
 ## [0.21.3] - 2026-12-09
 
