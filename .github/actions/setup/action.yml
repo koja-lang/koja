@@ -41,7 +41,7 @@ runs:
       if: runner.os == 'macOS'
       shell: bash
       run: |
-        brew install llvm@21
+        brew install --quiet llvm@21
         echo "LLVM_SYS_211_PREFIX=$(brew --prefix llvm@21)" >> "$GITHUB_ENV"
         echo "LIBRARY_PATH=$(brew --prefix)/lib" >> "$GITHUB_ENV"
 
