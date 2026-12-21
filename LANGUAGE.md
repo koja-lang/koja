@@ -468,14 +468,33 @@ Captured closures use heap-allocated environment structs.
 
 ### Function Types
 
-Function types are written as `fn (ParamTypes) -> ReturnType`:
+A function type has the parameter types, an arrow, and the return type, all inside one pair of parentheses:
 
 ```koja
-fn apply(x: Int32, f: fn (Int32) -> Int32) -> Int32
+fn apply(x: Int32, f: (Int32 -> Int32)) -> Int32
   f(x)
 end
 
 apply(5, fn (n: Int32) -> Int32 n * 2 end).print()
+```
+
+The parameter types go before the arrow with commas between them:
+
+- `(Int -> Bool)` takes one parameter.
+- `(Int, String -> Bool)` takes two parameters.
+- `(-> Int)` takes no parameters.
+- `((Int, Bool) -> Int)` takes one parameter that is a tuple.
+- `(String -> ())` returns unit.
+
+A `!` after the return type gives the function type an error type, as in a function signature. `(String -> Int ! ParseError)` is the same type as `(String -> Result<Int, ParseError>)`, and the error type can be a union. With no return type before the `!`, the success type is unit, as in `(String -> ! WriteError)`.
+
+```koja
+fn parse_or_zero(text: String, parse: (String -> Int ! ParseError)) -> Int
+  match parse(text)
+    Result.Ok(n) -> n
+    Result.Err(_) -> 0
+  end
+end
 ```
 
 ### Named Functions as Values
@@ -489,8 +508,8 @@ end
 
 f = &double/1 # same package
 g = &Mathlib.square/1 # another package
-h = &Counter.increment/2 # unbound instance function: fn (Counter, Int) -> Counter
-t = &Point.translate/3 # static method: fn (Point, Int, Int) -> Point
+h = &Counter.increment/2 # unbound instance function: (Counter, Int -> Counter)
+t = &Point.translate/3 # static method: (Point, Int, Int -> Point)
 apply(5, f).print()
 ```
 
@@ -860,7 +879,7 @@ Config{} # error: `name` has no default
 
 Default values are limited to side-effect-free expressions: literals (no interpolation), negated numerics, enum variants, binary literals, constants (`LIMIT`, `Duration.ZERO`), named function references (`&name/arity`), and struct, list, map, or set literals of those. The compiler checks each default against the field type at the declaration. A default resolves in its declaring file, so it can name a type through a dotted path (`IO.Reader.Options{}`) or through one of that file's aliases. A public struct's default can name only public items (see [Private Declarations](#private-declarations)).
 
-A `fn` typed field can default to a named function reference but not a closure literal, which has a body and possible captures.
+A field with a function type can default to a named function reference but not a closure literal, which has a body and possible captures.
 
 ```koja
 fn plain_error(code: Int, message: String) -> String
@@ -868,8 +887,8 @@ fn plain_error(code: Int, message: String) -> String
 end
 
 struct Config
-  error_response: fn (Int, String) -> String = &plain_error/2
-  handler: fn (Request) -> Response
+  error_response: (Int, String -> String) = &plain_error/2
+  handler: (Request -> Response)
 end
 
 Config{handler: &route/1} # error_response fills with &plain_error/2
@@ -2225,7 +2244,7 @@ log = Log.with(["request_id": Log.Attribute.from(request.id)])
 log.info("lookup", ["table": "users"])
 ```
 
-A handler is a type that implements `Log.Handler` or a plain `fn (Log.Record) -> Result<(), Log.Error>`. `to_fn` turns the first into the second. The `Log.Handler` protocol has one method, `handle_log`, which fails with a `Log.Error` when the record did not land. `Log` drops a handler that fails for the rest of that emit and writes one `Warn` record named `log handler failed` through the handlers that remain. A handler that logs does not recurse, since each process emits one record at a time and drops a record it would emit while another is on its way out.
+A handler is a type that implements `Log.Handler` or a plain `(Log.Record -> ! Log.Error)`. `to_fn` turns the first into the second. The `Log.Handler` protocol has one method, `handle_log`, which fails with a `Log.Error` when the record did not land. `Log` drops a handler that fails for the rest of that emit and writes one `Warn` record named `log handler failed` through the handlers that remain. A handler that logs does not recurse, since each process emits one record at a time and drops a record it would emit while another is on its way out.
 
 `Log.Formatter<T>` renders a record to a `T`. `Log.Text` is the stdlib formatter, which writes the timestamp in UTC, the level, the message, and the attributes as `key=value` pairs. `Log.Stdout` is the stdlib handler, which writes a formatter's `String` to stdout. A test replaces them with `Log.Capture`, a process that holds every record until `take` returns them.
 
@@ -2744,7 +2763,7 @@ enum Option<T>
 end
 ```
 
-Functions: `unwrap()`, `or(default)`, `or_err(error)`, `some?()`, `none?()`, `map(fn (T) -> U)`, `then(fn (T) -> Option<U>)`.
+Functions: `unwrap()`, `or(default)`, `or_err(error)`, `some?()`, `none?()`, `map((T -> U))`, `then((T -> Option<U>))`.
 
 `or_err(error)` bridges to `Result`: `Some(v)` becomes `Ok(v)` and `None` becomes `Err(error)`, ready for [`try`](#try).
 
@@ -2770,7 +2789,7 @@ enum Result<T, E>
 end
 ```
 
-Functions: `unwrap()`, `or(default)`, `ok?()`, `err?()`, `ok()`, `err()`, `map(fn (T) -> U)`, `map_err(fn (E) -> F)`.
+Functions: `unwrap()`, `or(default)`, `ok?()`, `err?()`, `ok()`, `err()`, `map((T -> U))`, `map_err((E -> F))`.
 
 ```koja
 ok: Result<Int32, Int32> = Result.Ok(42)
@@ -2825,10 +2844,10 @@ Functions:
 - `length(self) -> Int`: returns the number of elements.
 - `get(self, index: Int) -> Option<T>`: returns the element at `index`, or `None` if out of bounds.
 - `empty?(self) -> Bool`: returns `true` if the list has no elements.
-- `map(self, f: fn (T) -> U) -> List<U>`: returns a new list with `f` applied to each element.
-- `filter(self, f: fn (T) -> Bool) -> List<T>`: returns elements for which `f` returns `true`.
-- `any?(self, f: fn (T) -> Bool) -> Bool`: returns `true` if `f` returns `true` for at least one element.
-- `all?(self, f: fn (T) -> Bool) -> Bool`: returns `true` if `f` returns `true` for every element. Returns `true` for an empty list.
+- `map(self, f: (T -> U)) -> List<U>`: returns a new list with `f` applied to each element.
+- `filter(self, f: (T -> Bool)) -> List<T>`: returns elements for which `f` returns `true`.
+- `any?(self, f: (T -> Bool)) -> Bool`: returns `true` if `f` returns `true` for at least one element.
+- `all?(self, f: (T -> Bool)) -> Bool`: returns `true` if `f` returns `true` for every element. Returns `true` for an empty list.
 - `pop(self) -> (Option<T>, List<T>)`: returns the last element and remaining list.
 
 ```koja
@@ -3140,9 +3159,9 @@ Read-only process metrics. See [Runtime Observability](#runtime-observability) f
 
 Closure-scoped spans over `Process.context`. See [Tracing](#tracing) for the semantics. `Trace` and its types are [`@experimental`](#experimental) and can change in a later release.
 
-- `Trace.root<R>(name: String, work: fn (Trace.Span) -> R) -> R` and `Trace.root<R>(name, options: Trace.RootOptions, work) -> R`: runs `work` in a span at a trace boundary. Starts a new sampled trace without a parent, continues `options.parent` otherwise. Ignores the context the process carries.
+- `Trace.root<R>(name: String, work: (Trace.Span -> R)) -> R` and `Trace.root<R>(name, options: Trace.RootOptions, work) -> R`: runs `work` in a span at a trace boundary. Starts a new sampled trace without a parent, continues `options.parent` otherwise. Ignores the context the process carries.
 - `Trace.RootOptions{kind: Trace.SpanKind = Internal, parent: Option<Trace.Parent> = Option.None}`: how a root opens.
-- `Trace.span<R>(name: String, work: fn (Trace.Span) -> R) -> R` and `Trace.span<R>(name, kind, work)`: runs `work` in a child span of the calling process's context. `Internal` when `kind` is omitted.
+- `Trace.span<R>(name: String, work: (Trace.Span -> R)) -> R` and `Trace.span<R>(name, kind, work)`: runs `work` in a child span of the calling process's context. `Internal` when `kind` is omitted.
 - `Trace.current() -> Process.Context`: the calling process's context, the same as `Process.context()`.
 - `Trace.Parent{sampled: Bool, span: Int, trace_hi: Int, trace_lo: Int}`: a parent decoded off the wire. `Trace.Parent.new(trace_id: Binary, span_id: Binary, sampled: Bool) -> Trace.Parent ! Trace.Error` is the constructor, and `trace_id(self) -> Binary` and `span_id(self) -> Binary` give the ids back as bytes. `Trace.Error` is `InvalidSpanId` or `InvalidTraceId` when an id is not 8 or 16 bytes.
 - `Trace.Span`: the handle inside a closure. `attribute(self, key: String, value: Trace.Attribute)`, `status(self, status: Trace.Status)`, `recording?(self) -> Bool`.
@@ -3158,11 +3177,11 @@ Structured records with a per-process configuration. See [Logging](#logging) for
 - `Log.debug(message: String, attributes: Map<String, Log.Attribute> = [:])`, `Log.info`, `Log.warn`, `Log.error`, `Log.trace`: writes one record at that level through the calling process's handlers. Returns before the record is built when the level is below the floor.
 - `Log.configure(config: Log.Config)`: installs the configuration in the calling process. Processes spawned after the call start with a copy.
 - `Log.with(attributes: Map<String, Log.Attribute>) -> Log.Logger`: a logger that merges `attributes` into every record. `Log.Logger` has the five level functions and `with(self, attributes)` for a narrower logger. An attribute named at the call wins.
-- `Log.Config{handlers: List<fn (Log.Record) -> Result<(), Log.Error>>, level: Log.Level = Info}`: the handlers that take each record and the level floor.
+- `Log.Config{handlers: List<(Log.Record -> ! Log.Error)>, level: Log.Level = Info}`: the handlers that take each record and the level floor.
 - `Log.Level`: `Trace`, `Debug`, `Info`, `Warn`, `Error`. `at_least?(self, floor) -> Bool`, `parse(text: String) -> Log.Level ! Log.Level.ParseError`, `to_string(self) -> String`. `parse` reads a name in any letter case and fails with `Unknown(text)` for anything else.
 - `Log.Record{attributes: Map<String, Log.Attribute>, context: Process.Context, level: Log.Level, message: String, timestamp: Timestamp}`: one emitted record. `context` is the calling process's context at the time of the call.
 - `Log.Attribute{value: Bool | Float | Int | String}`: a record attribute. Literals convert where a `Log.Attribute` is expected. `Log.Attribute.from(value)` wraps a variable, and `to_string(self)` renders the value.
-- `Log.Handler`: a protocol with `handle_log(self, record: Log.Record) ! Log.Error` and a default `to_fn(self) -> fn (Log.Record) -> Result<(), Log.Error>` that closes over the handler for a `Log.Config`.
+- `Log.Handler`: a protocol with `handle_log(self, record: Log.Record) ! Log.Error` and a default `to_fn(self) -> (Log.Record -> ! Log.Error)` that closes over the handler for a `Log.Config`.
 - `Log.Error`: `Closed`, `Failed(String)`, `Write(IO.Error)`. `message(self) -> String` names the cause. `Log` drops a failing handler for the rest of that emit and writes one `Warn` record through the handlers that remain.
 - `Log.Formatter<T>`: a protocol with `format_log(self, record: Log.Record) -> T`.
 - `Log.Text`: a `Log.Formatter<String>` that writes `2026-09-21T14:13:20.123456Z INFO swept 12 rows job=cleaner`. The timestamp is UTC in RFC 3339 form and the attributes follow as `key=value` pairs.
@@ -3454,7 +3473,7 @@ Powers the `==` and `!=` operators. Every Koja type implements it. Primitives co
 Two function values are equal when they come from the same function or closure expression and their captured values are equal. `&f/1 == &f/1` is `true`, and two closures created by the same `fn` expression compare their captures with `==`. Two closure expressions at different source locations are never equal, even when their text is identical, since the compiler never merges distinct expressions.
 
 ```koja
-fn make_adder(n: Int) -> fn (Int) -> Int
+fn make_adder(n: Int) -> (Int -> Int)
   adder = fn (x: Int) -> Int
     x + n
   end

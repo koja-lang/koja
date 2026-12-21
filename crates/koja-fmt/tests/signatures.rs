@@ -70,6 +70,89 @@ fn unit_error_signature_normalizes_to_bare_form() {
 }
 
 #[test]
+fn function_type_round_trips() {
+    assert_unchanged(
+        "
+        struct Hooks
+          on_event: (Event -> Bool)
+          on_pair: (Int, String -> Bool)
+          on_start: (-> Int)
+          on_parse: (String -> Int ! ParseError | IO.Error)
+          on_write: (String -> ! WriteError)
+          on_stop: (-> ! WriteError)
+          on_tuple: ((Int, Bool) -> Int)
+          on_nested: ((Int -> Int) -> (String -> Bool))
+          on_maybe: Option<(Int -> Int)>
+          on_either: (Int -> Int) | Nil
+        end
+        ",
+    );
+}
+
+#[test]
+fn old_function_type_prints_as_the_arrow_form() {
+    assert_fmt(
+        "
+        struct Hooks
+          on_event: fn (Event) -> Bool
+          on_pair: fn(Int, String) -> Bool
+          on_start: fn () -> Int
+          on_nested: fn (fn (Int) -> Int) -> fn (String) -> Bool
+        end
+        ",
+        "
+        struct Hooks
+          on_event: (Event -> Bool)
+          on_pair: (Int, String -> Bool)
+          on_start: (-> Int)
+          on_nested: ((Int -> Int) -> (String -> Bool))
+        end
+        ",
+    );
+}
+
+#[test]
+fn function_type_drops_a_unit_return_before_an_error_type() {
+    assert_fmt(
+        "
+        struct Hooks
+          on_write: (String -> () ! WriteError)
+          on_stop: (-> () ! WriteError)
+          on_unit: (String -> ())
+        end
+        ",
+        "
+        struct Hooks
+          on_write: (String -> ! WriteError)
+          on_stop: (-> ! WriteError)
+          on_unit: (String -> ())
+        end
+        ",
+    );
+}
+
+#[test]
+fn function_type_written_across_lines_joins_to_one_line() {
+    assert_fmt(
+        "
+        struct Hooks
+          on_pair: (
+            Int,
+            String
+            -> Bool
+            ! ParseError
+          )
+        end
+        ",
+        "
+        struct Hooks
+          on_pair: (Int, String -> Bool ! ParseError)
+        end
+        ",
+    );
+}
+
+#[test]
 fn protocol_method_signature_wraps_at_width() {
     // Protocol method signatures share the function signature
     // renderer and wrap the same way.

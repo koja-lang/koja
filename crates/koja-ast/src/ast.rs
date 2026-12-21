@@ -922,10 +922,13 @@ pub enum TypeExpr {
     },
     /// The unit type: `()`.
     Unit { span: Span },
-    /// A function type: `fn (Int32, String) -> Bool`.
+    /// A function type such as `(Int32, String -> Bool)`. A `! E` after
+    /// the return type sets `error_type`, and the type then returns
+    /// `Result<T, E>`.
     Function {
         params: Vec<TypeExpr>,
         return_type: Box<TypeExpr>,
+        error_type: Option<Box<TypeExpr>>,
         span: Span,
     },
     /// The `Self` type: resolves to the implementing type inside `impl` and

@@ -7,7 +7,7 @@
 
 use crate::doc::*;
 use koja_ast::ast::*;
-use koja_ast::labels::type_expr_span;
+use koja_ast::labels::{function_type_omits_return, type_expr_span};
 use koja_ast::span::Span;
 
 use super::Printer;
@@ -419,15 +419,29 @@ pub(super) fn type_expr_to_doc(ty: &TypeExpr) -> Doc {
         TypeExpr::Function {
             params,
             return_type,
+            error_type,
             ..
         } => {
-            let params_doc: Vec<Doc> = params.iter().map(type_expr_to_doc).collect();
-            concat(vec![
-                text("fn ("),
-                intersperse(params_doc, text(", ")),
-                text(") -> "),
-                type_expr_to_doc(return_type),
-            ])
+            // A unit return type before an error type is left out, so
+            // `(A -> () ! E)` prints as `(A -> ! E)`.
+            let error_type = error_type.as_deref();
+            let mut parts = vec![text("(")];
+            if !params.is_empty() {
+                let params_doc: Vec<Doc> = params.iter().map(type_expr_to_doc).collect();
+                parts.push(intersperse(params_doc, text(", ")));
+                parts.push(text(" "));
+            }
+            parts.push(text("->"));
+            if !function_type_omits_return(return_type, error_type) {
+                parts.push(text(" "));
+                parts.push(type_expr_to_doc(return_type));
+            }
+            if let Some(error_type) = error_type {
+                parts.push(text(" ! "));
+                parts.push(type_expr_to_doc(error_type));
+            }
+            parts.push(text(")"));
+            concat(parts)
         }
         TypeExpr::Tuple { elements, .. } => {
             let parts: Vec<Doc> = elements.iter().map(type_expr_to_doc).collect();

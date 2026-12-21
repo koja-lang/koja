@@ -523,12 +523,16 @@ pub fn walk_type_expr<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, type_expr: &'a
         TypeExpr::Function {
             params,
             return_type,
+            error_type,
             ..
         } => {
             for param in params {
                 v.visit_type_expr(param);
             }
             v.visit_type_expr(return_type);
+            if let Some(error_type) = error_type {
+                v.visit_type_expr(error_type);
+            }
         }
         TypeExpr::Tuple { elements, .. }
         | TypeExpr::Union {

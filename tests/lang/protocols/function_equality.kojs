@@ -16,16 +16,16 @@ struct Point
 end
 
 struct Holder
-  hook: Option<fn (Int) -> Int>
+  hook: Option<(Int -> Int)>
 end
 
-fn make_adder(n: Int) -> fn (Int) -> Int
+fn make_adder(n: Int) -> (Int -> Int)
   adder = fn (x: Int) -> Int x + n end
 
   adder
 end
 
-fn make_offset(origin: Point, label: String) -> fn (Int) -> Int
+fn make_offset(origin: Point, label: String) -> (Int -> Int)
   offset = fn (x: Int) -> Int x + origin.x + origin.y + label.length() end
 
   offset
@@ -76,7 +76,7 @@ same(&double/1, &double/1).print()
 same(make_adder(3), make_adder(4)).print()
 
 # A closure returned through another process keeps its identity.
-ref = Task.async(fn () -> fn (Int) -> Int make_adder(7) end)
+ref = Task.async(fn () -> (Int -> Int) make_adder(7) end)
 
 match Task.await(ref)
   Result.Ok(returned) -> (returned == make_adder(7)).print()

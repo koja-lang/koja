@@ -36,7 +36,7 @@ struct Log.Capture
   A handler closure that casts each record to the collector. Fails
   with `Log.Error.Closed` once the collector is gone.
   """
-  fn handler(self) -> fn (Log.Record) -> Result<(), Log.Error>
+  fn handler(self) -> (Log.Record -> ! Log.Error)
     collector = self.collector
 
     fn (record: Log.Record) -> Result<(), Log.Error>

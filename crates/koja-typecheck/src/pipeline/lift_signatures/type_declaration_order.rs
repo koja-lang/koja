@@ -81,12 +81,16 @@ fn collect_inner_unions(
         TypeExpr::Function {
             params,
             return_type,
+            error_type,
             ..
         } => {
             for param in params {
                 collect_inner_unions(param, registry, edges);
             }
             collect_inner_unions(return_type, registry, edges);
+            if let Some(error_type) = error_type {
+                collect_inner_unions(error_type, registry, edges);
+            }
         }
         TypeExpr::Generic { args, .. } => {
             for arg in args {

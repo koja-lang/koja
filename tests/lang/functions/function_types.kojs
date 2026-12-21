@@ -1,0 +1,195 @@
+# function_types
+
+enum ParseError
+  Empty
+  Bad(String)
+end
+
+enum RangeError
+  TooBig
+end
+
+struct Hooks
+  on_value: (Int -> Int)
+  on_pair: (Int, Int -> Int)
+  on_start: (-> String)
+  on_parse: (String -> Int ! ParseError)
+  fallback: Option<(Int -> Int)>
+end
+
+fn apply(f: (Int -> Int), x: Int) -> Int
+  f(x)
+end
+
+fn combine(f: (Int, Int -> Int), a: Int, b: Int) -> Int
+  f(a, b)
+end
+
+fn start(f: (-> String)) -> String
+  f()
+end
+
+fn sum_pair(f: ((Int, Int) -> Int), pair: (Int, Int)) -> Int
+  f(pair)
+end
+
+fn add_pair(pair: (Int, Int)) -> Int
+  (a, b) = pair
+  a + b
+end
+
+fn twice(f: (Int -> Int)) -> (Int -> Int)
+  result = fn (x: Int) -> Int f(f(x)) end
+
+  result
+end
+
+fn with_increment(f: ((Int -> Int) -> Int)) -> Int
+  f(x -> x + 1)
+end
+
+fn parse(s: String) -> Int ! ParseError
+  if s == ""
+    fail ParseError.Empty
+  end
+
+  if s == "seven"
+    return 7
+  end
+
+  fail ParseError.Bad(s)
+end
+
+fn check(s: String) ! ParseError
+  if s == ""
+    fail ParseError.Empty
+  end
+end
+
+fn bounded(n: Int) -> Int ! ParseError | RangeError
+  if n > 100
+    fail RangeError.TooBig
+  end
+
+  if n < 0
+    fail ParseError.Bad("negative")
+  end
+
+  n
+end
+
+fn wrapped(s: String) -> Result<Int, ParseError>
+  Result.Ok(s.length())
+end
+
+fn run_parse(f: (String -> Int ! ParseError), s: String) -> String
+  match f(s)
+    Result.Ok(n) -> "ok #{n}"
+    Result.Err(ParseError.Empty) -> "empty"
+    Result.Err(ParseError.Bad(text)) -> "bad #{text}"
+  end
+end
+
+fn run_check(f: (String -> ! ParseError), s: String) -> String
+  match f(s)
+    Result.Ok(_) -> "ok"
+    Result.Err(_) -> "error"
+  end
+end
+
+fn run_bounded(f: (Int -> Int ! ParseError | RangeError), n: Int) -> String
+  match f(n)
+    Result.Ok(n) -> "ok #{n}"
+    Result.Err(_) -> "error"
+  end
+end
+
+fn run_result(f: (String -> Result<Int, ParseError>), s: String) -> String
+  run_parse(f, s)
+end
+
+fn try_through(f: (String -> Int ! ParseError), s: String) -> Int ! ParseError
+  n = try f(s)
+  n * 2
+end
+
+fn parser -> (String -> Int ! ParseError)
+  &parse/1
+end
+
+# one parameter, many parameters, and no parameters
+apply(x -> x + 1, 1).print()
+combine((a, b) -> a * b, 3, 4).print()
+start(() -> "started").print()
+
+# a tuple parameter is one parameter
+sum_pair(&add_pair/1, (2, 5)).print()
+
+# a function type as a return type and as a parameter of a function type
+add_four = twice(x -> x + 2)
+add_four(10).print()
+with_increment(f -> f(41)).print()
+
+# an error type after the return type
+run_parse(&parse/1, "seven").print()
+run_parse(&parse/1, "").print()
+run_parse(&parse/1, "nine").print()
+
+# an error type with no return type
+run_check(&check/1, "text").print()
+run_check(&check/1, "").print()
+
+# a union of error types
+run_bounded(&bounded/1, 5).print()
+run_bounded(&bounded/1, 500).print()
+run_bounded(&bounded/1, -5).print()
+
+# `(A -> T ! E)` and `(A -> Result<T, E>)` are one type
+run_result(&parse/1, "seven").print()
+run_parse(&wrapped/1, "four").print()
+run_result(s -> Result.Ok(s.length() + 1), "four").print()
+
+# `try` on a call through a function type
+match try_through(&parse/1, "seven")
+  Result.Ok(n) -> n.print()
+  Result.Err(_) -> "error".print()
+end
+
+# a function that returns a function type with an error type
+parse_again = parser()
+
+match parse_again("seven")
+  Result.Ok(n) -> n.print()
+  Result.Err(_) -> "error".print()
+end
+
+# function types in struct fields and in a generic argument
+double = fn (n: Int) -> Int n * 2 end
+
+hooks = Hooks{
+  on_value: double,
+  on_pair: &combine_values/2,
+  on_start: &greeting/0,
+  on_parse: &parse/1,
+  fallback: Option.Some(double),
+}
+on_value = hooks.on_value
+on_value(21).print()
+on_pair = hooks.on_pair
+on_pair(20, 22).print()
+on_start = hooks.on_start
+on_start().print()
+run_parse(hooks.on_parse, "seven").print()
+
+match hooks.fallback
+  Option.Some(f) -> f(50).print()
+  Option.None -> "none".print()
+end
+
+fn combine_values(a: Int, b: Int) -> Int
+  a + b
+end
+
+fn greeting -> String
+  "hello"
+end

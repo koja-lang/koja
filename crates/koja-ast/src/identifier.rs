@@ -275,7 +275,7 @@ impl Resolution {
 /// Shape examples:
 /// - `Int` -> `Named { Global(int_id), [] }`
 /// - `List<Int>` -> `Named { Global(list_id), [Named { Global(int_id), [] }] }`
-/// - `fn (Int) -> Bool` -> `Anonymous(Function { [Int], Bool })`
+/// - `(Int -> Bool)` -> `Anonymous(Function { [Int], Bool })`
 /// - `Int | String` -> `Anonymous(Union { [Int, String] })`
 #[derive(Clone, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum ResolvedType {
@@ -353,7 +353,7 @@ impl ResolvedType {
 /// Records are a possible future addition.
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum AnonymousKind {
-    /// `fn (T, U) -> R`: structural function type. Equates positionally
+    /// The structural function type `(T, U -> R)`. Equates positionally
     /// on param types and covariantly on return.
     Function {
         params: Vec<ResolvedType>,

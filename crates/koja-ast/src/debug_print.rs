@@ -23,6 +23,7 @@ use crate::ast::{
     Visibility, path_text,
 };
 use crate::identifier::{AnonymousKind, Resolution, ResolvedType};
+use crate::labels::{function_type_label, function_type_omits_return};
 use crate::span::Span;
 
 /// Render `file` as a compact indented tree suitable for `--emit-ast`
@@ -1042,18 +1043,14 @@ fn expr_header(expr: &Expr) -> String {
 /// Compact rendering of a [`ResolvedType`] for `--emit-ast` output.
 /// `Named` leaves show the head `<id>`, and generics show `<id><arg, ...>`
 /// recursively. Anonymous function types render as
-/// `fn (T, U) -> R`. Unresolved heads render as `?` and a failed
+/// `(T, U -> R)`. Unresolved heads render as `?` and a failed
 /// node as `!` so partial resolution states are visible during
 /// development.
 fn format_resolved_type(ty: &ResolvedType) -> String {
     match ty {
         ResolvedType::Anonymous(AnonymousKind::Function { params, ret }) => {
             let rendered_params: Vec<String> = params.iter().map(format_resolved_type).collect();
-            format!(
-                "fn ({}) -> {}",
-                rendered_params.join(", "),
-                format_resolved_type(ret),
-            )
+            function_type_label(&rendered_params, Some(&format_resolved_type(ret)), None)
         }
         ResolvedType::Anonymous(AnonymousKind::Tuple { elements }) => {
             let rendered: Vec<String> = elements.iter().map(format_resolved_type).collect();
@@ -1240,11 +1237,11 @@ fn type_expr_inline(t: &TypeExpr) -> String {
         TypeExpr::Function {
             params,
             return_type,
+            error_type,
             ..
         } => format!(
-            "fn({}) -> {}",
-            format_fn_params(params),
-            type_expr_brief(return_type),
+            "Function {}",
+            function_type_brief(params, return_type, error_type.as_deref()),
         ),
         TypeExpr::Tuple { elements, .. } => format!(
             "Tuple ({})",
@@ -1284,12 +1281,9 @@ fn type_expr_brief(t: &TypeExpr) -> String {
         TypeExpr::Function {
             params,
             return_type,
+            error_type,
             ..
-        } => format!(
-            "fn({}) -> {}",
-            format_fn_params(params),
-            type_expr_brief(return_type),
-        ),
+        } => function_type_brief(params, return_type, error_type.as_deref()),
         TypeExpr::Tuple { elements, .. } => format!(
             "({})",
             elements
@@ -1306,10 +1300,15 @@ fn type_expr_brief(t: &TypeExpr) -> String {
     }
 }
 
-fn format_fn_params(params: &[TypeExpr]) -> String {
-    params
-        .iter()
-        .map(type_expr_brief)
-        .collect::<Vec<_>>()
-        .join(", ")
+/// Source-like rendering of a function type with no AST kind tag.
+fn function_type_brief(
+    params: &[TypeExpr],
+    return_type: &TypeExpr,
+    error_type: Option<&TypeExpr>,
+) -> String {
+    let params: Vec<String> = params.iter().map(type_expr_brief).collect();
+    let return_type = (!function_type_omits_return(return_type, error_type))
+        .then(|| type_expr_brief(return_type));
+    let error_type = error_type.map(type_expr_brief);
+    function_type_label(&params, return_type.as_deref(), error_type.as_deref())
 }

@@ -14,6 +14,7 @@ use koja_ast::ast::{
     ProtocolMethod, StringPart, StructDecl, TypeExpr, TypeParam, UnaryOp, Visibility, name_texts,
     path_text,
 };
+use koja_ast::labels::{function_type_label, function_type_omits_return};
 use koja_ast::util::dedent;
 
 /// Where a [`DocPackage`] came from. Drives the cross-package sort
@@ -1268,14 +1269,15 @@ fn type_expr_to_string(ty: &TypeExpr) -> String {
         TypeExpr::Function {
             params,
             return_type,
+            error_type,
             ..
         } => {
             let ps: Vec<String> = params.iter().map(type_expr_to_string).collect();
-            format!(
-                "fn({}) -> {}",
-                ps.join(", "),
-                type_expr_to_string(return_type)
-            )
+            let error_type = error_type.as_deref();
+            let return_type = (!function_type_omits_return(return_type, error_type))
+                .then(|| type_expr_to_string(return_type));
+            let error_type = error_type.map(type_expr_to_string);
+            function_type_label(&ps, return_type.as_deref(), error_type.as_deref())
         }
         TypeExpr::Tuple { elements, .. } => {
             let parts: Vec<String> = elements.iter().map(type_expr_to_string).collect();

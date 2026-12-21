@@ -13,7 +13,7 @@ is its parent, so everything the body spawns dies with it. `body` is
 the spec's `run` and `runner` is where the result goes.
 """
 struct SpecProcess: Process<SpecProcess, (), ()>
-  body: fn () -> Result<(), Failure>
+  body: (-> ! Failure)
   runner: Ref<SpecDone | Process.ExitSignal, ()>
 
   fn start(config: SpecProcess) -> Self ! Process.StopReason

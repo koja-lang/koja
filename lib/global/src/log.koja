@@ -151,11 +151,11 @@ end
 # handlers that succeeded.
 @experimental
 priv fn dispatch(
-  handlers: List<fn (Log.Record) -> Result<(), Log.Error>>,
+  handlers: List<(Log.Record -> ! Log.Error)>,
   record: Log.Record,
 )
 
-  remaining: List<fn (Log.Record) -> Result<(), Log.Error>> = []
+  remaining: List<(Log.Record -> ! Log.Error)> = []
   failures: List<Log.Error> = []
 
   for handler in handlers

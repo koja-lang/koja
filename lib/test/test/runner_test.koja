@@ -63,12 +63,7 @@ struct RunnerTest
     _ = File.delete(path)
   end
 
-  priv fn spec(
-    description: String,
-    line: Int,
-    body: fn () -> Result<(), Failure>,
-  ) -> Spec
-
+  priv fn spec(description: String, line: Int, body: (-> ! Failure)) -> Spec
     Spec{
       description: description,
       file: "test/runner_test.koja",

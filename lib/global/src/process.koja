@@ -393,7 +393,7 @@ A lightweight async task that runs a function in a spawned process and
 returns its result via `Task.await`.
 """
 struct Task<R>: Process<Task<R>, (), R>
-  work: fn () -> R
+  work: (-> R)
 
   @doc """
   Spawns a process that runs `fun` once and holds the result until
@@ -403,7 +403,7 @@ struct Task<R>: Process<Task<R>, (), R>
   ref = Task.async(fn () -> Int expensive_work() end)
   ```
   """
-  fn async(fun: fn () -> R) -> Ref<(), R>
+  fn async(fun: (-> R)) -> Ref<(), R>
     spawn Task.start(Task{work: fun})
   end
 

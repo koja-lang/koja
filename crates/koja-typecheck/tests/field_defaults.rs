@@ -587,8 +587,8 @@ fn function_reference_default_signature_mismatch_diagnoses() {
         0
         ",
         &[
-            "default for field `hook` of `TestApp.Config` expects `fn (String) -> String`, got \
-           `fn (Int) -> Int`",
+            "default for field `hook` of `TestApp.Config` expects `(String -> String)`, got \
+           `(Int -> Int)`",
         ],
     );
 }

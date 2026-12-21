@@ -273,7 +273,7 @@ struct Trace
   Runs `work` inside an `Internal` span named `name` at the start of a
   new sampled trace. The same as `root` with default `RootOptions`.
   """
-  fn root<R>(name: String, work: fn (Trace.Span) -> R) -> R
+  fn root<R>(name: String, work: (Trace.Span -> R)) -> R
     root(name, Trace.RootOptions{}, work)
   end
 
@@ -285,11 +285,8 @@ struct Trace
   The context the process carried is ignored as a parent and put back
   when `work` returns.
   """
-  fn root<R>(
-    name: String,
-    options: Trace.RootOptions,
-    work: fn (Trace.Span) -> R,
-  ) -> R
+  fn root<R>(name: String, options: Trace.RootOptions, work: (Trace.Span -> R))
+    -> R
 
     saved = Process.context()
 
@@ -318,7 +315,7 @@ struct Trace
   Runs `work` inside an `Internal` span named `name`, a child of the
   calling process's context.
   """
-  fn span<R>(name: String, work: fn (Trace.Span) -> R) -> R
+  fn span<R>(name: String, work: (Trace.Span -> R)) -> R
     span(name, Trace.SpanKind.Internal, work)
   end
 
@@ -327,9 +324,7 @@ struct Trace
   calling process's context. Under an unsampled context the closure
   runs at once with a no-op handle and nothing is recorded.
   """
-  fn span<R>(name: String, kind: Trace.SpanKind, work: fn (Trace.Span) -> R)
-    -> R
-
+  fn span<R>(name: String, kind: Trace.SpanKind, work: (Trace.Span -> R)) -> R
     saved = Process.context()
 
     if not saved.sampled?()
@@ -363,7 +358,7 @@ struct Trace
     saved: Process.Context,
     context: Process.Context,
     parent_span_id: Option<Binary>,
-    work: fn (Trace.Span) -> R,
+    work: (Trace.Span -> R),
   ) -> R
 
     if not context.sampled?()

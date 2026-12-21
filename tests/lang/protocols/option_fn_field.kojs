@@ -3,7 +3,7 @@
 # (function fields compare by site plus captures).
 
 struct Holder
-  hook: Option<fn (Int) -> Int>
+  hook: Option<(Int -> Int)>
 
   fn fire(self, n: Int) -> Int
     match self.hook
@@ -14,11 +14,11 @@ struct Holder
 end
 
 struct Registry
-  hooks: List<fn (Int) -> Int>
+  hooks: List<(Int -> Int)>
 end
 
 enum Event
-  Hook(fn (Int) -> Int)
+  Hook((Int -> Int))
   Nothing
 end
 

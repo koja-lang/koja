@@ -97,7 +97,7 @@ after five seconds is `false` as well.
 assert Test.crashes(() -> list.get(5).unwrap())
 ```
 """
-fn crashes<R>(body: fn () -> R) -> Bool
+fn crashes<R>(body: (-> R)) -> Bool
   match Task.await(Task.async(body))
     Result.Ok(_) -> false
     Result.Err(Process.CallError.ProcessDown) -> true
