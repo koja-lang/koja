@@ -64,7 +64,7 @@ pub fn format_function_signature(
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "fn {display_name}{tp}({params_str}) -> {}",
+        "def {display_name}{tp}({params_str}) -> {}",
         display_type(&sig.return_type, registry, DisplayStyle::Short)
     )
 }
@@ -177,7 +177,7 @@ pub fn format_protocol_def(
                 .collect::<Vec<_>>()
                 .join(", ");
             format!(
-                "  fn {}({ps}) -> {}",
+                "  def {}({ps}) -> {}",
                 m.name,
                 display_type(&m.return_type, registry, DisplayStyle::Short)
             )

@@ -516,6 +516,7 @@ fn is_input_complete(source: &str) -> bool {
     for token in koja_lexer::lex(source, koja_lexer::FileId::UNKNOWN).tokens {
         match token.kind {
             TokenKind::Cond
+            | TokenKind::Def
             | TokenKind::Enum
             | TokenKind::Fn
             | TokenKind::For
@@ -690,6 +691,12 @@ mod tests {
             Ok(rendered) => assert_eq!(rendered.as_deref(), Some("\"hi\"")),
             Err(error) => panic!("expected quoted string render, got:\n{error}"),
         }
+    }
+
+    #[test]
+    fn def_block_waits_for_end() {
+        assert!(!is_input_complete("def double(x: Int) -> Int\n  x * 2"));
+        assert!(is_input_complete("def double(x: Int) -> Int\n  x * 2\nend"));
     }
 
     #[test]

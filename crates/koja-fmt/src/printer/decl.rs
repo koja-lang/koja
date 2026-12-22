@@ -136,7 +136,7 @@ impl Printer {
         let mut parts = Vec::new();
         push_annotations(&mut parts, &f.annotations);
         let sig = self.signature_to_doc(
-            format!("{}fn {}", visibility_prefix(f.visibility), f.name),
+            format!("{}def {}", visibility_prefix(f.visibility), f.name),
             &f.type_params,
             &f.params,
             f.span,
@@ -291,7 +291,7 @@ impl Printer {
         let mut parts = Vec::new();
         push_annotations(&mut parts, &m.annotations);
         parts.push(self.signature_to_doc(
-            format!("fn {}", m.name),
+            format!("def {}", m.name),
             &m.type_params,
             &m.params,
             m.span,

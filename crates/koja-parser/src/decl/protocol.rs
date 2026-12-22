@@ -5,7 +5,7 @@
 //! bodies) and `@annotation`-prefixed signatures. Anything else in
 //! the body is a parse error with a guiding diagnostic. Method
 //! signatures use the same parameter / return-type grammar as
-//! top-level `fn`, but the body is optional (omitted bodies indicate
+//! top-level `def`, but the body is optional (omitted bodies indicate
 //! a required method without a default).
 
 use koja_ast::ast::{Annotation, FunctionOrigin, Item, ProtocolDecl, ProtocolMethod, Visibility};
@@ -33,13 +33,13 @@ impl Parser {
                 break;
             }
             match self.peek().clone() {
-                TokenKind::Fn => {
+                TokenKind::Def | TokenKind::Fn => {
                     methods.push(self.parse_protocol_method(Vec::new()));
                 }
                 TokenKind::At => {
                     let anns = self.parse_annotations();
                     self.skip_newlines();
-                    if self.at(&TokenKind::Fn) {
+                    if self.at_function_keyword() {
                         methods.push(self.parse_protocol_method(anns));
                     } else {
                         let span = self.current_span();
@@ -89,7 +89,7 @@ impl Parser {
 
     fn parse_protocol_method(&mut self, annotations: Vec<Annotation>) -> ProtocolMethod {
         let start = self.current_span();
-        self.advance(); // fn
+        self.advance(); // def
 
         let name = self.expect_name();
         let type_params = self.parse_optional_type_params();
@@ -107,7 +107,7 @@ impl Parser {
 
         self.skip_newlines();
         let body = if !self.at(&TokenKind::End)
-            && !self.at(&TokenKind::Fn)
+            && !self.at_function_keyword()
             && !self.at(&TokenKind::At)
             && !self.at(&TokenKind::Test)
         {

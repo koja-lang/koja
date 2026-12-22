@@ -51,7 +51,7 @@ fn format_kind(kind: &GlobalKind, type_params: &[String], registry: &GlobalRegis
         GlobalKind::Enum(None) => "enum".to_string(),
         GlobalKind::Enum(Some(def)) => format_enum(def, type_params, registry),
         GlobalKind::Function(definition) => definition.signature.as_ref().map_or_else(
-            || "fn <unlifted>".to_string(),
+            || "def <unlifted>".to_string(),
             |sig| format_signature(sig, registry),
         ),
         GlobalKind::Protocol(None) => "protocol".to_string(),
@@ -141,7 +141,7 @@ fn format_protocol_method(method: &ResolvedProtocolMethod, registry: &GlobalRegi
         (recv, rest) => format!("{recv}, {rest}"),
     };
     format!(
-        "fn {}({params}) -> {}{suffix}",
+        "def {}({params}) -> {}{suffix}",
         method.name,
         display_type(&method.return_type, registry, DisplayStyle::Qualified),
     )
@@ -298,7 +298,7 @@ fn format_signature(sig: &FunctionSignature, registry: &GlobalRegistry) -> Strin
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "fn ({params}) -> {}",
+        "def ({params}) -> {}",
         display_type(&sig.return_type, registry, DisplayStyle::Qualified),
     )
 }

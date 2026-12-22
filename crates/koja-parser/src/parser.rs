@@ -165,6 +165,12 @@ impl Parser {
         matches!(self.peek(), TokenKind::EndOfFile)
     }
 
+    /// Whether the current token is a keyword that declares a
+    /// function.
+    pub(crate) fn at_function_keyword(&self) -> bool {
+        is_function_keyword(self.peek())
+    }
+
     pub(crate) fn eat(&mut self, kind: &TokenKind) -> Option<Token> {
         if self.at(kind) {
             Some(self.advance())
@@ -235,7 +241,7 @@ impl Parser {
             let span = self.current_span();
             let message = format!("expected {kind}, found {}", self.peek());
             let hint = match kind {
-                TokenKind::End => Some("every 'fn', 'if', 'while', 'loop', 'for', and 'struct' must be closed with 'end'".into()),
+                TokenKind::End => Some("every 'def', 'if', 'while', 'loop', 'for', and 'struct' must be closed with 'end'".into()),
                 _ => None,
             };
             self.errors.push(Diagnostic {
@@ -432,7 +438,8 @@ impl Parser {
     /// Whether the current token starts a top-level declaration rather
     /// than a statement, for script-mode dispatch.
     ///
-    /// `fn` is ambiguous: `fn name(...) ... end` is a function item,
+    /// `def` always starts a function item. The old `fn` spelling is
+    /// ambiguous: `fn name(...) ... end` is a function item,
     /// `fn(x) -> x + 1` is a closure expression, so the token after
     /// `fn` decides (identifier means item, `(` means closure). The
     /// `@` annotation prefix counts as an item starter because the
@@ -443,6 +450,7 @@ impl Parser {
             | TokenKind::At
             | TokenKind::Builtin
             | TokenKind::Const
+            | TokenKind::Def
             | TokenKind::Enum
             | TokenKind::Extend
             | TokenKind::Impl
@@ -477,7 +485,9 @@ impl Parser {
             TokenKind::Builtin => Some(self.parse_builtin_item(annotations, visibility)),
             TokenKind::Enum => Some(self.parse_enum_item(annotations, visibility)),
             TokenKind::Protocol => Some(self.parse_protocol_item(annotations, visibility)),
-            TokenKind::Fn => Some(self.parse_function_item(annotations, visibility)),
+            TokenKind::Def | TokenKind::Fn => {
+                Some(self.parse_function_item(annotations, visibility))
+            }
             TokenKind::Const => Some(self.parse_constant_item(annotations, visibility)),
             TokenKind::Type => Some(self.parse_type_alias_item(annotations, visibility)),
             // `priv impl` and friends fall through to the visibility
@@ -499,7 +509,7 @@ impl Parser {
             _ if visibility == Visibility::Private => {
                 let span = self.current_span();
                 self.error(
-                    "`priv` must be followed by `fn`, `struct`, `enum`, `const`, `type`, \
+                    "`priv` must be followed by `def`, `struct`, `enum`, `const`, `type`, \
                      or `protocol`"
                         .to_string(),
                     span,
@@ -525,6 +535,12 @@ impl Parser {
             }
         }
     }
+}
+
+/// Whether `kind` is a keyword that declares a function. `def` is
+/// the keyword, and `fn` is the old spelling that still parses.
+pub(crate) fn is_function_keyword(kind: &TokenKind) -> bool {
+    matches!(kind, TokenKind::Def | TokenKind::Fn)
 }
 
 /// Bare-string entry point (REPL, formatter, tests). Spans carry

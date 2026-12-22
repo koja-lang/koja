@@ -67,7 +67,8 @@ impl Parser {
                 break;
             }
             match self.peek().clone() {
-                TokenKind::Fn
+                TokenKind::Def
+                | TokenKind::Fn
                 | TokenKind::Priv
                 | TokenKind::At
                 | TokenKind::Struct

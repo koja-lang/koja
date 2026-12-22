@@ -6,10 +6,10 @@
 use crate::extract::{DocConformance, DocFunction};
 
 const KEYWORDS: &[&str] = &[
-    "after", "alias", "and", "as", "assert", "break", "cond", "const", "else", "end", "enum",
-    "extend", "fail", "false", "fn", "for", "if", "impl", "in", "loop", "match", "not", "or",
-    "priv", "protocol", "receive", "rescue", "return", "self", "spawn", "struct", "test", "true",
-    "try", "type", "when", "while",
+    "after", "alias", "and", "as", "assert", "break", "cond", "const", "def", "else", "end",
+    "enum", "extend", "fail", "false", "fn", "for", "if", "impl", "in", "loop", "match", "not",
+    "or", "priv", "protocol", "receive", "rescue", "return", "self", "spawn", "struct", "test",
+    "true", "try", "type", "when", "while",
 ];
 
 /// Highlight a Koja code block. Returns inner HTML for a `<code>`
@@ -90,7 +90,7 @@ impl DocFunction {
         use SignatureToken::{Function, Keyword, Plain, Type};
 
         let mut segments = vec![
-            (Keyword, "fn".to_string()),
+            (Keyword, "def".to_string()),
             (Plain, " ".to_string()),
             (Function, self.name.clone()),
         ];

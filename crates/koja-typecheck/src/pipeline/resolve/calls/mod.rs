@@ -986,7 +986,7 @@ fn check_callee_visibility(
                         entry.identifier, resolver.package,
                     ),
                     format!(
-                        "`{}` is `priv fn`, callable only from package `{}`",
+                        "`{}` is `priv def`, callable only from package `{}`",
                         entry.identifier,
                         entry.identifier.package(),
                     ),
@@ -1008,7 +1008,7 @@ fn check_callee_visibility(
                         entry.identifier,
                     ),
                     format!(
-                        "`{}` is `priv fn`, callable only from methods on `{owner_label}`",
+                        "`{}` is `priv def`, callable only from methods on `{owner_label}`",
                         entry.identifier,
                     ),
                     call_span,

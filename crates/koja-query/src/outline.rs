@@ -265,7 +265,8 @@ fn type_alias_node(alias: &TypeAlias) -> OutlineNode {
     }
 }
 
-/// `fn(name: Type, ...) -> Return` from the written signature.
+/// `(name: Type, ...) -> Return` from the written signature. The
+/// row already shows the name, so the detail has no keyword.
 fn signature_detail(function: &Function) -> String {
     let params: Vec<String> = function
         .params
@@ -282,7 +283,7 @@ fn signature_detail(function: &Function) -> String {
         .as_ref()
         .map(|t| format!(" -> {}", type_expr_label(t)))
         .unwrap_or_default();
-    format!("fn({}){}", params.join(", "), ret)
+    format!("({}){}", params.join(", "), ret)
 }
 
 /// `<T, U>`, or `None` when the list is empty.
@@ -376,7 +377,7 @@ mod tests {
         );
         assert_eq!(
             stack.children[0].detail.as_deref(),
-            Some("fn(self, item: T) -> Stack<T>")
+            Some("(self, item: T) -> Stack<T>")
         );
         assert_eq!(stack.children[3].name_span, stack.children[3].span);
     }
@@ -426,7 +427,7 @@ mod tests {
     #[test]
     fn private_declarations_carry_a_priv_prefix() {
         let nodes = outline_of("priv fn helper() -> Int\n  1\nend\npriv const K = 1\n");
-        assert_eq!(nodes[0].detail.as_deref(), Some("priv fn() -> Int"));
+        assert_eq!(nodes[0].detail.as_deref(), Some("priv () -> Int"));
         assert_eq!(nodes[1].detail.as_deref(), Some("priv"));
     }
 }

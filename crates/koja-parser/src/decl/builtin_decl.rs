@@ -29,7 +29,11 @@ impl Parser {
         while !self.at(&TokenKind::End) && !self.at_eof() {
             match self.peek() {
                 TokenKind::Test => tests.push(self.parse_test_decl()),
-                TokenKind::Fn | TokenKind::Priv | TokenKind::At | TokenKind::Const => {
+                TokenKind::Def
+                | TokenKind::Fn
+                | TokenKind::Priv
+                | TokenKind::At
+                | TokenKind::Const => {
                     let member_span = self.current_span();
                     match self.parse_type_body_member("builtin") {
                         TypeBodyMember::Function(function) => functions.push(*function),

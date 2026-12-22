@@ -10,7 +10,7 @@
 use koja_ast::ast::{Annotation, Function, FunctionOrigin, Item, Param, TypeExpr, Visibility};
 use koja_ast::token::TokenKind;
 
-use crate::parser::Parser;
+use crate::parser::{Parser, is_function_keyword};
 
 impl Parser {
     pub(crate) fn parse_function_item(
@@ -27,7 +27,7 @@ impl Parser {
         visibility: Visibility,
     ) -> Function {
         let start = self.current_span();
-        self.advance(); // fn
+        self.advance(); // def
 
         let name = self.expect_name();
         let type_params = self.parse_optional_type_params();
@@ -48,9 +48,9 @@ impl Parser {
             .iter()
             .any(|a| a.name == "extern" || a.name == "intrinsic");
         let body = if bodyless_marker
-            || self.at(&TokenKind::Fn)
+            || self.at_function_keyword()
             || self.at(&TokenKind::At)
-            || (self.at(&TokenKind::Priv) && matches!(self.peek_nth(1), TokenKind::Fn))
+            || (self.at(&TokenKind::Priv) && is_function_keyword(self.peek_nth(1)))
         {
             None
         } else if self.at(&TokenKind::End) {
@@ -78,7 +78,7 @@ impl Parser {
 
     /// Parses the optional `-> T` return type and its optional `! E`
     /// error type. A bare `! E` with no return type declares a unit
-    /// success, so `fn run(args) ! String` means `-> () ! String`.
+    /// success, so `def run(args) ! String` means `-> () ! String`.
     pub(crate) fn parse_return_signature(&mut self) -> (Option<TypeExpr>, Option<TypeExpr>) {
         if self.eat(&TokenKind::Arrow).is_none() {
             if self.eat(&TokenKind::Bang).is_some() {

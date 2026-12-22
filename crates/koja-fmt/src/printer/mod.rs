@@ -56,7 +56,7 @@ pub fn file_to_doc(file: &File, tokens: &[Token]) -> Doc {
 pub fn signature_to_doc(function: &Function, display_name: &str) -> Doc {
     Printer::pure().signature_to_doc(
         format!(
-            "{}fn {display_name}",
+            "{}def {display_name}",
             visibility_prefix(function.visibility)
         ),
         &function.type_params,
