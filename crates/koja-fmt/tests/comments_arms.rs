@@ -6,7 +6,7 @@ use common::*;
 fn match_arm_trailing_comment_stays_on_arm() {
     assert_unchanged(
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 -> 10 # one
             _ -> 0
@@ -20,7 +20,7 @@ fn match_arm_trailing_comment_stays_on_arm() {
 fn adjacent_comment_between_match_arms_stays_with_previous_arm() {
     assert_fmt(
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 -> 10
             # everything else
@@ -29,7 +29,7 @@ fn adjacent_comment_between_match_arms_stays_with_previous_arm() {
         end
         ",
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 ->
               10
@@ -47,7 +47,7 @@ fn adjacent_comment_between_match_arms_stays_with_previous_arm() {
 fn blank_line_controls_arm_boundary_comment_ownership() {
     assert_fmt(
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 ->
               10
@@ -59,7 +59,7 @@ fn blank_line_controls_arm_boundary_comment_ownership() {
         end
         ",
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 ->
               10
@@ -78,7 +78,7 @@ fn blank_line_controls_arm_boundary_comment_ownership() {
 fn cond_arm_trailing_comment_stays_on_arm() {
     assert_unchanged(
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           cond
             x > 10 -> 1 # big
             else -> 0
@@ -92,7 +92,7 @@ fn cond_arm_trailing_comment_stays_on_arm() {
 fn receive_arm_trailing_comment_stays_on_arm() {
     assert_unchanged(
         "
-        fn f -> Int
+        def f -> Int
           receive
             n: Int -> n # next job
           end
@@ -105,7 +105,7 @@ fn receive_arm_trailing_comment_stays_on_arm() {
 fn arm_head_trailing_comment_forces_broken_body() {
     assert_fmt(
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 -> # one
               10
@@ -114,7 +114,7 @@ fn arm_head_trailing_comment_forces_broken_body() {
         end
         ",
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 -> # one
               10
@@ -131,7 +131,7 @@ fn arm_head_trailing_comment_forces_broken_body() {
 fn or_pattern_comment_hoists_above_match_arm() {
     assert_fmt(
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 |
             # grouped cases
@@ -142,7 +142,7 @@ fn or_pattern_comment_hoists_above_match_arm() {
         end
         ",
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             # grouped cases
             1 | 2 -> # selected
@@ -160,7 +160,7 @@ fn or_pattern_comment_hoists_above_match_arm() {
 fn wrapped_cond_head_comment_hoists_above_arm() {
     assert_fmt(
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           cond
             x > 0
             # bounded positive
@@ -171,7 +171,7 @@ fn wrapped_cond_head_comment_hoists_above_arm() {
         end
         ",
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           cond
             # bounded positive
             x > 0 and x < 100 -> # selected
@@ -189,7 +189,7 @@ fn wrapped_cond_head_comment_hoists_above_arm() {
 fn wrapped_receive_guard_comment_hoists_above_arm() {
     assert_fmt(
         "
-        fn f -> Int
+        def f -> Int
           receive
             n: Int when n > 0
             # bounded positive
@@ -199,7 +199,7 @@ fn wrapped_receive_guard_comment_hoists_above_arm() {
         end
         ",
         "
-        fn f -> Int
+        def f -> Int
           receive
             # bounded positive
             n: Int when n > 0 and n < 100 -> # selected
@@ -214,7 +214,7 @@ fn wrapped_receive_guard_comment_hoists_above_arm() {
 fn arm_body_leading_comment_forces_broken_body() {
     assert_fmt(
         "
-        fn f(x: Int) -> Bool
+        def f(x: Int) -> Bool
           match x
             1 -> true # awesome
             _ ->
@@ -224,7 +224,7 @@ fn arm_body_leading_comment_forces_broken_body() {
         end
         ",
         "
-        fn f(x: Int) -> Bool
+        def f(x: Int) -> Bool
           match x
             1 ->
               true # awesome
@@ -242,7 +242,7 @@ fn arm_body_leading_comment_forces_broken_body() {
 fn collapsed_arm_keeps_body_trailing_comment() {
     assert_fmt(
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 ->
               10 # one
@@ -251,7 +251,7 @@ fn collapsed_arm_keeps_body_trailing_comment() {
         end
         ",
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 -> 10 # one
             _ -> 0
@@ -265,7 +265,7 @@ fn collapsed_arm_keeps_body_trailing_comment() {
 fn else_body_leading_comment_stays_in_else() {
     assert_unchanged(
         r#"
-        fn f(n: Int32)
+        def f(n: Int32)
           if n > 2
             "big".print()
           else
@@ -281,7 +281,7 @@ fn else_body_leading_comment_stays_in_else() {
 fn comment_before_else_stays_above_else() {
     assert_unchanged(
         r#"
-        fn f(n: Int32)
+        def f(n: Int32)
           if n > 2
             "big".print()
           # before else
@@ -297,7 +297,7 @@ fn comment_before_else_stays_above_else() {
 fn cond_comment_before_else_stays_above_else() {
     assert_fmt(
         r#"
-        fn f(n: Int32) -> String
+        def f(n: Int32) -> String
           cond
             n > 2 -> "big"
 
@@ -307,7 +307,7 @@ fn cond_comment_before_else_stays_above_else() {
         end
         "#,
         r#"
-        fn f(n: Int32) -> String
+        def f(n: Int32) -> String
           cond
             n > 2 ->
               "big"
@@ -325,7 +325,7 @@ fn cond_comment_before_else_stays_above_else() {
 fn adjacent_comment_before_cond_else_stays_with_previous_arm() {
     assert_fmt(
         r#"
-        fn f(n: Int32) -> String
+        def f(n: Int32) -> String
           cond
             n > 2 -> "big"
             # explains the previous case
@@ -334,7 +334,7 @@ fn adjacent_comment_before_cond_else_stays_with_previous_arm() {
         end
         "#,
         r#"
-        fn f(n: Int32) -> String
+        def f(n: Int32) -> String
           cond
             n > 2 ->
               "big"
@@ -352,7 +352,7 @@ fn adjacent_comment_before_cond_else_stays_with_previous_arm() {
 fn comment_before_match_end_stays_inside() {
     assert_unchanged(
         r#"
-        fn f -> String
+        def f -> String
           r =
             match 1
               _ -> "x"
@@ -369,7 +369,7 @@ fn comment_before_match_end_stays_inside() {
 fn receive_after_boundary_comments_stay_in_place() {
     assert_fmt(
         r#"
-        fn f
+        def f
           receive
             msg: Int -> msg.print()
 
@@ -380,7 +380,7 @@ fn receive_after_boundary_comments_stay_in_place() {
         end
         "#,
         r#"
-        fn f
+        def f
           receive
             msg: Int ->
               msg.print()
@@ -398,7 +398,7 @@ fn receive_after_boundary_comments_stay_in_place() {
 fn adjacent_comment_before_receive_after_stays_with_previous_arm() {
     assert_fmt(
         r#"
-        fn f
+        def f
           receive
             msg: Int -> msg.print()
           # explains message handling
@@ -408,7 +408,7 @@ fn adjacent_comment_before_receive_after_stays_with_previous_arm() {
         end
         "#,
         r#"
-        fn f
+        def f
           receive
             msg: Int ->
               msg.print()

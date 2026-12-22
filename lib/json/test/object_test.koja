@@ -58,7 +58,7 @@ end
 
 struct ObjectTest
   # The shape a caller uses to read one typed field.
-  priv fn text(value: Value, key: String) -> String
+  priv def text(value: Value, key: String) -> String
     match get(value, key)
       Option.Some(text: String) when not text.empty?() -> text
       _ -> "none"

@@ -28,7 +28,7 @@ struct Request
   Does not set `Connection`. Ignores `version`, and never writes a
   chunked body.
   """
-  fn serialize(self) -> Binary
+  def serialize(self) -> Binary
     head = self.method.to_string() <> " " <> self.target() <> " HTTP/1.1\r\n"
 
     if not self.headers.has?("Host")
@@ -52,14 +52,14 @@ struct Request
   `String.ConversionError.InvalidUTF8` when the bytes are not valid
   UTF-8.
   """
-  fn text(self) -> String ! String.ConversionError
+  def text(self) -> String ! String.ConversionError
     try self.body.to_string()
   end
 
   # The host of `uri` with its port, or `Option.None` when `uri` has no
   # host. An IPv6 host gets brackets. The default port of the scheme
   # is left out unless `always_port` is set.
-  priv fn authority(self, always_port: Bool) -> Option<String>
+  priv def authority(self, always_port: Bool) -> Option<String>
     host =
       match self.uri.host
         Option.Some(name) when not name.empty?() -> name
@@ -75,7 +75,7 @@ struct Request
     end
   end
 
-  priv fn default_port?(self, port: Int) -> Bool
+  priv def default_port?(self, port: Int) -> Bool
     match self.uri.scheme
       Option.Some(scheme) ->
         match URI.default_port(scheme)
@@ -88,7 +88,7 @@ struct Request
     end
   end
 
-  priv fn length_expected?(self) -> Bool
+  priv def length_expected?(self) -> Bool
     if self.body.byte_size() > 0
       return true
     end
@@ -102,7 +102,7 @@ struct Request
   # The request target. `CONNECT` takes the host and the port. Every
   # other method takes the path and the query, and an empty path is
   # written as `/`.
-  priv fn target(self) -> String
+  priv def target(self) -> String
     if self.method == Method.Connect
       match self.authority(true)
         Option.Some(authority) -> return authority

@@ -27,7 +27,7 @@ impl Date.Format for ISO8601
   @doc """
   Writes `YYYY-MM-DD` for `Extended` and `YYYYMMDD` for `Basic`.
   """
-  fn format_date(self, value: Date) -> String
+  def format_date(self, value: Date) -> String
     self.write_date(value)
   end
 
@@ -37,7 +37,7 @@ impl Date.Format for ISO8601
   fails with that field's error, and any other shape fails with
   `Malformed`.
   """
-  fn parse_date(self, text: String) -> Date ! Date.Error
+  def parse_date(self, text: String) -> Date ! Date.Error
     bytes = text.to_binary()
 
     match self.scan_date(bytes, 0)
@@ -59,7 +59,7 @@ impl Time.Format for ISO8601
   Writes `HH:MM:SS` for `Extended` and `HHMMSS` for `Basic`, followed
   by a dot and six fraction digits when the microsecond is not zero.
   """
-  fn format_time(self, value: Time) -> String
+  def format_time(self, value: Time) -> String
     self.write_time(value)
   end
 
@@ -70,7 +70,7 @@ impl Time.Format for ISO8601
   `time` and `datetime-local` inputs omit them. An offset is
   rejected, since a `Time` has nowhere to put it.
   """
-  fn parse_time(self, text: String) -> Time ! Time.Error
+  def parse_time(self, text: String) -> Time ! Time.Error
     bytes = text.to_binary()
 
     match self.scan_time(bytes, 0)
@@ -91,7 +91,7 @@ impl LocalDateTime.Format for ISO8601
   @doc """
   Writes the date, `T`, and the time in this variant's shape.
   """
-  fn format_local_date_time(self, value: LocalDateTime) -> String
+  def format_local_date_time(self, value: LocalDateTime) -> String
     "#{self.write_date(value.date)}T#{self.write_time(value.time)}"
   end
 
@@ -100,7 +100,7 @@ impl LocalDateTime.Format for ISO8601
   rejected. A field out of range and any other shape both fail with
   `Malformed`.
   """
-  fn parse_local_date_time(self, text: String)
+  def parse_local_date_time(self, text: String)
     -> LocalDateTime ! LocalDateTime.Error
 
     bytes = text.to_binary()
@@ -121,7 +121,7 @@ impl DateTime.Format for ISO8601
   `Basic`). A `Named` zone writes its offset at that instant, so the
   text is valid RFC 3339 and reads back as a `Fixed` zone.
   """
-  fn format_date_time(self, value: DateTime) -> String
+  def format_date_time(self, value: DateTime) -> String
     "#{self.write_date(value.date())}T#{self.write_time(value.time())}#{self.write_offset(value)}"
   end
 
@@ -133,7 +133,7 @@ impl DateTime.Format for ISO8601
   -18:00..+18:00, a field out of range, and any other shape all fail
   with `Malformed`.
   """
-  fn parse_date_time(self, text: String) -> DateTime ! DateTime.Error
+  def parse_date_time(self, text: String) -> DateTime ! DateTime.Error
     bytes = text.to_binary()
     (local, next) = self.scan_local(text, bytes)
       rescue _ -> fail DateTime.Error.Malformed(text)
@@ -150,7 +150,7 @@ end
 extend ISO8601
   # The byte at `index`, or -1 past the end so a comparison against
   # any ASCII code fails.
-  priv fn byte(bytes: Binary, index: Int) -> Int
+  priv def byte(bytes: Binary, index: Int) -> Int
     match bytes.at(index)
       Option.Some(value) -> value
       Option.None -> -1
@@ -158,7 +158,7 @@ extend ISO8601
   end
 
   # Reads exactly `count` ASCII digits starting at `start`.
-  priv fn digits(bytes: Binary, start: Int, count: Int) -> Option<Int>
+  priv def digits(bytes: Binary, start: Int, count: Int) -> Option<Int>
     value = 0
     i = start
 
@@ -179,7 +179,7 @@ extend ISO8601
   # Reads `.` or `,` and one to nine digits. Returns the microsecond
   # count, truncating past six digits, and the index after the
   # fraction. Returns `(0, start)` when no fraction starts here.
-  priv fn fraction(bytes: Binary, start: Int) -> Option<(Int, Int)>
+  priv def fraction(bytes: Binary, start: Int) -> Option<(Int, Int)>
     lead = ISO8601.byte(bytes, start)
 
     if lead != BYTE_DOT and lead != BYTE_COMMA
@@ -206,13 +206,13 @@ extend ISO8601
     i == start + 1 ? Option.None : Option.Some((microsecond, i))
   end
 
-  priv fn digit?(bytes: Binary, index: Int) -> Bool
+  priv def digit?(bytes: Binary, index: Int) -> Bool
     b = ISO8601.byte(bytes, index)
     b >= BYTE_ZERO and b <= BYTE_NINE
   end
 
   # Zero-pads a non-negative value to `width` digits.
-  priv fn pad(value: Int, width: Int) -> String
+  priv def pad(value: Int, width: Int) -> String
     text = "#{value}"
 
     while text.length() < width
@@ -224,7 +224,7 @@ extend ISO8601
 
   # Reads a date at `start`. Returns the fields and the index after
   # the date.
-  priv fn scan_date(self, bytes: Binary, start: Int)
+  priv def scan_date(self, bytes: Binary, start: Int)
     -> Option<(Int, Int, Int, Int)>
 
     match self
@@ -266,7 +266,7 @@ extend ISO8601
   # Returns the value and the index after the time. A field out of
   # range fails like any other shape error, with `text` as the
   # payload.
-  priv fn scan_local(self, text: String, bytes: Binary)
+  priv def scan_local(self, text: String, bytes: Binary)
     -> (LocalDateTime, Int) ! LocalDateTime.Error
 
     (year, month, day, after_date) =
@@ -300,7 +300,7 @@ extend ISO8601
   # and the index after the offset. `Extended` takes `+HH:MM` or
   # `+HH`, and `Basic` takes `+HHMM` or `+HH`. Any other shape and
   # an offset out of range fail with `text` as the payload.
-  priv fn scan_offset(self, text: String, bytes: Binary, start: Int)
+  priv def scan_offset(self, text: String, bytes: Binary, start: Int)
     -> (TimeZone, Int) ! DateTime.Error
 
     lead = ISO8601.byte(bytes, start)
@@ -351,7 +351,7 @@ extend ISO8601
 
   # Reads a time at `start`. Returns the fields, with second and
   # microsecond as 0 when absent, and the index after the time.
-  priv fn scan_time(self, bytes: Binary, start: Int)
+  priv def scan_time(self, bytes: Binary, start: Int)
     -> Option<(Int, Int, Int, Int, Int)>
 
     hour =
@@ -409,7 +409,7 @@ extend ISO8601
     end
   end
 
-  priv fn write_date(self, value: Date) -> String
+  priv def write_date(self, value: Date) -> String
     year = ISO8601.pad(value.year, 4)
     month = ISO8601.pad(value.month, 2)
     day = ISO8601.pad(value.day, 2)
@@ -423,14 +423,14 @@ extend ISO8601
   # `Z` for `UTC`, otherwise the numeric offset in force. A `Named`
   # zone writes the offset it has at `value`, since ISO 8601 has no
   # place for an identifier.
-  priv fn write_offset(self, value: DateTime) -> String
+  priv def write_offset(self, value: DateTime) -> String
     match value.zone
       TimeZone.UTC -> "Z"
       _ -> self.write_numeric_offset(value.offset())
     end
   end
 
-  priv fn write_numeric_offset(self, offset: TimeZone.Offset) -> String
+  priv def write_numeric_offset(self, offset: TimeZone.Offset) -> String
     sign = offset.seconds < 0 ? "-" : "+"
     total = offset.seconds < 0 ? -offset.seconds : offset.seconds
     hours = ISO8601.pad(total / 3_600, 2)
@@ -442,7 +442,7 @@ extend ISO8601
     end
   end
 
-  priv fn write_time(self, value: Time) -> String
+  priv def write_time(self, value: Time) -> String
     hour = ISO8601.pad(value.hour, 2)
     minute = ISO8601.pad(value.minute, 2)
     second = ISO8601.pad(value.second, 2)

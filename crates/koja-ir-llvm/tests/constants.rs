@@ -28,15 +28,15 @@ fn enum_constant_read_from_two_functions_is_one_constant() {
 
         const DEFAULT = Color.Green
 
-        fn a() -> Color
+        def a() -> Color
           DEFAULT
         end
 
-        fn b() -> Color
+        def b() -> Color
           DEFAULT
         end
 
-        fn main() -> Int
+        def main() -> Int
           match a()
             Color.Green -> match b()
               Color.Green -> 0
@@ -68,7 +68,7 @@ fn struct_constant_with_an_enum_field_is_a_constant_aggregate() {
 
         const ONE_MINUTE = Span{value: 1, unit: Unit.Minutes}
 
-        fn value_of(span: Span) -> Int
+        def value_of(span: Span) -> Int
           span.value
         end
 
@@ -106,7 +106,7 @@ fn nested_constant_lowers_like_a_package_constant() {
           elapsed: Span = Span.ZERO
         end
 
-        fn value_of(span: Span) -> Int
+        def value_of(span: Span) -> Int
           span.value
         end
 
@@ -133,7 +133,7 @@ fn struct_constant_with_a_cycle_broken_field_points_at_an_immortal_box() {
 
         const LEAF: Node = Node{value: 1, next: Option.None}
 
-        fn value_of(node: Node) -> Int
+        def value_of(node: Node) -> Int
           node.value
         end
 
@@ -173,15 +173,15 @@ fn built_constant_has_one_global_one_init_call_and_a_load_per_read() {
     let source = "
         const PRIMES = [2, 3, 5]
 
-        fn a() -> Int
+        def a() -> Int
           PRIMES.length()
         end
 
-        fn b() -> Int
+        def b() -> Int
           PRIMES.length()
         end
 
-        fn main() -> Int
+        def main() -> Int
           a() + b()
         end
         ";
@@ -240,7 +240,7 @@ fn init_makes_a_built_constant_immortal_before_the_store() {
         end
 
         impl IntLiteral for Label
-          fn from_int(value: Int) -> Self
+          def from_int(value: Int) -> Self
             Label{text: \"id-#{value}\"}
           end
         end
@@ -248,7 +248,7 @@ fn init_makes_a_built_constant_immortal_before_the_store() {
         const TREE = Bst.Node(1, Bst.Empty, Bst.Empty)
         const LABEL: Label = 42
 
-        fn size(tree: Bst) -> Int
+        def size(tree: Bst) -> Int
           match tree
             Bst.Empty -> 0
             Bst.Node(_, left, right) -> 1 + size(left) + size(right)

@@ -78,7 +78,7 @@ fn test_extern_c_bodyless_function() {
     let func = first_function(
         r#"
         @extern "C"
-        fn argon2id_hash(t: UInt32, m: UInt32) -> Int32
+        def argon2id_hash(t: UInt32, m: UInt32) -> Int32
         "#,
     );
     assert_eq!(func.name, "argon2id_hash");
@@ -93,9 +93,9 @@ fn test_extern_c_struct_per_function_annotations() {
         r#"
         struct Argon2C
           @extern "C" @link "argon2"
-          fn hash(t: UInt32) -> Int32
+          def hash(t: UInt32) -> Int32
           @extern "C" @link "argon2"
-          fn verify(e: UInt32) -> Int32
+          def verify(e: UInt32) -> Int32
         end
         "#,
     );
@@ -111,7 +111,7 @@ fn test_extern_c_struct_per_function_annotations() {
 fn test_regular_function_still_has_body() {
     let func = first_function(
         "
-        fn add(a: Int32, b: Int32) -> Int32
+        def add(a: Int32, b: Int32) -> Int32
           a + b
         end
         ",

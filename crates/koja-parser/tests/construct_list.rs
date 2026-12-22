@@ -12,7 +12,7 @@ use common::first_function_expr;
 fn empty_list_literal() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           x = []
         end
         ",
@@ -27,7 +27,7 @@ fn empty_list_literal() {
 fn nonempty_list_literal() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           x = [1, 2, 3]
         end
         ",
@@ -42,7 +42,7 @@ fn nonempty_list_literal() {
 fn list_with_trailing_comma() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           x = [1, 2, 3,]
         end
         ",
@@ -57,7 +57,7 @@ fn list_with_trailing_comma() {
 fn nested_list_literal() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           x = [[1, 2], [3, 4]]
         end
         ",
@@ -77,7 +77,7 @@ fn nested_list_literal() {
 fn empty_map_literal_uses_colon() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           x = [:]
         end
         ",
@@ -92,7 +92,7 @@ fn empty_map_literal_uses_colon() {
 fn map_literal_with_entries() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           x = [1: \"one\", 2: \"two\"]
         end
         ",
@@ -107,7 +107,7 @@ fn map_literal_with_entries() {
 fn paren_groups_expression() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           (1 + 2)
         end
         ",
@@ -119,7 +119,7 @@ fn paren_groups_expression() {
 fn unit_literal_from_empty_parens() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           ()
         end
         ",

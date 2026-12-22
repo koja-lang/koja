@@ -17,16 +17,16 @@ fn codec_pattern_dispatches_both_directions_through_one_bound() {
         &dedent(
             "
             protocol Encodable
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
             end
 
             impl Encodable for String
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
                 self
               end
             end
 
-            fn render<T: Encodable>(value: T) -> String
+            def render<T: Encodable>(value: T) -> String
               value.to_wire()
             end
             ",
@@ -38,7 +38,7 @@ fn codec_pattern_dispatches_both_directions_through_one_bound() {
             end
 
             impl Codec.Encodable for Point
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
                 \"point #{self.x}\"
               end
             end
@@ -62,16 +62,16 @@ fn concrete_generic_instantiation_dispatches_through_bound_and_dot_call() {
         &dedent(
             "
             protocol Encodable
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
             end
 
             impl Encodable for List<Int>
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
                 \"#{self.length()} ints\"
               end
             end
 
-            fn render<T: Encodable>(value: T) -> String
+            def render<T: Encodable>(value: T) -> String
               value.to_wire()
             end
             ",
@@ -93,17 +93,17 @@ fn conditional_impl_encodes_nested_lists() {
         &dedent(
             "
             protocol Encodable
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
             end
 
             impl Encodable for String
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
                 self
               end
             end
 
             impl Encodable for List<T: Encodable>
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
                 result = \"[\"
 
                 for item in self
@@ -114,7 +114,7 @@ fn conditional_impl_encodes_nested_lists() {
               end
             end
 
-            fn render<T: Encodable>(value: T) -> String
+            def render<T: Encodable>(value: T) -> String
               value.to_wire()
             end
             ",
@@ -149,11 +149,11 @@ fn bare_dot_call_on_foreign_conformance_runs() {
         &dedent(
             "
             protocol Encodable
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
             end
 
             impl Encodable for String
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
                 self
               end
             end

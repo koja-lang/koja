@@ -10,7 +10,7 @@ struct Checksum
   @doc """
   Computes the CRC-32/ISO-HDLC checksum of `data`.
   """
-  fn crc32(data: Binary) -> UInt32
+  def crc32(data: Binary) -> UInt32
     Checksum.calculate(data, CRC32_POLYNOMIAL)
   end
 
@@ -18,11 +18,11 @@ struct Checksum
   Computes the CRC-32/ISCSI checksum of `data`.
   This algorithm is also known as CRC-32C or Castagnoli.
   """
-  fn crc32c(data: Binary) -> UInt32
+  def crc32c(data: Binary) -> UInt32
     Checksum.calculate(data, CRC32C_POLYNOMIAL)
   end
 
-  priv fn calculate(data: Binary, polynomial: Int) -> UInt32
+  priv def calculate(data: Binary, polynomial: Int) -> UInt32
     crc = CRC_INITIAL
     index = 0
     size = data.byte_size()

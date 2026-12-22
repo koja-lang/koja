@@ -62,7 +62,7 @@ struct URI
   malformed `%XX` sequence or decodes to invalid UTF-8; all other
   characters pass through verbatim.
   """
-  fn decode(input: String) -> String ! URIError
+  def decode(input: String) -> String ! URIError
     bytes = input.to_binary()
     size = bytes.byte_size()
     out = "".to_binary()
@@ -107,7 +107,7 @@ struct URI
   The registered default port for `scheme`, or `Option.None` when the
   scheme is unknown.
   """
-  fn default_port(scheme: String) -> Option<Int>
+  def default_port(scheme: String) -> Option<Int>
     cond
       scheme == "ftp" -> Option.Some(21)
       scheme == "http" -> Option.Some(80)
@@ -126,7 +126,7 @@ struct URI
   unreserved per RFC 3986. Reserved characters such as `:` and `/` are
   kept as-is, so this suits encoding a whole URI.
   """
-  fn encode(input: String) -> String
+  def encode(input: String) -> String
     bytes = input.to_binary()
     size = bytes.byte_size()
     parts: List<String> = List.new()
@@ -160,7 +160,7 @@ struct URI
   with the offending part when a component contains a forbidden
   character.
   """
-  fn parse(input: String) -> URI ! URIError
+  def parse(input: String) -> URI ! URIError
     bytes = input.to_binary()
     size = bytes.byte_size()
     uri = URI{
@@ -216,7 +216,7 @@ struct URI
   equals the scheme's default, and a host containing `:` (an IPv6
   literal) is wrapped in brackets.
   """
-  fn to_string(self) -> String
+  def to_string(self) -> String
     out = ""
 
     match self.scheme
@@ -255,25 +255,25 @@ struct URI
     out
   end
 
-  priv fn alpha_byte?(b: Int) -> Bool
+  priv def alpha_byte?(b: Int) -> Bool
     (b >= BYTE_UPPER_A and b <= BYTE_UPPER_Z)
       or (b >= BYTE_LOWER_A and b <= BYTE_LOWER_Z)
   end
 
   # Callers guarantee `pos` is in bounds.
-  priv fn byte_at(bytes: Binary, pos: Int) -> Int
+  priv def byte_at(bytes: Binary, pos: Int) -> Int
     bytes.at(pos).unwrap()
   end
 
-  priv fn colon_byte?(b: Int) -> Bool
+  priv def colon_byte?(b: Int) -> Bool
     b == BYTE_COLON
   end
 
-  priv fn digit_byte?(b: Int) -> Bool
+  priv def digit_byte?(b: Int) -> Bool
     b >= BYTE_ZERO and b <= BYTE_NINE
   end
 
-  priv fn find_byte(bytes: Binary, target: Int, start: Int, stop: Int)
+  priv def find_byte(bytes: Binary, target: Int, start: Int, stop: Int)
     -> Option<Int>
 
     i = start
@@ -290,16 +290,16 @@ struct URI
   end
 
   # gen-delims = : / ? # [ ] @
-  priv fn gen_delim_byte?(b: Int) -> Bool
+  priv def gen_delim_byte?(b: Int) -> Bool
     b == BYTE_COLON or b == BYTE_SLASH or b == BYTE_QUESTION or b == BYTE_HASH
       or b == BYTE_LBRACKET or b == BYTE_RBRACKET or b == BYTE_AT
   end
 
-  priv fn hash_byte?(b: Int) -> Bool
+  priv def hash_byte?(b: Int) -> Bool
     b == BYTE_HASH
   end
 
-  priv fn hex_value(b: Int) -> Option<Int>
+  priv def hex_value(b: Int) -> Option<Int>
     if URI.digit_byte?(b)
       return Option.Some(b - BYTE_ZERO)
     end
@@ -315,7 +315,7 @@ struct URI
     Option.None
   end
 
-  priv fn option_int_eq(a: Option<Int>, b: Option<Int>) -> Bool
+  priv def option_int_eq(a: Option<Int>, b: Option<Int>) -> Bool
     match a
       Option.Some(x) ->
         match b
@@ -328,7 +328,7 @@ struct URI
     end
   end
 
-  priv fn option_string_eq(a: Option<String>, b: Option<String>) -> Bool
+  priv def option_string_eq(a: Option<String>, b: Option<String>) -> Bool
     match a
       Option.Some(x) ->
         match b
@@ -343,7 +343,7 @@ struct URI
 
   # Splits the authority bytes `[start, stop)` into userinfo, host,
   # and port. An empty authority (as in `//`) yields an empty host.
-  priv fn parse_authority(bytes: Binary, start: Int, stop: Int, uri: URI)
+  priv def parse_authority(bytes: Binary, start: Int, stop: Int, uri: URI)
     -> URI ! URIError
 
     if start >= stop
@@ -386,7 +386,7 @@ struct URI
 
   # Parses the host from `[start, stop)`, stripping brackets from IP
   # literals. Returns the updated URI and the position after the host.
-  priv fn parse_host(bytes: Binary, start: Int, stop: Int, uri: URI)
+  priv def parse_host(bytes: Binary, start: Int, stop: Int, uri: URI)
     -> (URI, Int) ! URIError
 
     # '[' opens an IPv6/IPvFuture literal.
@@ -431,7 +431,7 @@ struct URI
 
   # Parses the port digits from `[start, stop)`. An empty port (as in
   # `http://host:`) is treated as absent.
-  priv fn parse_port(bytes: Binary, start: Int, stop: Int, uri: URI)
+  priv def parse_port(bytes: Binary, start: Int, stop: Int, uri: URI)
     -> URI ! URIError
 
     if start >= stop
@@ -455,7 +455,7 @@ struct URI
   end
 
   # Parses the optional query and fragment starting at `start`.
-  priv fn parse_suffix(bytes: Binary, start: Int, size: Int, uri: URI)
+  priv def parse_suffix(bytes: Binary, start: Int, size: Int, uri: URI)
     -> URI ! URIError
 
     pos = start
@@ -478,26 +478,26 @@ struct URI
     uri
   end
 
-  priv fn path_byte?(b: Int) -> Bool
+  priv def path_byte?(b: Int) -> Bool
     URI.pchar_byte?(b) or URI.slash_byte?(b)
   end
 
   # pchar = unreserved / pct-encoded / sub-delims / ":" / "@"
-  priv fn pchar_byte?(b: Int) -> Bool
+  priv def pchar_byte?(b: Int) -> Bool
     URI.unreserved_byte?(b) or URI.sub_delim_byte?(b) or b == BYTE_COLON
       or b == BYTE_AT
   end
 
-  priv fn percent_byte?(b: Int) -> Bool
+  priv def percent_byte?(b: Int) -> Bool
     b == BYTE_PERCENT
   end
 
-  priv fn percent_encode_byte(b: Int) -> String
+  priv def percent_encode_byte(b: Int) -> String
     hex = "0123456789ABCDEF"
     "%" <> hex.at(b / 16).unwrap() <> hex.at(b % 16).unwrap()
   end
 
-  priv fn port_default?(scheme: Option<String>, port: Int) -> Bool
+  priv def port_default?(scheme: Option<String>, port: Int) -> Bool
     match scheme
       Option.None ->
         false
@@ -510,7 +510,7 @@ struct URI
     end
   end
 
-  priv fn port_suffix(scheme: Option<String>, port: Option<Int>) -> String
+  priv def port_suffix(scheme: Option<String>, port: Option<Int>) -> String
     match port
       Option.None -> ""
       Option.Some(p) -> URI.port_default?(scheme, p) ? "" : ":#{p}"
@@ -518,24 +518,24 @@ struct URI
   end
 
   # query = *( pchar / "/" / "?" ); the fragment grammar is identical.
-  priv fn query_byte?(b: Int) -> Bool
+  priv def query_byte?(b: Int) -> Bool
     URI.pchar_byte?(b) or URI.slash_byte?(b) or URI.question_byte?(b)
   end
 
-  priv fn question_byte?(b: Int) -> Bool
+  priv def question_byte?(b: Int) -> Bool
     b == BYTE_QUESTION
   end
 
   # reg-name = *( unreserved / pct-encoded / sub-delims )
-  priv fn reg_name_byte?(b: Int) -> Bool
+  priv def reg_name_byte?(b: Int) -> Bool
     URI.unreserved_byte?(b) or URI.sub_delim_byte?(b)
   end
 
-  priv fn reserved_byte?(b: Int) -> Bool
+  priv def reserved_byte?(b: Int) -> Bool
     URI.gen_delim_byte?(b) or URI.sub_delim_byte?(b)
   end
 
-  priv fn scan_authority_end(bytes: Binary, start: Int, size: Int) -> Int
+  priv def scan_authority_end(bytes: Binary, start: Int, size: Int) -> Int
     i = start
 
     while i < size
@@ -551,7 +551,7 @@ struct URI
     i
   end
 
-  priv fn scan_path_end(bytes: Binary, start: Int, size: Int) -> Int
+  priv def scan_path_end(bytes: Binary, start: Int, size: Int) -> Int
     i = start
 
     while i < size
@@ -567,7 +567,7 @@ struct URI
     i
   end
 
-  priv fn scan_query_end(bytes: Binary, start: Int, size: Int) -> Int
+  priv def scan_query_end(bytes: Binary, start: Int, size: Int) -> Int
     i = start
 
     while i < size
@@ -583,7 +583,7 @@ struct URI
 
   # Position of the ':' ending a valid scheme, or `Option.None` when
   # the input has no scheme (making it a relative reference).
-  priv fn scan_scheme(bytes: Binary, size: Int) -> Option<Int>
+  priv def scan_scheme(bytes: Binary, size: Int) -> Option<Int>
     if size == 0
       return Option.None
     end
@@ -612,18 +612,18 @@ struct URI
   end
 
   # scheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )
-  priv fn scheme_byte?(b: Int) -> Bool
+  priv def scheme_byte?(b: Int) -> Bool
     URI.alpha_byte?(b) or URI.digit_byte?(b) or b == BYTE_PLUS
       or b == BYTE_MINUS or b == BYTE_DOT
   end
 
-  priv fn slash_byte?(b: Int) -> Bool
+  priv def slash_byte?(b: Int) -> Bool
     b == BYTE_SLASH
   end
 
   # sub-delims = ! $ & ' ( ) * + , ; =
   # The middle range covers & ' ( ) * + , contiguously.
-  priv fn sub_delim_byte?(b: Int) -> Bool
+  priv def sub_delim_byte?(b: Int) -> Bool
     b == BYTE_EXCLAMATION or b == BYTE_DOLLAR
       or (b >= BYTE_AMPERSAND and b <= BYTE_COMMA) or b == BYTE_SEMICOLON
       or b == BYTE_EQUALS
@@ -632,7 +632,7 @@ struct URI
   # The inclusive byte range `[start, stop]` as a String; empty when
   # the range is. Cut points are always ASCII delimiters, so slices
   # of valid input are valid UTF-8.
-  priv fn text(bytes: Binary, start: Int, stop: Int) -> String
+  priv def text(bytes: Binary, start: Int, stop: Int) -> String
     if start > stop
       return ""
     end
@@ -643,26 +643,26 @@ struct URI
     end
   end
 
-  priv fn unescaped_byte?(b: Int) -> Bool
+  priv def unescaped_byte?(b: Int) -> Bool
     URI.reserved_byte?(b) or URI.unreserved_byte?(b)
   end
 
   # unreserved = ALPHA / DIGIT / "-" / "." / "_" / "~"
-  priv fn unreserved_byte?(b: Int) -> Bool
+  priv def unreserved_byte?(b: Int) -> Bool
     URI.alpha_byte?(b) or URI.digit_byte?(b) or b == BYTE_MINUS or b == BYTE_DOT
       or b == BYTE_UNDERSCORE or b == BYTE_TILDE
   end
 
   # userinfo = *( unreserved / pct-encoded / sub-delims / ":" ).
   # Also used for the inside of bracketed IP literals.
-  priv fn userinfo_byte?(b: Int) -> Bool
+  priv def userinfo_byte?(b: Int) -> Bool
     URI.unreserved_byte?(b) or URI.sub_delim_byte?(b) or b == BYTE_COLON
   end
 
   # Checks every byte in `[start, stop)` against `allowed`, treating
   # `%XX` sequences as single pct-encoded units. Fails on the first
   # forbidden byte.
-  priv fn validate_component(
+  priv def validate_component(
     bytes: Binary,
     start: Int,
     stop: Int,
@@ -701,7 +701,7 @@ struct URI
   # A relative reference without scheme or authority must not have
   # ':' in its first segment, which would make it indistinguishable
   # from a scheme (RFC 3986 section 4.2).
-  priv fn validate_path(bytes: Binary, start: Int, stop: Int, relative: Bool)
+  priv def validate_path(bytes: Binary, start: Int, stop: Int, relative: Bool)
     ! URIError
 
     if relative
@@ -726,7 +726,7 @@ impl Debug for URI
   Renders the assembled URI string (see `to_string`) so interpolating
   a URI produces the URL rather than a struct dump.
   """
-  fn format(self) -> String
+  def format(self) -> String
     self.to_string()
   end
 end
@@ -737,7 +737,7 @@ impl Equality for URI
   `http://a` and `HTTP://A` parse to unequal URIs; normalization is a
   planned follow-up.
   """
-  fn equals?(self, other: URI) -> Bool
+  def equals?(self, other: URI) -> Bool
     URI.option_string_eq(self.fragment, other.fragment)
       and URI.option_string_eq(self.host, other.host)
       and self.path == other.path and URI.option_int_eq(self.port, other.port)

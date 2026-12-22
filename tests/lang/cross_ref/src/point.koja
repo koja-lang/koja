@@ -2,11 +2,11 @@ struct Point
   x: Int
   y: Int
 
-  fn new(x: Int, y: Int) -> Point
+  def new(x: Int, y: Int) -> Point
     Point{x: x, y: y}
   end
 
-  fn translate(self, dx: Int, dy: Int) -> Point
+  def translate(self, dx: Int, dy: Int) -> Point
     Point{x: self.x + dx, y: self.y + dy}
   end
 end

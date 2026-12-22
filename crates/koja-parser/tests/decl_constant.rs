@@ -178,7 +178,7 @@ fn builtin_with_nested_constant() {
         builtin Int
           const MAX = 9223372036854775807
 
-          fn abs(self) -> Int
+          def abs(self) -> Int
             self
           end
         end

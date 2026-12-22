@@ -27,7 +27,7 @@ fn expect_int(value: Value) -> i64 {
 #[test]
 fn negative_int32_widens_into_int_and_stays_negative() {
     let source = "
-        fn want_int(n: Int) -> Int
+        def want_int(n: Int) -> Int
           n
         end
 
@@ -40,7 +40,7 @@ fn negative_int32_widens_into_int_and_stays_negative() {
 #[test]
 fn uint8_widens_into_int_with_zero_extension() {
     let source = "
-        fn want_int(n: Int) -> Int
+        def want_int(n: Int) -> Int
           n
         end
 
@@ -53,7 +53,7 @@ fn uint8_widens_into_int_with_zero_extension() {
 #[test]
 fn float32_widens_into_float() {
     let source = "
-        fn want_float(x: Float) -> Float
+        def want_float(x: Float) -> Float
           x
         end
 
@@ -94,7 +94,7 @@ fn narrowed_value_round_trips_through_widening() {
     // Narrow `Int -> Int32`, then let the result widen back into
     // an `Int` slot. The value is preserved end to end.
     let source = "
-        fn want_int(n: Int) -> Int
+        def want_int(n: Int) -> Int
           n
         end
 

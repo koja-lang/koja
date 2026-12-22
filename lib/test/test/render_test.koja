@@ -1,13 +1,13 @@
 struct RenderTest
-  priv fn ms(milliseconds: Int) -> Duration
+  priv def ms(milliseconds: Int) -> Duration
     Duration.new(milliseconds, Duration.Unit.Milliseconds)
   end
 
-  priv fn us(microseconds: Int) -> Duration
+  priv def us(microseconds: Int) -> Duration
     Duration.new(microseconds, Duration.Unit.Microseconds)
   end
 
-  priv fn spec -> Spec
+  priv def spec -> Spec
     Spec{
       description: "pops in reverse order",
       file: "test/stack_test.koja",
@@ -17,7 +17,7 @@ struct RenderTest
     }
   end
 
-  priv fn assertion(message: Option<String>) -> Assertion
+  priv def assertion(message: Option<String>) -> Assertion
     Assertion{
       column: 12,
       expression: "popped == 3",

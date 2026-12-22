@@ -1,6 +1,6 @@
 //! Cross-phase enforcement of `priv` on non-call reference sites.
 //!
-//! Call sites enforce `priv fn` in `resolve::calls` (see
+//! Call sites enforce `priv def` in `resolve::calls` (see
 //! `check_callee_visibility` there). This module is the equivalent
 //! seam for every other reference position. Those are type expressions
 //! in signatures (`lift_signatures`), constructors / patterns / static
@@ -106,7 +106,7 @@ pub(crate) fn check_signature_leaks(registry: &GlobalRegistry, diagnostics: &mut
 }
 
 /// Is `entry` a function registered under a private owner type
-/// (`priv struct Hidden` with `fn make -> Hidden` inside)?
+/// (`priv struct Hidden` with `def make -> Hidden` inside)?
 fn is_function_on_private_type(entry: &RegistryEntry, registry: &GlobalRegistry) -> bool {
     if !matches!(entry.kind, GlobalKind::Function(_)) {
         return false;

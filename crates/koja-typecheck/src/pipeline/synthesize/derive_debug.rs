@@ -113,7 +113,7 @@ fn debug_trait_expr(span: Span) -> TypeExpr {
     named_type(DEBUG_PROTOCOL, span)
 }
 
-/// Builds `fn format(self) -> String <body> end`.
+/// Builds `def format(self) -> String <body> end`.
 fn format_function(body_expr: Expr, span: Span) -> Function {
     Function {
         annotations: Vec::<Annotation>::new(),
@@ -132,7 +132,7 @@ fn format_function(body_expr: Expr, span: Span) -> Function {
     }
 }
 
-/// Builds `fn print(self) IO.puts(self.format()) end`. Mirrors the
+/// Builds `def print(self) IO.puts(self.format()) end`. Mirrors the
 /// default body declared on `Debug.print` in
 /// `lib/global/src/debug.koja`.
 fn print_function(span: Span) -> Function {
@@ -168,7 +168,7 @@ fn print_function(span: Span) -> Function {
     }
 }
 
-/// Builds `fn inspect(self) -> Self self.print(); self end`.
+/// Builds `def inspect(self) -> Self self.print(); self end`.
 /// Mirrors the default body declared on `Debug.inspect` in
 /// `lib/global/src/debug.koja`.
 fn inspect_function(span: Span) -> Function {

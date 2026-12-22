@@ -11,23 +11,23 @@ struct Ad
   url: String
 end
 
-fn display_item(item: Post | Comment | Ad) -> String
+def display_item(item: Post | Comment | Ad) -> String
   match item
     _ -> "an item"
   end
 end
 
-fn widen_post(p: Post) -> Post | Comment
+def widen_post(p: Post) -> Post | Comment
   p
 end
 
-fn accept_union(x: Post | Comment) -> String
+def accept_union(x: Post | Comment) -> String
   match x
     _ -> "ok"
   end
 end
 
-fn wrap_post(p: Post) -> Option<Post | Comment>
+def wrap_post(p: Post) -> Option<Post | Comment>
   Option.Some(p)
 end
 
@@ -48,7 +48,7 @@ struct Thread
   top: Post | Comment
 end
 
-fn describe(x: Post | Comment) -> String
+def describe(x: Post | Comment) -> String
   match x
     post: Post -> "post #{post.title}"
     comment: Comment -> "comment #{comment.body}"
@@ -67,7 +67,7 @@ enum Flag
   Off(String)
 end
 
-fn summary(x: Post | Comment | Flag) -> String
+def summary(x: Post | Comment | Flag) -> String
   match x
     Post{title: "Hello"} -> "the hello post"
     Post{title: t} -> "post #{t}"
@@ -82,7 +82,7 @@ IO.puts("#{summary(Comment{body: "Hi"})}, #{summary(Flag.On)}")
 IO.puts(summary(Flag.Off("spam")))
 
 # The same patterns match a union inside a variant payload
-fn inside(slot: Option<Post | Flag>) -> String
+def inside(slot: Option<Post | Flag>) -> String
   match slot
     Option.Some(Post{title: t}) -> "some post #{t}"
     Option.Some(Flag.Off(reason)) -> "some off #{reason}"
@@ -99,14 +99,14 @@ struct Box<T>
   value: T
 end
 
-fn contents(held: String | Box<Int32>) -> String
+def contents(held: String | Box<Int32>) -> String
   match held
     text: String -> "text #{text}"
     box: Box<Int32> -> "box #{box.value}"
   end
 end
 
-fn found(held: String | Option<Int>) -> String
+def found(held: String | Option<Int>) -> String
   match held
     text: String -> "text #{text}"
     Option.Some(n) -> "some #{n}"
@@ -114,7 +114,7 @@ fn found(held: String | Option<Int>) -> String
   end
 end
 
-fn measure(held: String | List<Int>) -> String
+def measure(held: String | List<Int>) -> String
   match held
     text: String -> "text #{text}"
     items: List<Int> -> "list of #{items.length()}"
@@ -129,7 +129,7 @@ IO.puts("#{contents(boxed)}, #{found(empty)}, #{measure(fresh)}")
 # The member of a recursive alias sets the type argument at each level
 type Nest = Int | Box<Nest>
 
-fn depth(nest: Nest) -> Int
+def depth(nest: Nest) -> Int
   match nest
     _n: Int -> 0
     inner: Box<Nest> -> 1 + depth(inner.value)

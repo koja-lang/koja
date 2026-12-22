@@ -20,7 +20,7 @@ use common::{
 #[test]
 fn zero_arg_call_resolves_to_callee_return_type() {
     let source = "
-        fn answer -> Int
+        def answer -> Int
           42
         end
 
@@ -58,7 +58,7 @@ fn zero_arg_call_resolves_to_callee_return_type() {
 #[test]
 fn arg_taking_call_resolves_and_registers_signature() {
     let source = "
-        fn add(a: Int, b: Int) -> Int
+        def add(a: Int, b: Int) -> Int
           1
         end
 
@@ -115,7 +115,7 @@ fn return_type_propagates_through_arithmetic() {
     // Exercises `resolve_call` returning a `ResolvedType` that the
     // surrounding expression (`+ 1`) then type-checks against.
     let source = "
-        fn answer -> Int
+        def answer -> Int
           42
         end
 
@@ -131,11 +131,11 @@ fn return_type_propagates_through_arithmetic() {
 #[test]
 fn arity_mismatch_diagnoses() {
     let source = "
-        fn add(a: Int) -> Int
+        def add(a: Int) -> Int
           1
         end
 
-        fn add(a: Int, b: Int, c: Int) -> Int
+        def add(a: Int, b: Int, c: Int) -> Int
           3
         end
 
@@ -154,7 +154,7 @@ fn arity_mismatch_diagnoses() {
 #[test]
 fn arg_type_mismatch_diagnoses() {
     let source = "
-        fn only_int(a: Int) -> Int
+        def only_int(a: Int) -> Int
           1
         end
 
@@ -204,7 +204,7 @@ fn non_ident_callee_diagnoses() {
 #[test]
 fn named_args_diagnoses() {
     let source = "
-        fn add(a: Int, b: Int) -> Int
+        def add(a: Int, b: Int) -> Int
           1
         end
 

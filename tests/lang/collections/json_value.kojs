@@ -7,7 +7,7 @@ enum JsonValue
   JObj(Map<String, JsonValue>)
 end
 
-fn print_json(v: JsonValue)
+def print_json(v: JsonValue)
   match v
     JsonValue.Null ->
       "null".print()

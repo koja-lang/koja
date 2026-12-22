@@ -94,7 +94,7 @@ end
 
 - `test` is a keyword. The description is a string literal and is required.
 - A test may appear at the top level of a file or as a member wherever a
-  `fn` gets a concrete owner type: a `struct`, `enum`, `impl`, `extend`, or
+  `def` gets a concrete owner type: a `struct`, `enum`, `impl`, `extend`, or
   `builtin` body. A member test becomes a method on that type, so it can
   reach the type's `priv` members. A `protocol` body rejects `test`, since
   a protocol has no concrete type to call. Its tests belong in the `impl`
@@ -115,7 +115,7 @@ Helpers stay ordinary functions. A helper that asserts declares
 
 ```koja
 struct RouterTest
-  priv fn assert_route(path: String, expected: String) ! Test.Failure
+  priv def assert_route(path: String, expected: String) ! Test.Failure
     assert Router.match(path) == expected, "route for #{path}"
   end
 
@@ -203,9 +203,9 @@ struct Assertion
   message: Option<String>
 end
 
-fn require<T, E: Debug>(outcome: Result<T, E>) -> T ! Failure
-fn skip(reason: String) ! Failure
-fn crashes<R>(body: fn () -> R) -> Bool
+def require<T, E: Debug>(outcome: Result<T, E>) -> T ! Failure
+def skip(reason: String) ! Failure
+def crashes<R>(body: fn () -> R) -> Bool
 ```
 
 `Failure` is the only type on a test's channel, so one enum describes every
@@ -375,7 +375,7 @@ struct KojaTestHarness
 end
 
 impl Process<(), Process.ExitSignal, ()> for KojaTestHarness
-  fn run(self) -> Process.StopReason
+  def run(self) -> Process.StopReason
     specs: List<Test.Spec> = [
       Test.Spec{
         description: "pops in reverse order",
@@ -519,10 +519,10 @@ connection does:
 
 ```koja
 protocol Reporter
-  fn started(self, plan: Test.Plan) -> Self
-  fn spec_started(self, spec: Test.Spec) -> Self
-  fn spec_finished(self, spec: Test.Spec, outcome: Test.Outcome) -> Self
-  fn finished(self, summary: Test.Summary) -> Self
+  def started(self, plan: Test.Plan) -> Self
+  def spec_started(self, spec: Test.Spec) -> Self
+  def spec_finished(self, spec: Test.Spec, outcome: Test.Outcome) -> Self
+  def finished(self, summary: Test.Summary) -> Self
 end
 ```
 

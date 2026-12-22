@@ -3,7 +3,7 @@
 //! `src/program.rs` in source.
 //!
 //! Each test drives the full pipeline on a tiny fixture (helpers
-//! plus a `fn main` driver, all emitted as plain package functions)
+//! plus a `def main` driver, all emitted as plain package functions)
 //! and asserts substrings of the produced module text. No linking,
 //! no subprocess. Driver e2e tests cover that path.
 //!
@@ -37,11 +37,11 @@ fn binary_concat_helper_emits_inline_malloc_and_memcpy() {
     // Same inline shape as String concat (no trailing NUL though,
     // via `with_nul=false` for `Binary`).
     let source = "
-        fn join(a: Binary, b: Binary) -> Binary
+        def join(a: Binary, b: Binary) -> Binary
           a <> b
         end
 
-        fn main
+        def main
           1
         end
     ";
@@ -65,11 +65,11 @@ fn binary_literal_emits_malloc_and_byte_packing() {
     // declaration and the memset zero-init shape since both sit on
     // every BinaryConstruct path.
     let source = "
-        fn build -> Binary
+        def build -> Binary
           <<1, 2, 3>>
         end
 
-        fn main
+        def main
           1
         end
     ";
@@ -92,11 +92,11 @@ fn sub_byte_binary_literal_routes_through_pack_bits() {
     // each segment routes through the runtime helper rather than
     // emitting an inline byte-shift loop.
     let source = "
-        fn build -> Bits
+        def build -> Bits
           <<5::3, 9::4>>
         end
 
-        fn main
+        def main
           1
         end
     ";
@@ -119,11 +119,11 @@ fn bits_concat_helper_routes_through_runtime() {
     // declares and calls the runtime `__koja_concat_bits`
     // helper instead.
     let source = "
-        fn join(a: Bits, b: Bits) -> Bits
+        def join(a: Bits, b: Bits) -> Bits
           a <> b
         end
 
-        fn main
+        def main
           1
         end
     ";
@@ -142,7 +142,7 @@ fn concat_rebind_loop_routes_through_owned_helper() {
     // the emitter calls the runtime helper that grows the block in
     // place instead of the inline copying shape.
     let source = "
-        fn build(n: Int) -> String
+        def build(n: Int) -> String
           result = \"\"
           i = 0
           while i < n
@@ -152,7 +152,7 @@ fn concat_rebind_loop_routes_through_owned_helper() {
           result
         end
 
-        fn main
+        def main
           1
         end
     ";
@@ -180,12 +180,12 @@ fn borrowed_concat_keeps_the_inline_copying_shape() {
     // stdlib linked into the module has its own fused builders, so the
     // check is per function rather than per module.
     let source = "
-        fn join(a: String, b: String) -> Int
+        def join(a: String, b: String) -> Int
           joined = a <> b
           joined.byte_length() + a.byte_length()
         end
 
-        fn main
+        def main
           1
         end
     ";
@@ -202,7 +202,7 @@ fn borrowed_concat_keeps_the_inline_copying_shape() {
     );
 }
 
-// `fn main` body: literals, arithmetic, boolean, comparison
+// `def main` body: literals, arithmetic, boolean, comparison
 //
 // These tests pin that the body compiles cleanly as a plain
 // `TestApp.main` helper and that the surrounding Process-entry
@@ -211,7 +211,7 @@ fn borrowed_concat_keeps_the_inline_copying_shape() {
 #[test]
 fn fn_main_two_plus_two_emits_plain_helper() {
     let source = "
-        fn main -> Int
+        def main -> Int
           2 + 2
         end
         ";
@@ -230,7 +230,7 @@ fn fn_main_two_plus_two_emits_plain_helper() {
 #[test]
 fn large_int_literal_compiles_cleanly() {
     let source = "
-        fn main -> Int
+        def main -> Int
           5000000000
         end
         ";
@@ -244,7 +244,7 @@ fn large_int_literal_compiles_cleanly() {
 #[test]
 fn neg_unary_compiles_cleanly() {
     let source = "
-        fn main -> Int
+        def main -> Int
           -7
         end
         ";
@@ -258,7 +258,7 @@ fn neg_unary_compiles_cleanly() {
 #[test]
 fn logical_and_compiles_cleanly() {
     let source = "
-        fn main -> Bool
+        def main -> Bool
           true and false
         end
         ";
@@ -272,7 +272,7 @@ fn logical_and_compiles_cleanly() {
 #[test]
 fn logical_or_compiles_cleanly() {
     let source = "
-        fn main -> Bool
+        def main -> Bool
           true or false
         end
         ";
@@ -286,7 +286,7 @@ fn logical_or_compiles_cleanly() {
 #[test]
 fn not_unary_compiles_cleanly() {
     let source = "
-        fn main -> Bool
+        def main -> Bool
           not true
         end
         ";
@@ -300,7 +300,7 @@ fn not_unary_compiles_cleanly() {
 #[test]
 fn int_lt_compiles_cleanly() {
     let source = "
-        fn main -> Bool
+        def main -> Bool
           1 < 2
         end
         ";
@@ -314,7 +314,7 @@ fn int_lt_compiles_cleanly() {
 #[test]
 fn int_eq_compiles_cleanly() {
     let source = "
-        fn main -> Bool
+        def main -> Bool
           1 == 1
         end
         ";
@@ -333,11 +333,11 @@ fn int32_arithmetic_lowers_to_i32_add() {
     // Pins both the body width and the helper's signature so a
     // future regression in either layer surfaces here.
     let source = "
-        fn add32(a: Int32, b: Int32) -> Int32
+        def add32(a: Int32, b: Int32) -> Int32
           a + b
         end
 
-        fn main
+        def main
           add32(1, 2)
         end
         ";
@@ -371,11 +371,11 @@ fn int32_arithmetic_lowers_to_i32_add() {
 #[test]
 fn zero_arg_call_emits_helper_define_and_call() {
     let source = "
-        fn answer -> Int
+        def answer -> Int
           42
         end
 
-        fn main -> Int
+        def main -> Int
           answer()
         end
         ";
@@ -401,11 +401,11 @@ fn one_arg_call_threads_int_through_helper_signature() {
     // emitted on both sides of the call: `define i64 @id(i64 ...)`
     // for the helper and `call i64 @TestApp.id(i64 7)` for main.
     let source = "
-        fn id(x: Int) -> Int
+        def id(x: Int) -> Int
           5
         end
 
-        fn main -> Int
+        def main -> Int
           id(7)
         end
         ";
@@ -425,11 +425,11 @@ fn one_arg_call_threads_int_through_helper_signature() {
 #[test]
 fn multi_arg_call_threads_each_int_in_declared_order() {
     let source = "
-        fn pair(a: Int, b: Int) -> Int
+        def pair(a: Int, b: Int) -> Int
           11
         end
 
-        fn main -> Int
+        def main -> Int
           pair(2, 3)
         end
         ";

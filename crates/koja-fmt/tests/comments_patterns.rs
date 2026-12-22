@@ -6,7 +6,7 @@ use common::*;
 fn list_pattern_comment_anchors_to_element() {
     assert_fmt(
         "
-        fn f(packet: List<Int>) -> Int
+        def f(packet: List<Int>) -> Int
           match packet
             [
               # version byte
@@ -17,7 +17,7 @@ fn list_pattern_comment_anchors_to_element() {
         end
         ",
         "
-        fn f(packet: List<Int>) -> Int
+        def f(packet: List<Int>) -> Int
           match packet
             [
               # version byte
@@ -35,7 +35,7 @@ fn list_pattern_comment_anchors_to_element() {
 fn tuple_pattern_trailing_comment_stays_on_element() {
     assert_unchanged(
         "
-        fn f(point: (Int, Int)) -> Int
+        def f(point: (Int, Int)) -> Int
           match point
             (
               x,
@@ -52,7 +52,7 @@ fn tuple_pattern_trailing_comment_stays_on_element() {
 fn enum_tuple_pattern_comment_anchors_to_element() {
     assert_unchanged(
         "
-        fn f(opt: Option<Int>) -> Int
+        def f(opt: Option<Int>) -> Int
           match opt
             Option.Some(
               # payload
@@ -69,7 +69,7 @@ fn enum_tuple_pattern_comment_anchors_to_element() {
 fn struct_pattern_field_comments_stay_on_fields() {
     assert_unchanged(
         "
-        fn f(shape: Shape) -> Int
+        def f(shape: Shape) -> Int
           match shape
             Shape.Rect{
               # zero means unbounded
@@ -87,7 +87,7 @@ fn struct_pattern_field_comments_stay_on_fields() {
 fn binary_pattern_comment_stays_on_segment() {
     assert_unchanged(
         "
-        fn f(frame: Binary) -> Int
+        def f(frame: Binary) -> Int
           match frame
             <<
               header::8, # opcode
@@ -104,7 +104,7 @@ fn binary_pattern_comment_stays_on_segment() {
 fn or_pattern_alternative_container_comment_anchors() {
     assert_unchanged(
         "
-        fn f(x: List<Int>) -> Int
+        def f(x: List<Int>) -> Int
           match x
             [] | [
               # sentinel
@@ -121,7 +121,7 @@ fn or_pattern_alternative_container_comment_anchors() {
 fn commented_pattern_keeps_guard_glued() {
     assert_unchanged(
         "
-        fn f(point: (Int, Int)) -> Int
+        def f(point: (Int, Int)) -> Int
           match point
             (
               x,
@@ -151,7 +151,7 @@ fn destructure_pattern_comment_anchors_to_element() {
 fn for_pattern_comment_anchors_to_element() {
     assert_unchanged(
         "
-        fn f(pairs: List<(Int, Int)>) -> Int
+        def f(pairs: List<(Int, Int)>) -> Int
           for (
             # coordinate pair
             a,

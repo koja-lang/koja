@@ -1,4 +1,4 @@
-fn crash
+def crash
   x: Option<Int> = Option.None
   x.unwrap()
 end

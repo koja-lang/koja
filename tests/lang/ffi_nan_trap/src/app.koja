@@ -6,19 +6,19 @@ alias Process.StopReason
 
 struct FFI
   @extern "C" @link "ffi_helper"
-  fn nan_c -> Float64
+  def nan_c -> Float64
 end
 
 struct App: Process<(), (), ()>
-  fn start(config: ()) -> Result<Self, StopReason>
+  def start(config: ()) -> Result<Self, StopReason>
     Result.Ok(App{})
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     poison: Float = FFI.nan_c()
     poison.print()
     StopReason.Normal

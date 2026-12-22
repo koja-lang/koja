@@ -228,7 +228,7 @@ fn mutated_pattern_bind_is_detached_and_released() {
           waiting: List<Int>
         end
 
-        fn admit(state: Option<Committed>, caller: Int) -> Int
+        def admit(state: Option<Committed>, caller: Int) -> Int
           match state
             Option.Some(committed) ->
               committed.waiting = committed.waiting.append(caller)

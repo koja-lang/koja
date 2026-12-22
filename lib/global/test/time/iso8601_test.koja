@@ -1,19 +1,19 @@
 alias Duration.Unit as TimeUnit
 alias Test.require
 
-priv fn iso_date -> Date
+priv def iso_date -> Date
   Date{day: 16, month: 9, year: 2026}
 end
 
-priv fn iso_time -> Time
+priv def iso_time -> Time
   Time{hour: 17, microsecond: 0, minute: 39, second: 0}
 end
 
-priv fn iso_fractional -> Time
+priv def iso_fractional -> Time
   Time{hour: 17, microsecond: 250_000, minute: 39, second: 5}
 end
 
-priv fn iso_reference(zone: TimeZone) -> DateTime
+priv def iso_reference(zone: TimeZone) -> DateTime
   DateTime{
     timestamp: Timestamp.new(1_789_580_340, TimeUnit.Seconds),
     zone: zone,

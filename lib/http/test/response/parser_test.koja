@@ -325,7 +325,7 @@ test "Response.Parser fails with HeadersTooLarge past max_header_bytes"
   end
 end
 
-priv fn complete_response(raw: String, method: Method, ended: Bool)
+priv def complete_response(raw: String, method: Method, ended: Bool)
   -> (Response, Binary) ! Test.Failure
 
   match whole_response(raw.to_binary(), method, ended)
@@ -335,7 +335,7 @@ priv fn complete_response(raw: String, method: Method, ended: Bool)
   end
 end
 
-priv fn expect_malformed_response(raw: String, ended: Bool) ! Test.Failure
+priv def expect_malformed_response(raw: String, ended: Bool) ! Test.Failure
   match whole_response(raw.to_binary(), Method.Get, ended)
     Result.Err(Parser.Error.Malformed(_)) -> ()
     Result.Err(error) -> fail "expected Malformed, got '#{error.message()}'"
@@ -345,7 +345,7 @@ end
 
 # Adds `event` to `events`. Joins it to the last event when both are
 # `Data`, so the result does not depend on how the bytes were split.
-priv fn join_response_event(
+priv def join_response_event(
   events: List<Response.Parser.Event>,
   event: Response.Parser.Event,
 ) -> List<Response.Parser.Event>
@@ -369,7 +369,7 @@ priv fn join_response_event(
 end
 
 # Returns the response that the `Response` event at `index` carries.
-priv fn response_at(events: List<Response.Parser.Event>, index: Int)
+priv def response_at(events: List<Response.Parser.Event>, index: Int)
   -> Response ! Test.Failure
 
   match events.get(index)
@@ -380,7 +380,7 @@ end
 
 # Feeds each piece to one parser and takes every event after each
 # piece. `ended` says that the stream ended after the last piece.
-priv fn response_events(pieces: List<Binary>, method: Method, ended: Bool)
+priv def response_events(pieces: List<Binary>, method: Method, ended: Bool)
   -> List<Response.Parser.Event> ! Parser.Error
 
   events: List<Response.Parser.Event> = []

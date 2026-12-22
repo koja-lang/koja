@@ -15,11 +15,11 @@ end
 priv struct TraceProbe: Process<(), TraceProbeMsg, Process.Context>
   remembered: Process.Context = Process.Context.ZERO
 
-  fn start(config: ()) -> Self ! Process.StopReason
+  def start(config: ()) -> Self ! Process.StopReason
     TraceProbe{}
   end
 
-  fn handle(self, msg: TraceProbeMsg, from: Option<ReplyTo<Process.Context>>)
+  def handle(self, msg: TraceProbeMsg, from: Option<ReplyTo<Process.Context>>)
     -> Process.Step<Self>
 
     match msg
@@ -35,14 +35,14 @@ priv struct TraceProbe: Process<(), TraceProbeMsg, Process.Context>
 end
 
 # Pops every queued record so a test starts from an empty queue.
-priv fn drain
+priv def drain
   while Trace.Export.pop() != Option.None
     ()
   end
 end
 
 # Pops one record the test expects to be there.
-priv fn pop_one -> Result<Trace.SpanRecord, String>
+priv def pop_one -> Result<Trace.SpanRecord, String>
   Trace.Export.pop().or_err("expected a queued span record")
 end
 

@@ -113,15 +113,15 @@ pub(crate) fn generate_task_harness(type_name: &str) -> String {
         end
 
         impl Process<List<String>, (), ()> for {TASK_HARNESS_ENTRY}
-          fn start(config: List<String>) -> Self ! Process.StopReason
+          def start(config: List<String>) -> Self ! Process.StopReason
             {TASK_HARNESS_ENTRY}{{args: config}}
           end
 
-          fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
+          def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
             Process.Step.Continue(self)
           end
 
-          fn run(self) -> Process.StopReason
+          def run(self) -> Process.StopReason
             match {type_name}.run(self.args)
               Result.Ok(_) -> Process.StopReason.Normal
               Result.Err(message) ->

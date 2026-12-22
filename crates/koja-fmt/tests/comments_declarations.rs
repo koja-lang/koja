@@ -12,7 +12,7 @@ fn leading_comment_stays_attached_to_declaration() {
 
         # explains P
         priv protocol P
-          fn f(self) -> Int
+          def f(self) -> Int
         end
         ",
         "
@@ -22,7 +22,7 @@ fn leading_comment_stays_attached_to_declaration() {
 
         # explains P
         priv protocol P
-          fn f(self) -> Int
+          def f(self) -> Int
         end
         ",
     );
@@ -95,14 +95,14 @@ fn blank_line_between_comment_and_declaration_preserved() {
         "
         # stray file comment
 
-        fn f -> Int
+        def f -> Int
           1
         end
         ",
         "
         # stray file comment
 
-        fn f -> Int
+        def f -> Int
           1
         end
         ",
@@ -117,7 +117,7 @@ fn comment_above_member_function_stays_above_head() {
         "
         struct Wire
           # Pulls a big-endian unsigned 16-bit integer off the front.
-          fn take_u16(data: Binary) -> Option<(Int, Binary)>
+          def take_u16(data: Binary) -> Option<(Int, Binary)>
             Option.None
           end
         end
@@ -132,7 +132,7 @@ fn comment_above_annotated_impl_function_stays_above_annotation() {
         impl Display for Point
           # Renders as a coordinate pair.
           @doc \"Human-readable form.\"
-          fn display(self) -> String
+          def display(self) -> String
             \"point\"
           end
         end
@@ -146,14 +146,14 @@ fn comment_between_annotation_and_declaration_hoists_in_one_pass() {
         "
         @doc \"Adds one.\"
         # explains the function
-        fn add_one(x: Int32) -> Int32
+        def add_one(x: Int32) -> Int32
           x + 1
         end
         ",
         "
         # explains the function
         @doc \"Adds one.\"
-        fn add_one(x: Int32) -> Int32
+        def add_one(x: Int32) -> Int32
           x + 1
         end
         ",
@@ -162,7 +162,7 @@ fn comment_between_annotation_and_declaration_hoists_in_one_pass() {
         "
         # explains the function
         @doc \"Adds one.\"
-        fn add_one(x: Int32) -> Int32
+        def add_one(x: Int32) -> Int32
           x + 1
         end
         ",
@@ -209,12 +209,12 @@ fn comment_above_second_member_function_stays_attached() {
           Off
           On
 
-          fn flip(self) -> Mode
+          def flip(self) -> Mode
             Mode.Off
           end
 
           # Explains the second function.
-          fn label(self) -> String
+          def label(self) -> String
             \"mode\"
           end
         end
@@ -228,10 +228,10 @@ fn comment_above_protocol_method_stays_above_head() {
         "
         protocol Marked
           # Marks the value.
-          fn mark(self) -> Int
+          def mark(self) -> Int
 
           # Has a default body.
-          fn unmark(self) -> Int
+          def unmark(self) -> Int
             0
           end
         end
@@ -247,7 +247,7 @@ fn comment_above_impl_type_alias_stays_attached() {
           # The element type.
           type Elem = Int
 
-          fn size(self) -> Int
+          def size(self) -> Int
             0
           end
         end
@@ -262,14 +262,14 @@ fn trailing_comment_before_end_stays_inside_impl_and_protocol() {
     assert_unchanged(
         "
         impl Display for Point
-          fn display(self) -> String
+          def display(self) -> String
             \"point\"
           end
           # trailing impl note
         end
 
         protocol Marked
-          fn mark(self) -> Int
+          def mark(self) -> Int
           # trailing protocol note
         end
         ",
@@ -310,7 +310,7 @@ fn enum_struct_variant_field_comments_stay_on_fields() {
 fn fn_header_trailing_comment_stays_on_signature() {
     assert_unchanged(
         "
-        fn f(x: Int) -> Int # doubles x
+        def f(x: Int) -> Int # doubles x
           x * 2
         end
         ",
@@ -321,14 +321,14 @@ fn fn_header_trailing_comment_stays_on_signature() {
 fn wrapped_header_trailing_comment_stays_on_signature() {
     assert_fmt(
         "
-        fn f(
+        def f(
           x: Int,
         ) -> Int # note
           x
         end
         ",
         "
-        fn f(x: Int) -> Int # note
+        def f(x: Int) -> Int # note
           x
         end
         ",
@@ -340,9 +340,9 @@ fn protocol_method_header_trailing_comment_stays_on_signature() {
     assert_unchanged(
         "
         protocol Marked
-          fn mark(self) -> Int # the mark value
+          def mark(self) -> Int # the mark value
 
-          fn unmark(self) -> Int # resets
+          def unmark(self) -> Int # resets
             0
           end
         end

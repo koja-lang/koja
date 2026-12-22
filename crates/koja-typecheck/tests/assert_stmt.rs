@@ -122,7 +122,7 @@ fn string_literal(expr: &Expr) -> String {
 fn assert_needs_an_error_channel() {
     assert_fails_with_hint(
         "
-        fn check(x: Int)
+        def check(x: Int)
           assert x == 1
         end
         ",
@@ -135,7 +135,7 @@ fn assert_needs_an_error_channel() {
 fn assert_rejects_a_different_channel() {
     assert_fails_with_hint(
         "
-        fn check(x: Int) ! String
+        def check(x: Int) ! String
           assert x == 1
         end
         ",
@@ -153,7 +153,7 @@ fn assert_without_the_test_package_names_the_package() {
         path: PathBuf::from("test.koja"),
         source: dedent(
             "
-            fn check(x: Int) ! String
+            def check(x: Int) ! String
               assert x == 1
             end
             ",
@@ -177,7 +177,7 @@ fn assert_without_the_test_package_names_the_package() {
 fn assert_cannot_be_embedded_in_an_expression() {
     assert_fails_with_hint(
         "
-        fn check(x: Int) ! Test.Failure
+        def check(x: Int) ! Test.Failure
           y = assert x == 1
         end
         ",
@@ -190,7 +190,7 @@ fn assert_cannot_be_embedded_in_an_expression() {
 fn comparison_form_binds_operands_and_renders_both() {
     let checked = typecheck_file(&dedent(
         "
-        fn check(x: Int) ! Test.Failure
+        def check(x: Int) ! Test.Failure
           assert x + 1 == 2
         end
         ",
@@ -234,7 +234,7 @@ fn comparison_form_binds_operands_and_renders_both() {
 fn other_conditions_keep_only_the_source_text() {
     let checked = typecheck_file(&dedent(
         "
-        fn check(items: List<Int>) ! Test.Failure
+        def check(items: List<Int>) ! Test.Failure
           assert items.empty?(), \"left #{items.length()} behind\"
         end
         ",
@@ -267,7 +267,7 @@ fn other_conditions_keep_only_the_source_text() {
 fn left_operand_takes_the_right_operands_type() {
     typecheck_file(&dedent(
         "
-        fn check(p: Option<Int>) ! Test.Failure
+        def check(p: Option<Int>) ! Test.Failure
           assert Option.None == p
         end
         ",
@@ -278,7 +278,7 @@ fn left_operand_takes_the_right_operands_type() {
 fn left_literal_takes_the_right_operands_width() {
     let checked = typecheck_file(&dedent(
         "
-        fn check(n: UInt32) ! Test.Failure
+        def check(n: UInt32) ! Test.Failure
           assert 0 == n
         end
         ",
@@ -310,7 +310,7 @@ fn union_operand_compares_with_a_member_on_either_side() {
 
         type Pet = Cat | Dog
 
-        fn check(tom: Cat, pet: Pet) ! Test.Failure
+        def check(tom: Cat, pet: Pet) ! Test.Failure
           assert tom == pet
           assert pet == tom
         end
@@ -323,7 +323,7 @@ fn a_failed_operand_reports_once() {
     for condition in ["nope == 1", "nope < 1"] {
         let failure = typecheck_file_fail(&dedent(&format!(
             "
-            fn check() ! Test.Failure
+            def check() ! Test.Failure
               assert {condition}
             end
             "
@@ -345,7 +345,7 @@ fn a_failed_operand_reports_once() {
 fn each_assert_gets_its_own_operand_slots() {
     let checked = typecheck_file(&dedent(
         "
-        fn check(x: Int) ! Test.Failure
+        def check(x: Int) ! Test.Failure
           assert x == 1
           assert x < 2
         end

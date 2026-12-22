@@ -1,8 +1,8 @@
-fn apply(x: Int, f: (Int -> Int)) -> Int
+def apply(x: Int, f: (Int -> Int)) -> Int
   f(x)
 end
 
-fn apply_str(x: String, f: (String -> String)) -> String
+def apply_str(x: String, f: (String -> String)) -> String
   f(x)
 end
 

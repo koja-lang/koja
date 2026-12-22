@@ -27,13 +27,13 @@ struct Parser.State
   phase: Parser.Phase
 
   # Adds bytes to the end of the buffer.
-  fn feed(self, bytes: Binary) -> Parser.State
+  def feed(self, bytes: Binary) -> Parser.State
     self.buffer = self.buffer.byte_size() == 0 ? bytes : self.buffer <> bytes
     self
   end
 
   # Returns a state with no bytes, at the start of a message.
-  fn new(options: Parser.Options) -> Parser.State
+  def new(options: Parser.Options) -> Parser.State
     Parser.State{buffer: EMPTY, options: options, phase: Parser.Phase.Head}
   end
 
@@ -41,7 +41,7 @@ struct Parser.State
   # reads it. `until_end` says what a message with no declared length
   # has. With `true` its body runs to the end of the stream, and with
   # `false` it has no body.
-  fn start_body(self, headers: Headers, until_end: Bool)
+  def start_body(self, headers: Headers, until_end: Bool)
     -> Parser.State ! Parser.Error
 
     codings = headers.get_all("Transfer-Encoding")
@@ -94,7 +94,7 @@ struct Parser.State
   # after those bytes, and the bytes, which can be none. `ended` says
   # that the stream has ended, which completes a body that runs to the
   # end of the stream.
-  fn take_body(self, ended: Bool) -> (Parser.State, Binary) ! Parser.Error
+  def take_body(self, ended: Bool) -> (Parser.State, Binary) ! Parser.Error
     buffer = self.buffer
     data = EMPTY
     limit = self.options.max_header_bytes
@@ -221,7 +221,7 @@ struct Parser.State
   # after the head, and the lines of the head, where the first line is
   # the start line. Returns `Option.None` when the buffer does not
   # hold the whole head.
-  fn take_head(self) -> Option<(Parser.State, List<String>)> ! Parser.Error
+  def take_head(self) -> Option<(Parser.State, List<String>)> ! Parser.Error
     found = self.buffer.find(HEAD_END, 0)
 
     size =
@@ -256,13 +256,13 @@ struct Parser.State
   end
 
   # Callers guarantee `index` is in bounds.
-  priv fn byte_at(buffer: Binary, index: Int) -> Int
+  priv def byte_at(buffer: Binary, index: Int) -> Int
     buffer.at(index).unwrap()
   end
 
   # Reads the hex size at the start of a chunk size line, which is
   # the bytes `[start, stop)`. A chunk extension after `;` is ignored.
-  priv fn chunk_size(buffer: Binary, start: Int, stop: Int)
+  priv def chunk_size(buffer: Binary, start: Int, stop: Int)
     -> Int ! Parser.Error
 
     digits = 0
@@ -302,7 +302,7 @@ struct Parser.State
     size
   end
 
-  priv fn hex_value(byte: Int) -> Option<Int>
+  priv def hex_value(byte: Int) -> Option<Int>
     if byte >= BYTE_ZERO and byte <= BYTE_NINE
       return Option.Some(byte - BYTE_ZERO)
     end
@@ -318,17 +318,17 @@ struct Parser.State
     Option.None
   end
 
-  priv fn smaller(left: Int, right: Int) -> Int
+  priv def smaller(left: Int, right: Int) -> Int
     left < right ? left : right
   end
 
-  priv fn space?(byte: Int) -> Bool
+  priv def space?(byte: Int) -> Bool
     byte == BYTE_SPACE or byte == BYTE_TAB
   end
 
   # Returns `count` bytes of `buffer` from `start`, or no bytes when
   # `count` is not positive.
-  priv fn span(buffer: Binary, start: Int, count: Int) -> Binary
+  priv def span(buffer: Binary, start: Int, count: Int) -> Binary
     if count <= 0
       return EMPTY
     end
@@ -341,14 +341,14 @@ struct Parser.State
   end
 
   # Returns the bytes of `buffer` from `start` to its end.
-  priv fn tail(buffer: Binary, start: Int) -> Binary
+  priv def tail(buffer: Binary, start: Int) -> Binary
     Parser.State.span(buffer, start, buffer.byte_size() - start)
   end
 end
 
 # Reads the header lines of a head, which are all the lines after the
 # first.
-priv fn parse_headers(lines: List<String>) -> Headers ! Parser.Error
+priv def parse_headers(lines: List<String>) -> Headers ! Parser.Error
   headers = Headers.new()
 
   for line in lines.slice(1, lines.length() - 1)
@@ -368,7 +368,7 @@ priv fn parse_headers(lines: List<String>) -> Headers ! Parser.Error
   headers
 end
 
-priv fn parse_version(text: String) -> Version ! Parser.Error
+priv def parse_version(text: String) -> Version ! Parser.Error
   match text
     "HTTP/1.0" -> Version.HTTP1_0
     "HTTP/1.1" -> Version.HTTP1_1

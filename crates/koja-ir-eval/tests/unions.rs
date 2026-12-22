@@ -24,7 +24,7 @@ fn member_widens_into_union_and_match_catch_all_returns() {
           body: String
         end
 
-        fn describe(item: Post | Comment) -> String
+        def describe(item: Post | Comment) -> String
           match item
             _ -> \"ok\"
           end
@@ -56,7 +56,7 @@ fn typed_binding_arm_extracts_member_payload() {
           url: String
         end
 
-        fn describe(item: Post | Comment | Ad) -> String
+        def describe(item: Post | Comment | Ad) -> String
           match item
             p: Post -> p.title
             c: Comment -> c.body
@@ -93,7 +93,7 @@ fn alias_fronted_union_is_runtime_equivalent_to_bare_union() {
 
         type Pet = Cat | Dog | Fish
 
-        fn describe(p: Pet) -> String
+        def describe(p: Pet) -> String
           match p
             c: Cat -> c.name
             d: Dog -> d.name
@@ -125,7 +125,7 @@ fn enum_in_union_runs_nested_match() {
           Beat(Int)
         end
 
-        fn handle(msg: Tick | Sig) -> String
+        def handle(msg: Tick | Sig) -> String
           match msg
             t: Tick ->
               match t
@@ -165,7 +165,7 @@ fn struct_field_union_round_trips_through_field_read() {
           pet: Cat | Dog
         end
 
-        fn name_of(h: Holder) -> String
+        def name_of(h: Holder) -> String
           match h.pet
             c: Cat -> c.name
             d: Dog -> d.name

@@ -72,7 +72,7 @@ fn bare_union_in_param_signature_typechecks() {
           body: String
         end
 
-        fn describe(item: Post | Comment) -> String
+        def describe(item: Post | Comment) -> String
           match item
             _ -> \"ok\"
           end
@@ -100,7 +100,7 @@ fn union_member_order_is_canonical() {
           y: Int
         end
 
-        fn flip(v: A | B) -> B | A
+        def flip(v: A | B) -> B | A
           v
         end
 
@@ -123,7 +123,7 @@ fn union_member_dedup_collapses_repeats() {
           y: Int
         end
 
-        fn one(v: A | A | B) -> A | B
+        def one(v: A | A | B) -> A | B
           v
         end
 
@@ -154,7 +154,7 @@ fn union_keeps_members_that_share_a_leaf_name() {
           Two
         end
 
-        fn pick(flag: Bool) -> A.Error | B.Error
+        def pick(flag: Bool) -> A.Error | B.Error
           if flag
             a: A.Error | B.Error = A.Error.One
             return a
@@ -200,7 +200,7 @@ fn union_mismatch_spells_nested_members_by_full_path() {
           Three
         end
 
-        fn take(e: A.Error | B.Error) -> Int
+        def take(e: A.Error | B.Error) -> Int
           1
         end
 
@@ -234,7 +234,7 @@ fn nested_union_in_signature_typechecks() {
           z: Int
         end
 
-        fn flatten(v: A | B | C) -> A | B | C
+        def flatten(v: A | B | C) -> A | B | C
           v
         end
 
@@ -254,7 +254,7 @@ fn member_type_widens_into_union_call_arg() {
           body: String
         end
 
-        fn take(item: Post | Comment) -> String
+        def take(item: Post | Comment) -> String
           match item
             _ -> \"ok\"
           end
@@ -295,7 +295,7 @@ fn member_type_widens_into_union_return_slot() {
           y: Int
         end
 
-        fn make_a() -> A | B
+        def make_a() -> A | B
           A{x: 1}
         end
 
@@ -319,7 +319,7 @@ fn non_member_into_union_diagnoses() {
           z: Int
         end
 
-        fn take(v: A | B) -> Int
+        def take(v: A | B) -> Int
           match v
             _ -> 0
           end
@@ -351,7 +351,7 @@ fn union_widens_into_superset_union() {
           z: Int
         end
 
-        fn narrow(flag: Bool) -> A | B
+        def narrow(flag: Bool) -> A | B
           if flag
             a: A | B = A{x: 1}
             return a
@@ -361,13 +361,13 @@ fn union_widens_into_superset_union() {
           b
         end
 
-        fn take(v: A | B | C) -> Int
+        def take(v: A | B | C) -> Int
           match v
             _ -> 0
           end
         end
 
-        fn widen(flag: Bool) -> A | B | C
+        def widen(flag: Bool) -> A | B | C
           narrow(flag)
         end
 
@@ -396,7 +396,7 @@ fn union_with_outside_member_into_union_diagnoses() {
           z: Int
         end
 
-        fn take(v: A | B) -> Int
+        def take(v: A | B) -> Int
           match v
             _ -> 0
           end
@@ -451,7 +451,7 @@ fn method_call_on_union_diagnoses() {
         end
 
         extend A
-          fn label(self) -> String
+          def label(self) -> String
             \"a\"
           end
         end
@@ -461,7 +461,7 @@ fn method_call_on_union_diagnoses() {
         end
 
         extend B
-          fn label(self) -> String
+          def label(self) -> String
             \"b\"
           end
         end
@@ -487,7 +487,7 @@ fn universal_protocol_calls_on_union_resolve() {
         struct A: Hash
           x: Int
 
-          fn hash(self) -> Int
+          def hash(self) -> Int
             self.x
           end
         end
@@ -495,7 +495,7 @@ fn universal_protocol_calls_on_union_resolve() {
         struct B: Hash
           y: Int
 
-          fn hash(self) -> Int
+          def hash(self) -> Int
             self.y
           end
         end
@@ -517,7 +517,7 @@ fn union_hash_requires_every_member_to_hash() {
         struct A: Hash
           x: Int
 
-          fn hash(self) -> Int
+          def hash(self) -> Int
             self.x
           end
         end
@@ -710,7 +710,7 @@ fn a_member_arm_joins_a_union_arm() {
 fn an_arm_that_diverges_does_not_stop_the_widening() {
     let source = pet_script(
         "
-        fn pick(n: Int) -> Pet
+        def pick(n: Int) -> Pet
           match n
             0 -> Cat{name: \"Tom\"}
             1 -> Dog{name: \"Rex\"}
@@ -789,13 +789,13 @@ fn assert_arms_inconsistent(source: &str, arm_types: &str) {
 fn union_satisfies_protocol_bound_when_every_member_conforms() {
     let source = "
         protocol Label
-          fn label(self) -> String
+          def label(self) -> String
         end
 
         struct A: Label
           x: Int
 
-          fn label(self) -> String
+          def label(self) -> String
             \"a\"
           end
         end
@@ -803,14 +803,14 @@ fn union_satisfies_protocol_bound_when_every_member_conforms() {
         struct B: Label
           y: Int
 
-          fn label(self) -> String
+          def label(self) -> String
             \"b\"
           end
         end
 
         type Item = A | B
 
-        fn show<T: Label>(value: T) -> String
+        def show<T: Label>(value: T) -> String
           value.label()
         end
 
@@ -826,13 +826,13 @@ fn union_satisfies_protocol_bound_when_every_member_conforms() {
 fn union_bound_requires_every_member_to_conform() {
     let source = "
         protocol Label
-          fn label(self) -> String
+          def label(self) -> String
         end
 
         struct A: Label
           x: Int
 
-          fn label(self) -> String
+          def label(self) -> String
             \"a\"
           end
         end
@@ -841,7 +841,7 @@ fn union_bound_requires_every_member_to_conform() {
           y: Int
         end
 
-        fn show<T: Label>(value: T) -> String
+        def show<T: Label>(value: T) -> String
           value.label()
         end
 
@@ -860,18 +860,18 @@ fn union_bound_rejects_protocol_with_static_function() {
     // A static function has no receiver, so no tag picks the impl.
     let source = "
         protocol Named
-          fn name(self) -> String
-          fn default_name -> String
+          def name(self) -> String
+          def default_name -> String
         end
 
         struct A: Named
           x: Int
 
-          fn name(self) -> String
+          def name(self) -> String
             \"a\"
           end
 
-          fn default_name -> String
+          def default_name -> String
             \"a\"
           end
         end
@@ -879,16 +879,16 @@ fn union_bound_rejects_protocol_with_static_function() {
         struct B: Named
           y: Int
 
-          fn name(self) -> String
+          def name(self) -> String
             \"b\"
           end
 
-          fn default_name -> String
+          def default_name -> String
             \"b\"
           end
         end
 
-        fn show<T: Named>(value: T) -> String
+        def show<T: Named>(value: T) -> String
           value.name()
         end
 
@@ -907,13 +907,13 @@ fn union_bound_rejects_protocol_that_names_self_outside_the_receiver() {
     // `other: Self` could carry a different member than the receiver.
     let source = "
         protocol Merge
-          fn merge(self, other: Self) -> Int
+          def merge(self, other: Self) -> Int
         end
 
         struct A: Merge
           x: Int
 
-          fn merge(self, other: A) -> Int
+          def merge(self, other: A) -> Int
             self.x + other.x
           end
         end
@@ -921,12 +921,12 @@ fn union_bound_rejects_protocol_that_names_self_outside_the_receiver() {
         struct B: Merge
           y: Int
 
-          fn merge(self, other: B) -> Int
+          def merge(self, other: B) -> Int
             self.y + other.y
           end
         end
 
-        fn combine<T: Merge>(left: T, right: T) -> Int
+        def combine<T: Merge>(left: T, right: T) -> Int
           left.merge(right)
         end
 
@@ -968,7 +968,7 @@ fn typed_binding_arm_resolves_with_member_type() {
           body: String
         end
 
-        fn describe(item: Post | Comment) -> String
+        def describe(item: Post | Comment) -> String
           match item
             p: Post -> p.title
             c: Comment -> c.body
@@ -995,7 +995,7 @@ fn typed_binding_missing_member_diagnoses() {
           url: String
         end
 
-        fn describe(item: Post | Comment | Ad) -> String
+        def describe(item: Post | Comment | Ad) -> String
           match item
             p: Post -> p.title
             c: Comment -> c.body
@@ -1025,7 +1025,7 @@ fn typed_binding_duplicate_member_warns_unreachable() {
           y: Int
         end
 
-        fn describe(item: A | B) -> Int
+        def describe(item: A | B) -> Int
           match item
             a: A -> 1
             a: A -> 2
@@ -1079,7 +1079,7 @@ fn typed_binding_member_not_in_union_diagnoses() {
           z: Int
         end
 
-        fn describe(item: A | B) -> Int
+        def describe(item: A | B) -> Int
           match item
             c: C -> c.z
             _ -> 0
@@ -1183,7 +1183,7 @@ fn variant_pattern_matches_a_union_in_a_variant_payload() {
     // union, and each inner pattern names one member of it.
     let source = member_pattern_script(
         "
-        fn route(outcome: Result<Int, Parse | Net>) -> Int
+        def route(outcome: Result<Int, Parse | Net>) -> Int
           match outcome
             Result.Ok(value) -> value
             Result.Err(Parse.BadDigit(pos)) -> pos
@@ -1204,7 +1204,7 @@ fn variant_pattern_matches_a_member_of_a_union_alias() {
         "
         type AppError = Parse | Net
 
-        fn route(error: AppError) -> Int
+        def route(error: AppError) -> Int
           match error
             Parse.BadDigit(pos) -> pos
             Parse.Empty -> 0
@@ -1222,7 +1222,7 @@ fn variant_pattern_matches_a_member_of_a_union_alias() {
 fn variant_pattern_shares_a_match_with_a_typed_binding() {
     let source = member_pattern_script(
         "
-        fn route(error: Parse | Net) -> Int
+        def route(error: Parse | Net) -> Int
           match error
             Parse.BadDigit(pos) -> pos
             Parse.Empty -> 0
@@ -1240,7 +1240,7 @@ fn variant_pattern_shares_a_match_with_a_typed_binding() {
 fn variant_patterns_that_miss_a_variant_name_the_variant() {
     let source = member_pattern_script(
         "
-        fn route(error: Parse | Net) -> Int
+        def route(error: Parse | Net) -> Int
           match error
             Parse.BadDigit(pos) -> pos
             Net.Timeout -> 1
@@ -1260,7 +1260,7 @@ fn variant_patterns_that_miss_a_variant_name_the_variant() {
 fn variant_patterns_that_miss_a_member_name_the_member() {
     let source = member_pattern_script(
         "
-        fn route(error: Parse | Net) -> Int
+        def route(error: Parse | Net) -> Int
           match error
             Parse.BadDigit(pos) -> pos
             Parse.Empty -> 0
@@ -1280,7 +1280,7 @@ fn variant_patterns_that_miss_a_member_name_the_member() {
 fn variant_pattern_after_a_typed_binding_of_its_member_warns_unreachable() {
     let source = member_pattern_script(
         "
-        fn route(error: Parse | Net) -> Int
+        def route(error: Parse | Net) -> Int
           match error
             _parse: Parse -> 0
             Parse.Empty -> 1
@@ -1303,7 +1303,7 @@ fn variant_pattern_after_a_typed_binding_of_its_member_warns_unreachable() {
 fn variant_pattern_of_a_type_outside_the_union_diagnoses() {
     let source = member_pattern_script(
         "
-        fn route(pet: Cat | Dog) -> Int
+        def route(pet: Cat | Dog) -> Int
           match pet
             Net.Timeout -> 1
             _ -> 0
@@ -1325,7 +1325,7 @@ fn struct_pattern_that_names_two_members_diagnoses() {
     // matches. The hint names a typed binding, which does.
     let source = member_pattern_script(
         "
-        fn open(item: Crate<Int> | Crate<String>) -> Int
+        def open(item: Crate<Int> | Crate<String>) -> Int
           match item
             Crate{item: _} -> 1
           end
@@ -1354,7 +1354,7 @@ fn struct_pattern_that_names_two_members_diagnoses() {
 fn or_pattern_rejects_a_variant_of_a_union_member() {
     let source = member_pattern_script(
         "
-        fn route(error: Parse | Net) -> Int
+        def route(error: Parse | Net) -> Int
           match error
             Parse.Empty | Net.Timeout -> 1
             _ -> 0
@@ -1384,7 +1384,7 @@ fn variant_pattern_of_an_unknown_variant_reports_one_error() {
     // variant. No union mismatch follows it.
     let source = member_pattern_script(
         "
-        fn route(error: Parse | Net) -> Int
+        def route(error: Parse | Net) -> Int
           match error
             Parse.Nope -> 1
             _ -> 0
@@ -1408,7 +1408,7 @@ fn variant_pattern_matches_a_member_of_a_generic_union() {
           value: Option<Int> | T
         end
 
-        fn pick<T>(holder: Holder<T>) -> Int
+        def pick<T>(holder: Holder<T>) -> Int
           match holder.value
             Option.Some(n) -> n
             Option.None -> -1
@@ -1537,7 +1537,7 @@ fn match_on_a_collapsed_field_takes_one_arm() {
 fn generic_return_union_collapses_at_the_call() {
     // `Int | T` at `T = Int` is `Int`, so the call fits an `Int` slot.
     let source = "
-        fn pick<T>(item: T, flag: Bool) -> Int | T
+        def pick<T>(item: T, flag: Bool) -> Int | T
           if flag
             return item
           end
@@ -1612,19 +1612,19 @@ fn variant_payload_widens_in_each_position_that_names_the_union() {
           Named{item: T}
         end
 
-        fn wrap(cat: Cat) -> Option<Pet>
+        def wrap(cat: Cat) -> Option<Pet>
           Option.Some(cat)
         end
 
-        fn adopt(cat: Cat) -> Result<Pet, String>
+        def adopt(cat: Cat) -> Result<Pet, String>
           Result.Ok(cat)
         end
 
-        fn refuse(cat: Cat) -> Result<Int, Pet>
+        def refuse(cat: Cat) -> Result<Int, Pet>
           Result.Err(cat)
         end
 
-        fn count(found: Option<Pet>) -> Int
+        def count(found: Option<Pet>) -> Int
           1
         end
 
@@ -1684,7 +1684,7 @@ fn tuple_literal_argument_widens_a_member_in_a_generic_call() {
     // arrives as `(String, Cat)`, and its second element widens.
     let source = pet_script(
         "
-        fn add<T>(items: List<T>, item: T) -> List<T>
+        def add<T>(items: List<T>, item: T) -> List<T>
           items.append(item)
         end
 
@@ -1810,11 +1810,11 @@ fn generic_call_takes_its_type_arguments_from_a_union_member() {
     // member sets the type parameters that no argument can set.
     let source = box_script(
         "
-        fn none<T> -> Option<T>
+        def none<T> -> Option<T>
           Option.None
         end
 
-        fn wrap<T>(item: T) -> Box<T>
+        def wrap<T>(item: T) -> Box<T>
           Box{value: item}
         end
 
@@ -1848,11 +1848,11 @@ fn union_member_sets_type_arguments_in_each_position_that_names_the_union() {
           slot: Slot
         end
 
-        fn make -> String | Box<Int32>
+        def make -> String | Box<Int32>
           Box{value: 3}
         end
 
-        fn count(slot: String | Box<Int32>) -> Int
+        def count(slot: String | Box<Int32>) -> Int
           1
         end
 
@@ -2158,7 +2158,7 @@ fn destructure_from_a_call_does_not_widen() {
     // call gives one value of type `(Dog, Int)`.
     let source = pet_script(
         "
-        fn step -> (Dog, Int)
+        def step -> (Dog, Int)
           (Dog{name: \"Rex\"}, 1)
         end
 

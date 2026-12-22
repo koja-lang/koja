@@ -40,7 +40,7 @@ enum Socket.Error
   # `Option.None` when the code belongs to another domain. Public so
   # the three error enums keep one shape. Not for callers to use.
   @doc false
-  fn from_code(code: Int) -> Option<SocketError>
+  def from_code(code: Int) -> Option<SocketError>
     # Mirrors `error_kind_code` in `crates/koja-runtime-posix/src/util.rs`.
 
     match code
@@ -62,14 +62,14 @@ enum Socket.Error
   # returns. Public only because `Socket` calls it. Not for callers to
   # use.
   @doc false
-  fn from_failure(result: Int) -> SocketError
+  def from_failure(result: Int) -> SocketError
     SocketError.from_code_or_unknown(-result)
   end
 
   @doc """
   Returns a human-readable description of the error.
   """
-  fn message(self) -> String
+  def message(self) -> String
     match self
       SocketError.AddressInUse -> "address already in use"
       SocketError.Closed -> "socket is closed"
@@ -85,7 +85,7 @@ enum Socket.Error
     end
   end
 
-  priv fn from_code_or_unknown(code: Int) -> SocketError
+  priv def from_code_or_unknown(code: Int) -> SocketError
     # A code above `ERRNO_BASE` is the base plus the raw OS errno of an
     # unmapped cause. A code equal to the base is a failure with no errno.
 

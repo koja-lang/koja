@@ -1,9 +1,9 @@
 struct Helper
-  fn add(a: Int, b: Int) -> Int
+  def add(a: Int, b: Int) -> Int
     a + b
   end
 
-  fn greet(name: String) -> String
+  def greet(name: String) -> String
     "hello, #{name}"
   end
 end

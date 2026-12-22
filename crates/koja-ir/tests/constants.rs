@@ -219,7 +219,7 @@ fn list_constant_builds_once_and_loads_per_read() {
     let source = "
         const PRIMES = [2, 3, 5]
 
-        fn first() -> Int
+        def first() -> Int
           PRIMES.length()
         end
 
@@ -736,7 +736,7 @@ fn read_through_a_carrier_body_orders_the_dependency_first() {
         end
 
         impl ListLiteral<String> for Roster
-          fn from_list(list: List<String>) -> Self
+          def from_list(list: List<String>) -> Self
             Roster{names: NAMES}
           end
         end
@@ -759,7 +759,7 @@ fn startup_cycle_through_a_carrier_body_diagnoses() {
         end
 
         impl ListLiteral<String> for Roster
-          fn from_list(list: List<String>) -> Self
+          def from_list(list: List<String>) -> Self
             STAFF
           end
         end

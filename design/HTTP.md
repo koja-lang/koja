@@ -1,4 +1,4 @@
-# HTTP: A Server, a Client, and One HTTP/2 Core
+a# HTTP: A Server, a Client, and One HTTP/2 Core
 
 **Status: draft (2026-11-12).** This document argues a position for
 how Koja serves and sends HTTP in production. The standard library
@@ -252,7 +252,7 @@ answers 400 today.
 struct Status
   code: Int
 
-  fn reason(self) -> String
+  def reason(self) -> String
 end
 ```
 
@@ -309,11 +309,11 @@ enum Parser.Error
 end
 
 struct Request.Parser
-  fn new(options: Parser.Options = Parser.Options{}) -> Request.Parser
-  fn feed(self, bytes: Binary) -> Request.Parser
-  fn next(self)
+  def new(options: Parser.Options = Parser.Options{}) -> Request.Parser
+  def feed(self, bytes: Binary) -> Request.Parser
+  def next(self)
     -> (Request.Parser, Option<Request.Parser.Event>) ! Parser.Error
-  fn rest(self) -> Binary
+  def rest(self) -> Binary
 end
 
 enum Request.Parser.Event
@@ -389,13 +389,13 @@ A client reads a response with the second parser.
 
 ```koja
 struct Response.Parser
-  fn new(method: Method, options: Parser.Options = Parser.Options{})
+  def new(method: Method, options: Parser.Options = Parser.Options{})
     -> Response.Parser
-  fn feed(self, bytes: Binary) -> Response.Parser
-  fn finish(self) -> Response.Parser
-  fn next(self)
+  def feed(self, bytes: Binary) -> Response.Parser
+  def finish(self) -> Response.Parser
+  def next(self)
     -> (Response.Parser, Option<Response.Parser.Event>) ! Parser.Error
-  fn rest(self) -> Binary
+  def rest(self) -> Binary
 end
 
 enum Response.Parser.Event
@@ -508,7 +508,7 @@ enum Error
   Timeout
 end
 
-fn get(url: String, timeout: Option<Duration> = Option.None)
+def get(url: String, timeout: Option<Duration> = Option.None)
   -> Response ! Error | SocketError | IOError | TLSError
 ```
 
@@ -588,7 +588,7 @@ HTTP is the caller.
 
 ```koja
 protocol IO.Writer<E>
-  fn write(
+  def write(
     self,
     data: Binary | String,
     options: WriterOptions = WriterOptions{},
@@ -597,7 +597,7 @@ protocol IO.Writer<E>
   @doc """
   Writes all of `data`. Calls `write` until every byte is out.
   """
-  fn write_all(
+  def write_all(
     self,
     data: Binary | String,
     options: WriterOptions = WriterOptions{},
@@ -658,14 +658,14 @@ runtime check.
 
 ```koja
 struct ClientConnection
-  fn new(settings: Settings) -> ClientConnection
-  fn request(self, request: Request)
+  def new(settings: Settings) -> ClientConnection
+  def request(self, request: Request)
     -> (ClientConnection, StreamID) ! Error
 end
 
 struct ServerConnection
-  fn new(settings: Settings) -> ServerConnection
-  fn respond(self, stream: StreamID, response: Response)
+  def new(settings: Settings) -> ServerConnection
+  def respond(self, stream: StreamID, response: Response)
     -> ServerConnection ! Error
 end
 ```

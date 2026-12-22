@@ -50,7 +50,7 @@ fn doc_string_on_protocol_is_accepted() {
     let source = "
         @doc \"Things that can render to a string.\"
         protocol Show
-          fn show(self) -> String
+          def show(self) -> String
         end
         ";
     typecheck(&dedent(source));
@@ -61,7 +61,7 @@ fn doc_string_on_protocol_method_is_accepted() {
     let source = "
         protocol Show
           @doc \"Render `self` as a String.\"
-          fn show(self) -> String
+          def show(self) -> String
         end
         ";
     typecheck(&dedent(source));
@@ -127,7 +127,7 @@ fn doc_false_on_protocol_is_accepted() {
     let source = "
         @doc false
         protocol Hidden
-          fn op(self) -> Int
+          def op(self) -> Int
         end
         ";
     typecheck(&dedent(source));
@@ -138,8 +138,8 @@ fn doc_false_on_protocol_method_is_accepted() {
     let source = "
         protocol Visible
           @doc false
-          fn private_helper(self) -> Int
-          fn public_op(self) -> Int
+          def private_helper(self) -> Int
+          def public_op(self) -> Int
         end
         ";
     typecheck(&dedent(source));
@@ -149,7 +149,7 @@ fn doc_false_on_protocol_method_is_accepted() {
 fn doc_string_on_top_level_priv_fn_is_rejected() {
     let source = "
         @doc \"Internal helper.\"
-        priv fn helper -> Int
+        priv def helper -> Int
           7
         end
 
@@ -166,7 +166,7 @@ fn doc_string_on_top_level_priv_fn_is_rejected() {
 fn doc_false_on_top_level_priv_fn_is_rejected() {
     let source = "
         @doc false
-        priv fn helper -> Int
+        priv def helper -> Int
           7
         end
 
@@ -186,7 +186,7 @@ fn doc_string_on_type_body_priv_fn_is_rejected() {
           x: Int
 
           @doc \"Internal helper.\"
-          priv fn shift(self) -> Int
+          priv def shift(self) -> Int
             self.x + 1
           end
         end
@@ -199,7 +199,7 @@ fn doc_string_on_type_body_priv_fn_is_rejected() {
 fn doc_string_on_public_top_level_fn_is_accepted() {
     let source = "
         @doc \"Adds one.\"
-        fn bump(n: Int) -> Int
+        def bump(n: Int) -> Int
           n + 1
         end
 
@@ -250,7 +250,7 @@ fn doc_string_on_priv_protocol_is_rejected() {
         "
         @doc \"Internal contract.\"
         priv protocol Marked
-          fn mark(self) -> Int
+          def mark(self) -> Int
         end
         ",
         "protocol",
@@ -318,7 +318,7 @@ fn non_doc_annotation_on_protocol_still_diagnoses() {
     let source = "
         @derive
         protocol Show
-          fn show(self) -> String
+          def show(self) -> String
         end
         ";
 
@@ -330,7 +330,7 @@ fn non_doc_annotation_on_protocol_method_still_diagnoses() {
     let source = "
         protocol Show
           @derive
-          fn show(self) -> String
+          def show(self) -> String
         end
         ";
 

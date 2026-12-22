@@ -2,7 +2,7 @@
 //! module through the shared [`compile_packages`] sequence. The host
 //! `main` runs `script.blocks` as PID 1
 //! ([`crate::main_wrapper::emit_script_main`]), since script mode has
-//! no `fn main` item.
+//! no `def main` item.
 
 use koja_ir::IRScript;
 

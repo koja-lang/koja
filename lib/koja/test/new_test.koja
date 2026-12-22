@@ -90,7 +90,7 @@ test "run scaffolds a complete project"
   )
 end
 
-priv fn check_marker<E>(
+priv def check_marker<E>(
   contents: Result<String, E>,
   marker: String,
   label: String,
@@ -100,7 +100,7 @@ priv fn check_marker<E>(
   assert text.contains?(marker), "#{label} is missing `#{marker}`"
 end
 
-priv fn cleanup_scaffold(name: String)
+priv def cleanup_scaffold(name: String)
   File.delete("#{name}/koja.toml")
   File.delete("#{name}/.gitignore")
   File.delete("#{name}/AGENTS.md")

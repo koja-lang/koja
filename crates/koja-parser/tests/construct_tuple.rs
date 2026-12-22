@@ -18,7 +18,7 @@ fn function_body(source: &str) -> Vec<Statement> {
 fn tuple_literal() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           x = (1, \"two\")
         end
         ",
@@ -33,7 +33,7 @@ fn tuple_literal() {
 fn nested_tuple_literal() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           x = (1, (2, 3))
         end
         ",
@@ -48,7 +48,7 @@ fn nested_tuple_literal() {
 fn single_element_parens_stay_a_group() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           x = (1)
         end
         ",
@@ -60,7 +60,7 @@ fn single_element_parens_stay_a_group() {
 fn tuple_literal_rejects_trailing_comma() {
     parse_failing_with(
         "
-        fn run
+        def run
           x = (1, 2,)
         end
         ",
@@ -72,7 +72,7 @@ fn tuple_literal_rejects_trailing_comma() {
 fn tuple_type_annotation() {
     let body = function_body(
         "
-        fn run
+        def run
           x: (Int, String) = (1, \"two\")
         end
         ",
@@ -94,7 +94,7 @@ fn tuple_type_annotation() {
 fn tuple_type_rejects_trailing_comma() {
     parse_failing_with(
         "
-        fn run
+        def run
           x: (Int, String,) = (1, \"two\")
         end
         ",
@@ -106,7 +106,7 @@ fn tuple_type_rejects_trailing_comma() {
 fn destructure_statement() {
     let body = function_body(
         "
-        fn run
+        def run
           (a, _, (b, c)) = value()
         end
         ",
@@ -127,7 +127,7 @@ fn destructure_statement() {
 fn destructure_rejects_refutable_elements() {
     let result = parse_failing_with(
         "
-        fn run
+        def run
           (a, 1) = value()
         end
         ",
@@ -140,7 +140,7 @@ fn destructure_rejects_refutable_elements() {
 fn tuple_match_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match pair
             (1, second) -> second
             (_, _) -> 0
@@ -159,7 +159,7 @@ fn tuple_match_pattern() {
 fn tuple_pattern_rejects_trailing_comma() {
     parse_failing_with(
         "
-        fn run
+        def run
           match pair
             (a, b,) -> a
           end

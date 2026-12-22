@@ -234,12 +234,12 @@ priv struct Watcher: Process<TCPSocket, WatchMsg | IOReady, IOReady>
   caller: Option<ReplyTo<IOReady>> = Option.None
   ready: Option<IOReady> = Option.None
 
-  fn start(socket: TCPSocket) -> Self ! Process.StopReason
+  def start(socket: TCPSocket) -> Self ! Process.StopReason
     socket.descriptor().watch(Interest.Readable)
     Watcher{}
   end
 
-  fn handle(self, msg: WatchMsg | IOReady, from: Option<ReplyTo<IOReady>>)
+  def handle(self, msg: WatchMsg | IOReady, from: Option<ReplyTo<IOReady>>)
     -> Process.Step<Self>
 
     match msg
@@ -256,7 +256,7 @@ priv struct Watcher: Process<TCPSocket, WatchMsg | IOReady, IOReady>
   end
 end
 
-priv fn bind_loopback_udp -> (UDPSocket, Int) ! Test.Failure
+priv def bind_loopback_udp -> (UDPSocket, Int) ! Test.Failure
   attempts = 0
 
   while attempts < 20
@@ -271,7 +271,7 @@ priv fn bind_loopback_udp -> (UDPSocket, Int) ! Test.Failure
   fail "could not bind a loopback UDP test socket"
 end
 
-priv fn bind_loopback_tcp -> (TCPListener, Int) ! Test.Failure
+priv def bind_loopback_tcp -> (TCPListener, Int) ! Test.Failure
   attempts = 0
 
   while attempts < 20

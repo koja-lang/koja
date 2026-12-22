@@ -4,7 +4,7 @@ struct EncodedPoint
 end
 
 impl Encoding for EncodedPoint
-  fn to_json(self) -> Value
+  def to_json(self) -> Value
     ["x": self.x.to_json(), "y": self.y.to_json()]
   end
 end

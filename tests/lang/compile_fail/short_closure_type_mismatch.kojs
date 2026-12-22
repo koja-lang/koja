@@ -1,4 +1,4 @@
-fn apply(x: Int, f: (Int -> String)) -> String
+def apply(x: Int, f: (Int -> String)) -> String
   f(x)
 end
 

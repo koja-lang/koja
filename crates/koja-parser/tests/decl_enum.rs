@@ -152,7 +152,7 @@ fn enum_with_inline_methods() {
           Yellow
           Green
 
-          fn next(self) -> Light
+          def next(self) -> Light
             Light.Red
           end
         end

@@ -5,8 +5,8 @@
 //! entry count, then one indented `<id> <kind> <qualified_name> @<span>`
 //! row per entry, ordered by id so AST `<id>` references line up
 //! one-to-one with rows here. Function entries render their signature
-//! inline (`fn (p: Global.Int) -> Global.Int`). Unlifted functions
-//! render as `fn <unlifted>`.
+//! inline (`def (p: Global.Int) -> Global.Int`). Unlifted functions
+//! render as `def <unlifted>`.
 //!
 //! Always trailing-newline-terminated. Empty registries render just
 //! the header.

@@ -28,17 +28,17 @@ use common::{
 /// impl's own bound.
 const CODEC: &str = "
     protocol Encodable
-      fn to_wire(self) -> String
+      def to_wire(self) -> String
     end
 
     impl Encodable for String
-      fn to_wire(self) -> String
+      def to_wire(self) -> String
         self
       end
     end
 
     impl Encodable for List<T: Encodable>
-      fn to_wire(self) -> String
+      def to_wire(self) -> String
         result = \"[\"
 
         for item in self
@@ -49,7 +49,7 @@ const CODEC: &str = "
       end
     end
 
-    fn render<T: Encodable>(value: T) -> String
+    def render<T: Encodable>(value: T) -> String
       value.to_wire()
     end
 ";
@@ -128,7 +128,7 @@ fn discharge_rejects_unsatisfying_instantiation() {
 fn generic_threading_requires_the_declared_bound() {
     typecheck_script(&dedent(&codec_script(
         "
-        fn wrap<U: Encodable>(xs: List<U>) -> String
+        def wrap<U: Encodable>(xs: List<U>) -> String
           render(xs)
         end
 
@@ -138,7 +138,7 @@ fn generic_threading_requires_the_declared_bound() {
     assert_script_fails_with(
         &codec_script(
             "
-            fn wrap<U>(xs: List<U>) -> String
+            def wrap<U>(xs: List<U>) -> String
               render(xs)
             end
 
@@ -174,11 +174,11 @@ fn bound_on_concrete_target_arg_rejected() {
     assert_script_fails_with(
         "
         protocol Encodable
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
         end
 
         impl Encodable for List<Int: Encodable>
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
             \"nope\"
           end
         end

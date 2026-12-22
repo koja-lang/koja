@@ -3,7 +3,7 @@ The summary line the human reporters end with. Counts that are zero
 for crashes, timeouts, and skips are left out, so the common line is
 `12 successful tests. 0 failures.`
 """
-fn summary_line(summary: Summary, color: Bool) -> String
+def summary_line(summary: Summary, color: Bool) -> String
   palette = Palette{color: color}
   parts: List<String> = [
     "#{summary.passed} successful tests.",
@@ -31,7 +31,7 @@ end
 # `Failures:` header, then the skipped lines under `Skipped:`, then the
 # summary line. In the short style the blocks have no headers and no
 # blank lines, one rendered line per entry.
-priv fn print_tail(
+priv def print_tail(
   failures: List<String>,
   skips: List<String>,
   summary: Summary,
@@ -78,7 +78,7 @@ end
 
 # Renders `outcome` for the failures block in `style`. A pass or a
 # skip renders as nothing, because neither belongs in that block.
-priv fn failure_entry(spec: Spec, outcome: Outcome, style: Style, color: Bool)
+priv def failure_entry(spec: Spec, outcome: Outcome, style: Style, color: Bool)
   -> Option<String>
 
   if outcome.ok?() or outcome.skipped?()
@@ -92,11 +92,11 @@ priv fn failure_entry(spec: Spec, outcome: Outcome, style: Style, color: Bool)
 end
 
 # The one-line skipped entry for the summary block, in both styles.
-priv fn skip_entry(spec: Spec, outcome: Outcome) -> Option<String>
+priv def skip_entry(spec: Spec, outcome: Outcome) -> Option<String>
   outcome.skipped?() ? Option.Some(render_short(spec, outcome)) : Option.None
 end
 
-priv fn push(list: List<String>, entry: Option<String>) -> List<String>
+priv def push(list: List<String>, entry: Option<String>) -> List<String>
   match entry
     Option.Some(text) -> list.append(text)
     Option.None -> list

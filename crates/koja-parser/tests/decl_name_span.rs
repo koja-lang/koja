@@ -37,7 +37,7 @@ fn items(source: &str) -> (String, Vec<Item>) {
 fn function_name_span() {
     let (source, items) = items(
         "
-        priv fn greet(name: String) -> String
+        priv def greet(name: String) -> String
           name
         end
         ",
@@ -55,7 +55,7 @@ fn struct_and_inline_method_name_spans() {
         struct Point<T>
           x: T
 
-          fn origin -> Point<T>
+          def origin -> Point<T>
             Point{x: 0}
           end
         end
@@ -111,7 +111,7 @@ fn builtin_name_span() {
         "
         builtin List<T>
           @intrinsic
-          fn len(self) -> Int
+          def len(self) -> Int
         end
         ",
     );
@@ -126,7 +126,7 @@ fn protocol_and_method_name_spans() {
     let (source, items) = items(
         "
         protocol Shape
-          fn area(self) -> Float
+          def area(self) -> Float
         end
         ",
     );

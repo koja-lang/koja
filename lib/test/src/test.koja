@@ -36,7 +36,7 @@ struct Assertion
   @doc """
   The short diagnostic line for this assertion.
   """
-  fn render(self) -> String
+  def render(self) -> String
     head = "#{self.file}:#{self.line}:#{self.column}: failure: assert #{self.expression}"
 
     operands =
@@ -67,7 +67,7 @@ Call it with `try`. The `Err` payload becomes `Failure.Error` with its
 conn = try Test.require(connect_trust())
 ```
 """
-fn require<T, E>(outcome: Result<T, E>) -> T ! Failure
+def require<T, E>(outcome: Result<T, E>) -> T ! Failure
   match outcome
     Result.Ok(value) -> value
     Result.Err(error) -> fail Failure.Error("#{error}")
@@ -84,7 +84,7 @@ if System.get_env("DATABASE_URL") == Option.None
 end
 ```
 """
-fn skip(reason: String) ! Failure
+def skip(reason: String) ! Failure
   fail Failure.Skipped(reason)
 end
 
@@ -97,7 +97,7 @@ after five seconds is `false` as well.
 assert Test.crashes(() -> list.get(5).unwrap())
 ```
 """
-fn crashes<R>(body: (-> R)) -> Bool
+def crashes<R>(body: (-> R)) -> Bool
   match Task.await(Task.async(body))
     Result.Ok(_) -> false
     Result.Err(Process.CallError.ProcessDown) -> true
@@ -112,7 +112,7 @@ generated harness calls this from its entry process, monitors the
 handle, and turns the runner's exit into the exit status. An unknown
 reporter name falls back to `dots` with one warning on stderr.
 """
-fn run(plan: Plan, options: Options) -> Ref<SpecDone | Process.ExitSignal, ()>
+def run(plan: Plan, options: Options) -> Ref<SpecDone | Process.ExitSignal, ()>
   match options.reporter
     "trace" ->
       spawn Runner.start(
@@ -158,7 +158,7 @@ impl StringLiteral for Failure
   Lets `fail "message"` type check on a `Test.Failure` channel. The
   literal becomes `Failure.Error`.
   """
-  fn from_string(value: String) -> Self
+  def from_string(value: String) -> Self
     Failure.Error(value)
   end
 end
@@ -168,7 +168,7 @@ impl Debug for Failure
   Renders the failure in the short diagnostic style, one line per
   failure: `file:line:column: failure: assert expr (left: a, right: b)`.
   """
-  fn format(self) -> String
+  def format(self) -> String
     match self
       Failure.Assertion(assertion) -> assertion.render()
       Failure.Error(message) -> message

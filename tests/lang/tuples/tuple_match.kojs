@@ -3,7 +3,7 @@
 # Tuple patterns in match cover literal elements, bindings, wildcards,
 # nesting, guards, and struct elements.
 
-fn describe(pair: (Int, Int)) -> String
+def describe(pair: (Int, Int)) -> String
   match pair
     (0, 0) -> "origin"
     (0, y) -> "on y axis at #{y}"
@@ -20,7 +20,7 @@ IO.puts(describe((5, 5)))
 IO.puts(describe((1, 2)))
 
 # Nested tuple patterns with mixed element kinds.
-fn classify(item: (String, (Int, Bool))) -> String
+def classify(item: (String, (Int, Bool))) -> String
   match item
     ("a", (n, true)) -> "a-live-#{n}"
     ("a", (_, false)) -> "a-dead"

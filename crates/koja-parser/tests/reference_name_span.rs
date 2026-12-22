@@ -112,7 +112,7 @@ fn generic_type_path_has_one_span_per_segment() {
 fn method_chain_records_each_method_name_span() {
     let (source, body) = first_function_body(
         "
-        fn run(items: List<Int>) -> Int
+        def run(items: List<Int>) -> Int
           items.filter(x -> x > 1).len()
         end
         ",
@@ -138,7 +138,7 @@ fn method_chain_records_each_method_name_span() {
 fn field_access_records_field_span() {
     let (source, body) = first_function_body(
         "
-        fn x_of(point: Point) -> Int
+        def x_of(point: Point) -> Int
           point.x
         end
         ",
@@ -153,7 +153,7 @@ fn field_access_records_field_span() {
 fn function_reference_has_one_span_per_segment() {
     let (source, body) = first_function_body(
         "
-        fn pick -> fn (Int, Int) -> Int
+        def pick -> fn (Int, Int) -> Int
           &Math.add/2
         end
         ",
@@ -169,7 +169,7 @@ fn function_reference_has_one_span_per_segment() {
 fn enum_and_constructor_patterns_record_spans() {
     let (source, body) = first_function_body(
         "
-        fn describe(value: Option<Int>) -> Int
+        def describe(value: Option<Int>) -> Int
           match value
             Option.Some(n) -> n
             Some(n) -> n
@@ -241,7 +241,7 @@ fn enum_and_constructor_patterns_record_spans() {
 fn constructions_record_type_path_spans() {
     let (source, body) = first_function_body(
         "
-        fn build -> Point
+        def build -> Point
           p = Point { x: 1 }
           Process.ExitSignal.Normal
         end
@@ -267,7 +267,7 @@ fn constructions_record_type_path_spans() {
 fn params_type_params_and_closure_params_record_name_spans() {
     let (source, ast) = file(
         "
-        fn apply<T: Debug>(value: T, f: fn (T) -> T) -> T
+        def apply<T: Debug>(value: T, f: fn (T) -> T) -> T
           g = fn(item: T) -> T
             f(item)
           end
@@ -298,7 +298,7 @@ fn params_type_params_and_closure_params_record_name_spans() {
 fn assignment_targets_record_segment_spans() {
     let (source, body) = first_function_body(
         "
-        fn move(point: Point) -> Point
+        def move(point: Point) -> Point
           point.x = 5
           total = 1
           point

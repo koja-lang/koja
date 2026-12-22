@@ -36,7 +36,7 @@ use common::{
 #[test]
 fn identity_function_monomorphizes_at_each_concrete_arg() {
     let source = "
-        fn id<T>(x: T) -> T
+        def id<T>(x: T) -> T
           x
         end
 
@@ -68,7 +68,7 @@ fn identity_function_monomorphizes_at_each_concrete_arg() {
 #[test]
 fn idempotent_calls_dedupe_to_one_function_per_arg_set() {
     let source = "
-        fn id<T>(x: T) -> T
+        def id<T>(x: T) -> T
           x
         end
 
@@ -88,7 +88,7 @@ fn idempotent_calls_dedupe_to_one_function_per_arg_set() {
 #[test]
 fn multi_param_function_mangles_args_in_declaration_order() {
     let source = "
-        fn pick<T, U>(a: T, b: U) -> T
+        def pick<T, U>(a: T, b: U) -> T
           a
         end
 
@@ -119,11 +119,11 @@ fn multi_param_function_mangles_args_in_declaration_order() {
 #[test]
 fn generic_function_calling_another_generic_cascades_through_worklist() {
     let source = "
-        fn id<T>(x: T) -> T
+        def id<T>(x: T) -> T
           x
         end
 
-        fn passthrough<U>(y: U) -> U
+        def passthrough<U>(y: U) -> U
           id(y)
         end
 
@@ -146,7 +146,7 @@ fn generic_function_called_with_user_struct_includes_struct_in_mangle() {
           n: Int
         end
 
-        fn id<T>(x: T) -> T
+        def id<T>(x: T) -> T
           x
         end
 
@@ -168,7 +168,7 @@ fn generic_function_called_with_generic_arg_yields_nested_mangle() {
           value: T
         end
 
-        fn id<T>(x: T) -> T
+        def id<T>(x: T) -> T
           x
         end
 
@@ -195,7 +195,7 @@ fn method_on_generic_struct_monomorphizes_with_struct_mangled_prefix() {
           a: T
           b: U
 
-          fn first(self) -> T
+          def first(self) -> T
             self.a
           end
         end
@@ -227,7 +227,7 @@ fn method_on_generic_struct_for_distinct_args_mints_distinct_methods() {
           a: T
           b: U
 
-          fn first(self) -> T
+          def first(self) -> T
             self.a
           end
         end
@@ -258,7 +258,7 @@ fn widening_into_a_union_with_a_type_parameter_lowers_to_union_wrap() {
     // `Int | List<T>`. Monomorphization must substitute that target,
     // or the lowering meets `T` and panics.
     let source = "
-        fn wrap<T>(item: T) -> Int | List<T>
+        def wrap<T>(item: T) -> Int | List<T>
           [item]
         end
 
@@ -285,7 +285,7 @@ fn widening_of_a_type_parameter_value_lowers_to_union_wrap_on_each_return() {
     // The union is `Int | T`, so the type parameter is a member. The
     // early return widens `item` and the tail widens `0`.
     let source = "
-        fn pick<T>(item: T, flag: Bool) -> Int | T
+        def pick<T>(item: T, flag: Bool) -> Int | T
           if flag
             return item
           end
@@ -316,7 +316,7 @@ fn widening_into_a_typed_local_of_a_generic_body_lowers_to_union_wrap() {
     // The widening target is the annotation of the local `held`, not
     // the return type.
     let source = "
-        fn hold<T>(item: T) -> Int
+        def hold<T>(item: T) -> Int
           held: Int | List<T> = [item]
 
           match held
@@ -345,7 +345,7 @@ fn widening_in_a_method_of_a_generic_struct_lowers_to_union_wrap() {
         struct Holder<T>
           value: T
 
-          fn either(self, flag: Bool) -> Int | T
+          def either(self, flag: Bool) -> Int | T
             if flag
               return self.value
             end
@@ -378,7 +378,7 @@ fn widening_into_a_union_that_collapses_lowers_to_no_union_wrap() {
     // `Int | T` at `T = Int` is `Int`. The two widenings that the
     // typecheck records in the body then have nothing to wrap.
     let source = "
-        fn pick<T>(item: T, flag: Bool) -> Int | T
+        def pick<T>(item: T, flag: Bool) -> Int | T
           if flag
             return item
           end
@@ -413,7 +413,7 @@ fn typed_binding_of_a_type_parameter_narrows_at_a_union_argument() {
         struct Holder<T>
           value: Int | T
 
-          fn kind(self) -> String
+          def kind(self) -> String
             match self.value
               n: Int -> n.format()
               rest: T -> rest.format()

@@ -1681,12 +1681,12 @@ mod tests {
 
     /// `abs` has no shim, so it resolves through the running
     /// process (libc).
-    const LIBC_EXTERN: &str = "struct FFI\n  @extern \"C\"\n  fn abs(x: Int32) -> Int32\nend\n\
+    const LIBC_EXTERN: &str = "struct FFI\n  @extern \"C\"\n  def abs(x: Int32) -> Int32\nend\n\
                                FFI.abs(-1).print()\n";
 
     /// A `@link` library that exists nowhere, so the loader misses.
     const MISSING_EXTERN: &str = "struct FFI\n  @extern \"C\"\n  @link \"koja_no_such_lib\"\n  \
-                                  fn koja_no_such_fn(x: Int32) -> Int32\nend\n\
+                                  def koja_no_such_fn(x: Int32) -> Int32\nend\n\
                                   FFI.koja_no_such_fn(-1).print()\n";
 
     fn settle(choice: BackendChoice, source: &str) -> Result<Settled, Vec<Unresolved>> {

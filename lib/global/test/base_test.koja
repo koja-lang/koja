@@ -83,7 +83,7 @@ test "decode16 rejects malformed input"
   assert Base.decode16("4g") == Result.Err(Base.Error.InvalidCharacter("g"))
 end
 
-priv fn every_byte -> Binary
+priv def every_byte -> Binary
   all: Binary = <<>>
   i = 0
 

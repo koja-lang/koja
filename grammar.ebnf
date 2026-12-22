@@ -131,7 +131,7 @@ protocol_decl = { annotation } , [ "priv" ] , "protocol" , decl_path , [ type_pa
                 { protocol_method } ,
                 "end" ;
 
-protocol_method = { annotation } , "fn" , IDENT , [ type_params ] ,
+protocol_method = { annotation } , "def" , IDENT , [ type_params ] ,
                   [ "(" , [ param_list ] , ")" ] , [ return_signature ] ,
                   [ { statement } , "end" ] ;
 
@@ -176,13 +176,16 @@ type_alias = "type" , TYPE_IDENT , "=" , type_expr ;
 (* 5. Functions                                                               *)
 (* ========================================================================== *)
 
-function_decl = { annotation } , [ "priv" ] , "fn" , IDENT , [ type_params ] ,
+function_decl = { annotation } , [ "priv" ] , "def" , IDENT , [ type_params ] ,
                 [ "(" , [ param_list ] , ")" ] , [ return_signature ] ,
                 [ { statement } , "end" ] ;
                 (* Body is optional: `@extern "C"` declarations omit the body and `end`. *)
 
+(* The old spelling `fn name(...)` of a function or a protocol method still
+   parses in 0.22. `koja format` prints it as `def name(...)`. *)
+
 (* `-> T ! E` is notation for `-> Result<T, E>`. The error type may be a
-   union. A bare `! E` declares a unit success, so `fn run(args) ! String`
+   union. A bare `! E` declares a unit success, so `def run(args) ! String`
    means `-> () ! String`. See section 7 for `try`, `fail`, and `rescue`. *)
 return_signature = ( "->" , type_expr , [ "!" , type_expr ] )
                  | ( "!" , type_expr ) ;
@@ -617,8 +620,8 @@ any_char_except_triple_quote_backslash  = ? any character except a triple double
 (* Reserved keywords                                                          *)
 (* ========================================================================== *)
 
-(* after, alias, assert, break, cond, const, else, end, enum, extend,    *)
-(* fail, false, fn, for, if, impl, in, loop, match, not, priv,           *)
+(* after, alias, assert, break, cond, const, def, else, end, enum,       *)
+(* extend, fail, false, fn, for, if, impl, in, loop, match, not, priv,   *)
 (* protocol, receive, rescue, return, self, spawn, struct, test, true,   *)
 (* try, type, unless, when, while                                        *)
 (*                                                                       *)

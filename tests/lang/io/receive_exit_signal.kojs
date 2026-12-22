@@ -9,22 +9,22 @@ alias Process.StopReason
 # has to be declared before the receive when both live in the entry
 # block. Both backends must agree.
 struct Watcher: Process<(), ExitSignal, Int>
-  fn start(config: ()) -> Result<Self, StopReason>
+  def start(config: ()) -> Result<Self, StopReason>
     Result.Ok(Watcher{})
   end
 
-  fn handle(self, msg: ExitSignal, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: ExitSignal, from: Option<ReplyTo<Int>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     task = Task.async(fn () -> Int Kernel.panic("boom") end)
     Process.monitor(task.pid())
     IO.puts("watcher: #{self.wait_exit()}")
     StopReason.Normal
   end
 
-  priv fn wait_exit(self) -> String
+  priv def wait_exit(self) -> String
     receive
       envelope: (ExitSignal, Option<ReplyTo<Int>>) ->
         (signal, _) = envelope
@@ -48,16 +48,16 @@ end
 # the first statement of `run` itself, where the entry block holds the
 # receive directly.
 struct FirstStatement: Process<Ref<(), Int>, ExitSignal, Int>
-  fn start(target: Ref<(), Int>) -> Result<Self, StopReason>
+  def start(target: Ref<(), Int>) -> Result<Self, StopReason>
     Process.monitor(target.pid())
     Result.Ok(FirstStatement{})
   end
 
-  fn handle(self, msg: ExitSignal, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: ExitSignal, from: Option<ReplyTo<Int>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     receive
       envelope: (ExitSignal, Option<ReplyTo<Int>>) ->
         (message, _) = envelope
@@ -73,7 +73,7 @@ struct FirstStatement: Process<Ref<(), Int>, ExitSignal, Int>
   end
 end
 
-fn wait_for(target: Ref<ExitSignal, Int>)
+def wait_for(target: Ref<ExitSignal, Int>)
   started = Instant.now()
 
   while target.alive?() and started.elapsed().to_milliseconds() < 5000

@@ -13,7 +13,7 @@ use common::first_function_expr;
 fn struct_construction_with_fields() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           p = Point { x: 1, y: 2 }
         end
         ",
@@ -33,7 +33,7 @@ fn struct_construction_with_fields() {
 fn struct_construction_with_no_fields() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           o = Origin {}
         end
         ",
@@ -48,7 +48,7 @@ fn struct_construction_with_no_fields() {
 fn enum_construction_unit_variant() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           c = Color.Red
         end
         ",
@@ -71,7 +71,7 @@ fn enum_construction_unit_variant() {
 fn enum_construction_tuple_variant() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           s = Shape.Rect(10, 20)
         end
         ",
@@ -92,7 +92,7 @@ fn enum_construction_tuple_variant() {
 fn enum_construction_struct_variant() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           s = Event.Resize { width: 1, height: 2 }
         end
         ",
@@ -119,7 +119,7 @@ fn package_dot_type_with_braces_parses_as_enum_construction() {
     // flip it.
     let expr = first_function_expr(
         "
-        fn run
+        def run
           x = Pkg.Point { x: 1, y: 2 }
         end
         ",
@@ -142,7 +142,7 @@ fn package_dot_type_with_braces_parses_as_enum_construction() {
 fn nested_package_qualified_enum_path() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           x = Pkg.Color.Red
         end
         ",

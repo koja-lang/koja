@@ -33,7 +33,7 @@ struct IO.Descriptor
   `interest` or `timeout` passes. Returns `true` when the wait ended on
   the timeout, `false` when the I/O reactor detected readiness.
   """
-  fn block(self, interest: Interest, timeout: Option<Duration> = Option.None)
+  def block(self, interest: Interest, timeout: Option<Duration> = Option.None)
     -> Bool
 
     timed_out = koja_io_block(
@@ -48,7 +48,7 @@ struct IO.Descriptor
   @doc """
   Closes the file descriptor.
   """
-  fn close(self) ! IOError
+  def close(self) ! IOError
     result = koja_fd_close(self.raw)
 
     if result < 0
@@ -60,7 +60,7 @@ struct IO.Descriptor
   Removes this file descriptor from I/O readiness monitoring. No
   further `IO.Ready` messages arrive for it.
   """
-  fn unwatch(self)
+  def unwatch(self)
     koja_rt_unwatch_fd(self.raw)
   end
 
@@ -71,18 +71,18 @@ struct IO.Descriptor
   fires once, so call `watch` again after each message to keep
   receiving them.
   """
-  fn watch(self, interest: Interest)
+  def watch(self, interest: Interest)
     koja_rt_watch_fd(self.raw, interest_code(interest))
   end
 
-  priv fn interest_code(interest: Interest) -> Int
+  priv def interest_code(interest: Interest) -> Int
     match interest
       Interest.Readable -> 0
       Interest.Writable -> 1
     end
   end
 
-  priv fn timeout_ms(timeout: Option<Duration>) -> Int
+  priv def timeout_ms(timeout: Option<Duration>) -> Int
     match timeout
       Option.None -> -1
       Option.Some(duration) -> duration.to_milliseconds()
@@ -90,10 +90,10 @@ struct IO.Descriptor
   end
 
   @extern "C"
-  priv fn koja_fd_close(fd: Int32) -> Int32
+  priv def koja_fd_close(fd: Int32) -> Int32
 
   @extern "C"
-  priv fn koja_fd_read(
+  priv def koja_fd_read(
     fd: Int32,
     buffer: CPtr<UInt8>,
     count: Int64,
@@ -101,7 +101,7 @@ struct IO.Descriptor
   ) -> Int64
 
   @extern "C"
-  priv fn koja_fd_write(
+  priv def koja_fd_write(
     fd: Int32,
     data: CPtr<UInt8>,
     len: Int64,
@@ -109,13 +109,13 @@ struct IO.Descriptor
   ) -> Int64
 
   @extern "C"
-  priv fn koja_io_block(fd: Int32, interest: Int64, timeout_ms: Int64) -> Int64
+  priv def koja_io_block(fd: Int32, interest: Int64, timeout_ms: Int64) -> Int64
 
   @extern "C"
-  priv fn koja_rt_unwatch_fd(fd: Int32)
+  priv def koja_rt_unwatch_fd(fd: Int32)
 
   @extern "C"
-  priv fn koja_rt_watch_fd(fd: Int32, interest: Int64)
+  priv def koja_rt_watch_fd(fd: Int32, interest: Int64)
 end
 
 impl IO.Reader<IOError> for IO.Descriptor
@@ -124,7 +124,7 @@ impl IO.Reader<IOError> for IO.Descriptor
   binary at end of stream. With `options.timeout` set, the read fails
   with `IO.Error.TimedOut` once that much time passes with no data.
   """
-  fn read(self, count: Int, options: ReaderOptions) -> Binary ! IOError
+  def read(self, count: Int, options: ReaderOptions) -> Binary ! IOError
     buffer: CPtr<UInt8> = CPtr.alloc(count)
 
     result = IO.Descriptor.koja_fd_read(
@@ -152,7 +152,9 @@ impl IO.Writer<IOError> for IO.Descriptor
   `IO.Error.TimedOut` once that much time passes with the descriptor
   still not writable.
   """
-  fn write(self, data: Binary | String, options: WriterOptions) -> Int ! IOError
+  def write(self, data: Binary | String, options: WriterOptions)
+    -> Int ! IOError
+
     bytes =
       match data
         b: Binary -> b

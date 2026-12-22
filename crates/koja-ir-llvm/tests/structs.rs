@@ -60,7 +60,7 @@ fn struct_init_lowers_to_insertvalue_per_field() {
           y: Int
         end
 
-        fn make(a: Int, b: Int) -> Point
+        def make(a: Int, b: Int) -> Point
           Point{x: a, y: b}
         end
 
@@ -86,7 +86,7 @@ fn field_get_lowers_to_extractvalue() {
           x: Int
           y: Int
 
-          fn first(self) -> Int
+          def first(self) -> Int
             self.x
           end
         end
@@ -110,7 +110,7 @@ fn struct_with_mixed_field_types_emits_each_llvm_type() {
           active: Bool
         end
 
-        fn make(age: Int, active: Bool) -> Profile
+        def make(age: Int, active: Bool) -> Profile
           Profile{age: age, active: active}
         end
 
@@ -173,7 +173,7 @@ fn inline_static_method_emits_named_function_definition() {
           x: Int
           y: Int
 
-          fn origin -> Point
+          def origin -> Point
             Point{x: 0, y: 0}
           end
         end
@@ -208,7 +208,7 @@ fn impl_block_static_method_emits_named_function_definition() {
         end
 
         extend Point
-          fn origin -> Point
+          def origin -> Point
             Point{x: 0, y: 0}
           end
         end
@@ -237,7 +237,7 @@ fn static_method_with_args_emits_typed_signature_and_call() {
         struct Point
           x: Int
 
-          fn at(seed: Int, _scale: Int) -> Int
+          def at(seed: Int, _scale: Int) -> Int
             42
           end
         end
@@ -261,7 +261,7 @@ fn inline_instance_method_emits_named_function_with_self_param() {
           x: Int
           y: Int
 
-          fn first(self) -> Int
+          def first(self) -> Int
             self.x
           end
         end
@@ -296,7 +296,7 @@ fn impl_block_instance_method_emits_named_function_with_self_param() {
         end
 
         extend Point
-          fn second(self) -> Int
+          def second(self) -> Int
             self.y
           end
         end
@@ -325,7 +325,7 @@ fn instance_method_with_explicit_arg_emits_signature_and_call() {
         struct Counter
           n: Int
 
-          fn add(self, delta: Int) -> Int
+          def add(self, delta: Int) -> Int
             self.n + delta
           end
         end

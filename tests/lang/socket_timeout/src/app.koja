@@ -20,15 +20,15 @@ const SHORT_WAIT: Duration = Duration{
 }
 
 struct App: Process<App, (), String>
-  fn start(config: App) -> Result<Self, StopReason>
+  def start(config: App) -> Result<Self, StopReason>
     Result.Ok(config)
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<String>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     addr = SocketAddress{ip: IPAddress.LOOPBACK, port: 43121}
 
     listener =

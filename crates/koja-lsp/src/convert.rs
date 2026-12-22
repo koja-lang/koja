@@ -191,7 +191,7 @@ mod tests {
     #[test]
     fn ascii_lines_agree_in_both_encodings() {
         for encoding in [PositionEncoding::Utf8, PositionEncoding::Utf16] {
-            let positions = Positions::new(encoding, "fn run\n  1\nend\n");
+            let positions = Positions::new(encoding, "def run\n  1\nend\n");
             let span = Span::new(koja(3, 1), koja(3, 4), FileId(0));
             assert_eq!(
                 positions.range(&span),

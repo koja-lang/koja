@@ -54,7 +54,7 @@ pub(crate) fn enqueue_key_conformances(
 /// Build `Union_X.hash/1` and `Union_X.equals?/2` for a union key,
 /// once per distinct union. The bodies are the inline expansions a
 /// `u.hash()` or `u == v` site lowers to, wrapped in a function
-/// shaped like a user `fn hash(self)`, so the hashtable intrinsics
+/// shaped like a user `def hash(self)`, so the hashtable intrinsics
 /// call them the way they call a struct's impl. `union` is the peeled
 /// union type and `members` are its members.
 fn synthesize_union_hash_eq(

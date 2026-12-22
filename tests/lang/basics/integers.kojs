@@ -3,16 +3,16 @@
 struct Counter
   value: Int32
 
-  fn new(v: Int32) -> Self
+  def new(v: Int32) -> Self
     Counter{value: v}
   end
 
-  fn add(self, n: Int32) -> Int32
+  def add(self, n: Int32) -> Int32
     self.value + n
   end
 end
 
-fn identity<T>(x: T) -> T
+def identity<T>(x: T) -> T
   x
 end
 
@@ -41,7 +41,7 @@ IO.puts("#{x} #{c.value} #{widened}")
 # negative Int32 case pins sign extension (a C error code widened
 # into Int must stay negative).
 
-fn describe(code: Int) -> String
+def describe(code: Int) -> String
   if code < 0
     "error #{code}"
   else
@@ -49,7 +49,7 @@ fn describe(code: Int) -> String
   end
 end
 
-fn total(a: Int, b: Int) -> Int
+def total(a: Int, b: Int) -> Int
   a + b
 end
 
@@ -127,7 +127,7 @@ const WIDE: Int = SMALL
 const WIDE_RATIO: Float = RATIO
 const SLOT: Slot = Slot{low: LOW, high: HIGH, ratio: RATIO}
 
-fn add(n: Int) -> Int
+def add(n: Int) -> Int
   n + WIDE
 end
 

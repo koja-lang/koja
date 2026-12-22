@@ -3,13 +3,13 @@
 # `(a, b) = expr` inside a loop or branch body writes the enclosing
 # locals instead of declaring shadow copies. New names are declared.
 
-fn step(n: Int) -> (Int, Bool)
+def step(n: Int) -> (Int, Bool)
   (n + 1, true)
 end
 
 # Regression guard for issue 98: threading state through a
 # tuple-returning call inside a `for` body.
-fn tuple_loop -> Int
+def tuple_loop -> Int
   n = 0
 
   for _ in [1, 2, 3]
@@ -19,7 +19,7 @@ fn tuple_loop -> Int
   n
 end
 
-fn plain_loop -> Int
+def plain_loop -> Int
   n = 0
 
   for _ in [1, 2, 3]
@@ -34,7 +34,7 @@ IO.puts("#{tuple_loop()} #{plain_loop()}")
 # Inside an `if` body the read after the branch used to fail
 # definite assignment because the destructure looked like a fresh
 # declaration on one path.
-fn branch_rebind(flag: Bool) -> Int
+def branch_rebind(flag: Bool) -> Int
   n = 10
 
   if flag
@@ -87,7 +87,7 @@ enum Holder
   Empty
 end
 
-fn rewrite(h: Holder) -> String
+def rewrite(h: Holder) -> String
   match h
     Holder.Text(s) ->
       (s, _) = ("#{s}!", 0)
@@ -112,7 +112,7 @@ struct Dog
   name: String
 end
 
-fn name_of(pet: Cat | Dog) -> String
+def name_of(pet: Cat | Dog) -> String
   match pet
     cat: Cat -> "cat #{cat.name}"
     dog: Dog -> "dog #{dog.name}"

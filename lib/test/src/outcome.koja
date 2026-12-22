@@ -19,7 +19,7 @@ enum Outcome
   @doc """
   The time the spec ran for.
   """
-  fn elapsed(self) -> Duration
+  def elapsed(self) -> Duration
     match self
       Outcome.Crashed(_, elapsed) -> elapsed
       Outcome.Failed(_, elapsed) -> elapsed
@@ -31,7 +31,7 @@ enum Outcome
   @doc """
   `true` only for `Passed`.
   """
-  fn ok?(self) -> Bool
+  def ok?(self) -> Bool
     match self
       Outcome.Passed(_) -> true
       _ -> false
@@ -41,7 +41,7 @@ enum Outcome
   @doc """
   `true` when the body ended with `Failure.Skipped`.
   """
-  fn skipped?(self) -> Bool
+  def skipped?(self) -> Bool
     match self
       Outcome.Failed(Failure.Skipped(_), _) -> true
       _ -> false

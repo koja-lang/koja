@@ -233,7 +233,7 @@ fn impl_bound_overlay(
 /// Look up the registry id for a type declared in `package` with
 /// the bare name `name`. Used by [`resolve_file`] to capture the
 /// enclosing type's id once per decl / impl block (rather than
-/// once per method) so the resolver can anchor `priv fn`
+/// once per method) so the resolver can anchor `priv def`
 /// type-private checks. `None` when collect dropped the type.
 /// Body resolution proceeds best-effort regardless.
 fn enclosing_type_id(

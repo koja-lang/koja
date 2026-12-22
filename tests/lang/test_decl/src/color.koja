@@ -1,5 +1,5 @@
 protocol Named
-  fn name(self) -> String
+  def name(self) -> String
 end
 
 enum Color
@@ -7,7 +7,7 @@ enum Color
   Green
   Blue
 
-  fn primary?(self) -> Bool
+  def primary?(self) -> Bool
     match self
       Color.Red -> true
       Color.Green -> true
@@ -21,7 +21,7 @@ enum Color
 end
 
 impl Named for Color
-  fn name(self) -> String
+  def name(self) -> String
     match self
       Color.Red -> "red"
       Color.Green -> "green"
@@ -35,7 +35,7 @@ impl Named for Color
 end
 
 extend Stack
-  fn doubled(self) -> Stack
+  def doubled(self) -> Stack
     Stack{items: self.items.append(self.size())}
   end
 

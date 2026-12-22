@@ -44,11 +44,11 @@
 /// use koja_ast::util::dedent;
 ///
 /// let source = dedent("
-///     fn main
+///     def main
 ///       1 + 2
 ///     end
 ///     ");
-/// assert_eq!(source, "fn main\n  1 + 2\nend\n");
+/// assert_eq!(source, "def main\n  1 + 2\nend\n");
 /// ```
 pub fn dedent(s: &str) -> String {
     let s = s.strip_prefix('\n').unwrap_or(s);
@@ -78,12 +78,12 @@ mod tests {
     fn strips_leading_newline_and_common_indent() {
         let got = dedent(
             "
-            fn main
+            def main
               1 + 2
             end
             ",
         );
-        assert_eq!(got, "fn main\n  1 + 2\nend\n");
+        assert_eq!(got, "def main\n  1 + 2\nend\n");
     }
 
     #[test]
@@ -116,8 +116,8 @@ mod tests {
         // literal ending in `\n` yields a string without one. That
         // matches the behavior of every legacy `dedent` copy we
         // replaced, and callers have been relying on it.
-        let got = dedent("fn main\n  1\nend\n");
-        assert_eq!(got, "fn main\n  1\nend");
+        let got = dedent("def main\n  1\nend\n");
+        assert_eq!(got, "def main\n  1\nend");
     }
 
     #[test]

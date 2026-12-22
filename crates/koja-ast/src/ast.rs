@@ -19,7 +19,7 @@ use crate::span::Span;
 /// top-level decl kind (function, struct, enum, constant, type alias,
 /// protocol) accepts `priv`, which makes it **package-private**.
 /// Package-private means usable from any file in the same package,
-/// rejected from other packages. The one exception is a `priv fn`
+/// rejected from other packages. The one exception is a `priv def`
 /// declared inside a `struct` / `enum` / `impl` body, which is
 /// **type-private**. Type-private means callable from any other method
 /// on that same target type, rejected everywhere else.
@@ -27,11 +27,11 @@ use crate::span::Span;
 /// Typecheck enforces both via its internal `VisibilityScope` projection.
 ///
 /// ```koja
-/// fn public_function         # Visibility::Public (the default)
+/// def public_function         # Visibility::Public (the default)
 ///   ...
 /// end
 ///
-/// priv fn internal_helper    # Visibility::Private
+/// priv def internal_helper    # Visibility::Private
 ///   ...
 /// end
 /// ```
@@ -539,9 +539,9 @@ pub enum Severity {
 /// A generic type parameter with optional protocol bounds.
 ///
 /// ```koja
-/// fn format<T: Debug>(item: T)          # bounded
-/// fn identity<T>(item: T) -> T          # unbounded
-/// fn dedup<T: Equality & Hash>(items: List<T>)  # multiple bounds
+/// def format<T: Debug>(item: T)          # bounded
+/// def identity<T>(item: T) -> T          # unbounded
+/// def dedup<T: Equality & Hash>(items: List<T>)  # multiple bounds
 /// ```
 #[derive(Debug, Clone, PartialEq)]
 pub struct TypeParam {
@@ -636,7 +636,7 @@ pub enum EnumVariantData {
     Struct(Vec<StructField>),
 }
 
-/// A function declaration: `fn name(params) -> ReturnType ... end`.
+/// A function declaration: `def name(params) -> ReturnType ... end`.
 /// `body` is `None` for extern declarations (`@extern "C"`) that have no body.
 /// `error_type` is `Some` for the fallible spelling `-> T ! E`, which is
 /// notation for `-> Result<T, E>` plus Ok-wrapping of success returns.
@@ -1187,7 +1187,7 @@ pub enum ExprKind {
     /// A function call: `f(args)`.
     ///
     /// `type_args` is empty after parse and stamped by typecheck:
-    /// for a generic callee `fn id<T>(x: T)`, the inferred concrete
+    /// for a generic callee `def id<T>(x: T)`, the inferred concrete
     /// type for each declared param lands here in declaration order
     /// so IR lower can spawn the right monomorphization. Non-generic
     /// callees keep it empty.

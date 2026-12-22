@@ -96,7 +96,7 @@ fn param(line: u32, col: u32, label: &str) -> (u32, u32, String, HintKind) {
 fn declaration_gets_a_type_and_rebind_does_not() {
     let found = all_hints(
         "
-        fn main
+        def main
           x = 1
           x = 2
           x
@@ -110,7 +110,7 @@ fn declaration_gets_a_type_and_rebind_does_not() {
 fn annotated_declaration_gets_nothing() {
     let found = all_hints(
         "
-        fn main
+        def main
           x: Int = 1
           x
         end
@@ -123,15 +123,15 @@ fn annotated_declaration_gets_nothing() {
 fn untyped_closure_params_get_types() {
     let found = all_hints(
         "
-        fn apply(f: fn (Int, Int) -> Int) -> Int
+        def apply(f: fn (Int, Int) -> Int) -> Int
           f(1, 2)
         end
 
-        fn typed(f: fn (Int) -> Int) -> Int
+        def typed(f: fn (Int) -> Int) -> Int
           f(1)
         end
 
-        fn main
+        def main
           a = apply(fn (a, b) -> Int
             a + b
           end)
@@ -159,11 +159,11 @@ fn untyped_closure_params_get_types() {
 fn short_closure_params_get_types() {
     let found = all_hints(
         "
-        fn apply(f: fn (Int) -> Int) -> Int
+        def apply(f: fn (Int) -> Int) -> Int
           f(1)
         end
 
-        fn main
+        def main
           apply(x -> x * 2)
         end
         ",
@@ -175,11 +175,11 @@ fn short_closure_params_get_types() {
 fn short_closure_param_list_hints_only_untyped_params() {
     let found = all_hints(
         "
-        fn fold(f: fn (Int, String, Int) -> Int) -> Int
+        def fold(f: fn (Int, String, Int) -> Int) -> Int
           f(1, \"\", 2)
         end
 
-        fn main
+        def main
           fold((a, b: String, c) -> a + c)
         end
         ",
@@ -194,11 +194,11 @@ fn short_closure_param_list_hints_only_untyped_params() {
 fn destructure_bindings_get_types() {
     let found = all_hints(
         r#"
-        fn pair -> (Int, String)
+        def pair -> (Int, String)
           (1, "one")
         end
 
-        fn main
+        def main
           (n, s) = pair()
           s
         end
@@ -211,11 +211,11 @@ fn destructure_bindings_get_types() {
 fn positional_args_get_parameter_names() {
     let found = all_hints(
         "
-        fn add(a: Int, b: Int) -> Int
+        def add(a: Int, b: Int) -> Int
           a + b
         end
 
-        fn main
+        def main
           add(1, 2)
         end
         ",
@@ -227,11 +227,11 @@ fn positional_args_get_parameter_names() {
 fn args_named_like_their_parameter_get_nothing() {
     let found = all_hints(
         "
-        fn add(a: Int, b: Int) -> Int
+        def add(a: Int, b: Int) -> Int
           a + b
         end
 
-        fn main
+        def main
           a = 1
           b = 2
           add(a, b)
@@ -248,16 +248,16 @@ fn instance_call_skips_self_and_static_call_does_not() {
         struct Counter
           n: Int
 
-          fn bump(self, by: Int) -> Counter
+          def bump(self, by: Int) -> Counter
             Counter { n: self.n + by }
           end
 
-          fn make(start: Int) -> Counter
+          def make(start: Int) -> Counter
             Counter { n: start }
           end
         end
 
-        fn main
+        def main
           c = Counter.make(1)
           c.bump(2)
         end
@@ -277,7 +277,7 @@ fn instance_call_skips_self_and_static_call_does_not() {
 fn desugared_equality_produces_nothing() {
     let found = all_hints(
         "
-        fn main -> Bool
+        def main -> Bool
           a = 1
           b = 2
           a == b
@@ -290,7 +290,7 @@ fn desugared_equality_produces_nothing() {
 #[test]
 fn range_filters_by_position() {
     let source = "
-        fn main
+        def main
           x = 1
           y = 2
           z = 3

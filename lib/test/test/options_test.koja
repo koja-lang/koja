@@ -1,5 +1,5 @@
 struct OptionsTest
-  priv fn clear
+  priv def clear
     System.set_env("KOJA_TEST_COLOR", "")
     System.set_env("KOJA_TEST_OUT", "")
     System.set_env("KOJA_TEST_REPORTER", "")

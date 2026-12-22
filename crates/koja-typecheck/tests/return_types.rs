@@ -18,7 +18,7 @@ use common::{
 #[test]
 fn matching_trailing_expr_type_succeeds() {
     let source = "
-        fn answer -> Int
+        def answer -> Int
           42
         end
         ";
@@ -29,7 +29,7 @@ fn matching_trailing_expr_type_succeeds() {
 #[test]
 fn unit_return_accepts_arbitrary_trailing_expr() {
     let source = "
-        fn ignore_value
+        def ignore_value
           42
         end
         ";
@@ -40,7 +40,7 @@ fn unit_return_accepts_arbitrary_trailing_expr() {
 #[test]
 fn mismatched_trailing_expr_type_diagnoses() {
     let source = "
-        fn answer -> Int
+        def answer -> Int
           \"forty-two\"
         end
         ";
@@ -51,7 +51,7 @@ fn mismatched_trailing_expr_type_diagnoses() {
 #[test]
 fn empty_body_with_non_unit_return_diagnoses() {
     let source = "
-        fn answer -> Int
+        def answer -> Int
         end
         ";
 
@@ -61,7 +61,7 @@ fn empty_body_with_non_unit_return_diagnoses() {
 #[test]
 fn trailing_assignment_with_non_unit_return_diagnoses() {
     let source = "
-        fn answer -> Int
+        def answer -> Int
           x = 42
         end
         ";
@@ -72,7 +72,7 @@ fn trailing_assignment_with_non_unit_return_diagnoses() {
 #[test]
 fn function_can_end_with_a_return() {
     let source = "
-        fn answer -> Int
+        def answer -> Int
           return 42
         end
         ";
@@ -85,7 +85,7 @@ fn trailing_return_of_another_type_diagnoses_once() {
     // The `return` site reports the mismatch. The check of the last
     // statement adds no second diagnostic.
     let source = "
-        fn answer -> Int
+        def answer -> Int
           return \"forty-two\"
         end
         ";
@@ -101,7 +101,7 @@ fn trailing_return_of_another_type_diagnoses_once() {
 fn valued_return_in_unit_function_fix_drops_the_value() {
     let source = dedent(
         "
-        fn shout(flag: Bool)
+        def shout(flag: Bool)
           if flag
             return 42
           end
@@ -123,7 +123,7 @@ fn valued_return_in_unit_function_fix_drops_the_value() {
         fix.apply(&source),
         dedent(
             "
-            fn shout(flag: Bool)
+            def shout(flag: Bool)
               if flag
                 return
               end
@@ -150,7 +150,7 @@ fn upstream_unresolved_trailing_expr_does_not_pile_on() {
     // emits its own diagnostic. The return-type check should stay
     // quiet so the user doesn't see a redundant mismatch.
     let source = "
-        fn answer -> Int
+        def answer -> Int
           undefined
         end
         ";
@@ -166,11 +166,11 @@ fn upstream_unresolved_trailing_expr_does_not_pile_on() {
 #[test]
 fn declared_return_matches_called_function_return_type() {
     let source = "
-        fn helper -> Int
+        def helper -> Int
           1
         end
 
-        fn caller -> Int
+        def caller -> Int
           helper()
         end
         ";
@@ -181,11 +181,11 @@ fn declared_return_matches_called_function_return_type() {
 #[test]
 fn declared_return_mismatches_called_function_return_type_diagnoses() {
     let source = "
-        fn helper -> Int
+        def helper -> Int
           1
         end
 
-        fn caller -> String
+        def caller -> String
           helper()
         end
         ";

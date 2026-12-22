@@ -5,7 +5,7 @@
 //! through `koja-parser -> koja-typecheck -> koja-ir -> koja-ir-eval`,
 //! printing the trailing expression's value (if any). Each step is
 //! lowered as a script (`lower_script` -> `Interpreter::run_script`), so
-//! top-level expressions, assignments, and `fn` definitions are all
+//! top-level expressions, assignments, and `def` definitions are all
 //! first-class.
 //!
 //! The driver supplies the baseline source set (stdlib, plus a
@@ -37,7 +37,7 @@ mod complete;
 /// Default session package for a bare `koja shell` (no project). The
 /// session re-runs the entire concatenated input history through the
 /// pipeline on every step. The package label flows through into any
-/// helper functions the user defines via top-level `fn` items. In a
+/// helper functions the user defines via top-level `def` items. In a
 /// project the driver passes the project's package name instead, so
 /// the project's declarations resolve unqualified (`Cli.usage()`)
 /// just as they do from the project's own files.
@@ -57,7 +57,7 @@ const HELP: &str = "Commands:\n  \
     :state   print how many statement blocks the session is holding\n\
 \n\
 Notes:\n  \
-    - Multi-line blocks (struct, enum, fn, ...) rewrite the prompt onto\n    \
+    - Multi-line blocks (struct, enum, def, ...) rewrite the prompt onto\n    \
       its own line so the block reads as bare code; Ctrl-C or :reset\n    \
       abandons an in-flight multi-line input.\n  \
     - Tab completes keywords, types, functions, session variables,\n    \
@@ -299,7 +299,7 @@ impl Session {
     /// The outcome's `rendered` carries the trailing expression's
     /// `Debug.format` output, the exact bytes `value.print()` would
     /// emit. It is `None` for a [`Value::Unit`] trailing value so the
-    /// REPL suppresses the print line for void inputs (a `fn` item,
+    /// REPL suppresses the print line for void inputs (a `def` item,
     /// an assignment, or a call like `IO.puts` whose signature elides
     /// `-> T`). The statement evaluated successfully in either case
     /// (side effects already landed), so we don't roll back.
@@ -425,7 +425,7 @@ fn eval_fragment(
 
 /// Parse + typecheck `sources` in script mode. [`ParseMode::Script`]
 /// is unconditional: the REPL treats top-level statements as
-/// first-class, and helper `fn` items land on
+/// first-class, and helper `def` items land on
 /// [`koja_ir::IRScript::packages`] as call targets. When `wrap` is
 /// set, the fragment file's trailing expression is rewritten to
 /// `<expr>.format()` so the lowered script yields its `Debug.format`
@@ -466,7 +466,7 @@ fn render(value: Value) -> String {
 /// `Statement::Expr(e.format())`, mirroring the `.format()` wrap the
 /// `Debug` synthesizer splices into interpolations. No-op when the
 /// fragment has no body or its trailing statement isn't a bare
-/// expression (assignment, `fn` item, empty), since those lower to a `Unit`
+/// expression (assignment, `def` item, empty), since those lower to a `Unit`
 /// trailing value the caller handles without rewriting.
 fn wrap_trailing_in_format(parsed: &mut ParsedProgram, fragment_path: &Path) {
     let Some(file) = parsed.get_mut(fragment_path) else {
@@ -614,7 +614,7 @@ pub(crate) mod testutil {
         baseline.push(SourceFile {
             package: "Demo".to_string(),
             path: PathBuf::from("demo.koja"),
-            source: "struct Calc\n  fn double(x: Int) -> Int\n    x * 2\n  end\nend\n\
+            source: "struct Calc\n  def double(x: Int) -> Int\n    x * 2\n  end\nend\n\
                      struct Point\n  x: Int\n  y: Int\nend\n\
                      enum Color\n  Red\n  Green\n  Blue\nend\n"
                 .to_string(),

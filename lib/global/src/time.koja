@@ -37,7 +37,7 @@ struct Duration
   @doc """
   Returns this duration less `other` in the finer of their units.
   """
-  fn minus(self, other: Duration) -> Duration
+  def minus(self, other: Duration) -> Duration
     unit = Duration.finer(self.unit, other.unit)
     Duration{unit: unit, value: self.in_unit(unit) - other.in_unit(unit)}
   end
@@ -46,14 +46,14 @@ struct Duration
   Creates a `Duration` of `value` in `unit`. The value is stored as
   given, so nothing can overflow here.
   """
-  fn new(value: Int, unit: Duration.Unit) -> Duration
+  def new(value: Int, unit: Duration.Unit) -> Duration
     Duration{unit: unit, value: value}
   end
 
   @doc """
   Returns the sum of the two durations in the finer of their units.
   """
-  fn plus(self, other: Duration) -> Duration
+  def plus(self, other: Duration) -> Duration
     unit = Duration.finer(self.unit, other.unit)
     Duration{unit: unit, value: self.in_unit(unit) + other.in_unit(unit)}
   end
@@ -61,64 +61,64 @@ struct Duration
   @doc """
   Returns the whole hours in the duration.
   """
-  fn to_hours(self) -> Int
+  def to_hours(self) -> Int
     self.in_unit(Duration.Unit.Hours)
   end
 
   @doc """
   Returns the whole microseconds in the duration.
   """
-  fn to_microseconds(self) -> Int
+  def to_microseconds(self) -> Int
     self.in_unit(Duration.Unit.Microseconds)
   end
 
   @doc """
   Returns the whole milliseconds in the duration.
   """
-  fn to_milliseconds(self) -> Int
+  def to_milliseconds(self) -> Int
     self.in_unit(Duration.Unit.Milliseconds)
   end
 
   @doc """
   Returns the whole minutes in the duration.
   """
-  fn to_minutes(self) -> Int
+  def to_minutes(self) -> Int
     self.in_unit(Duration.Unit.Minutes)
   end
 
   @doc """
   Returns the nanoseconds in the duration.
   """
-  fn to_nanoseconds(self) -> Int
+  def to_nanoseconds(self) -> Int
     self.in_unit(Duration.Unit.Nanoseconds)
   end
 
   @doc """
   Returns the whole seconds in the duration.
   """
-  fn to_seconds(self) -> Int
+  def to_seconds(self) -> Int
     self.in_unit(Duration.Unit.Seconds)
   end
 
   @doc """
   Returns `true` when the duration is zero.
   """
-  fn zero?(self) -> Bool
+  def zero?(self) -> Bool
     self.value == 0
   end
 
-  priv fn finer(a: Duration.Unit, b: Duration.Unit) -> Duration.Unit
+  priv def finer(a: Duration.Unit, b: Duration.Unit) -> Duration.Unit
     Duration.nanoseconds_per(a) <= Duration.nanoseconds_per(b) ? a : b
   end
 
-  priv fn in_unit(self, unit: Duration.Unit) -> Int
+  priv def in_unit(self, unit: Duration.Unit) -> Int
     from = Duration.nanoseconds_per(self.unit)
     to = Duration.nanoseconds_per(unit)
 
     from < to ? self.value / (to / from) : self.value * (from / to)
   end
 
-  priv fn nanoseconds_per(unit: Duration.Unit) -> Int
+  priv def nanoseconds_per(unit: Duration.Unit) -> Int
     match unit
       Duration.Unit.Hours -> 3_600_000_000_000
       Duration.Unit.Microseconds -> 1_000
@@ -135,7 +135,7 @@ impl Equality for Duration
   Two durations are equal when they cover the same span. The
   comparison happens in the finer of the two units.
   """
-  fn equals?(self, other: Duration) -> Bool
+  def equals?(self, other: Duration) -> Bool
     unit = Duration.finer(self.unit, other.unit)
     self.in_unit(unit) == other.in_unit(unit)
   end
@@ -155,28 +155,28 @@ struct Instant
   @doc """
   Returns the time from this instant to now.
   """
-  fn elapsed(self) -> Duration
+  def elapsed(self) -> Duration
     Instant.now().since(self)
   end
 
   @doc """
   Returns the instant `other` before this one.
   """
-  fn minus(self, other: Duration) -> Instant
+  def minus(self, other: Duration) -> Instant
     Instant{nanoseconds: self.nanoseconds - other.to_nanoseconds()}
   end
 
   @doc """
   Returns the current monotonic time.
   """
-  fn now -> Instant
+  def now -> Instant
     Instant{nanoseconds: koja_time_monotonic_nanoseconds()}
   end
 
   @doc """
   Returns the instant `other` after this one.
   """
-  fn plus(self, other: Duration) -> Instant
+  def plus(self, other: Duration) -> Instant
     Instant{nanoseconds: self.nanoseconds + other.to_nanoseconds()}
   end
 
@@ -184,13 +184,13 @@ struct Instant
   Returns the time from `earlier` to this instant. Returns zero when
   `earlier` is later than this instant.
   """
-  fn since(self, earlier: Instant) -> Duration
+  def since(self, earlier: Instant) -> Duration
     delta = self.nanoseconds - earlier.nanoseconds
     Duration.new(delta < 0 ? 0 : delta, Duration.Unit.Nanoseconds)
   end
 
   @extern "C"
-  priv fn koja_time_monotonic_nanoseconds -> Int64
+  priv def koja_time_monotonic_nanoseconds -> Int64
 end
 
 @doc """
@@ -220,7 +220,7 @@ struct Timestamp
   Returns the timestamp `other` before this one, in the finer of the
   two units.
   """
-  fn minus(self, other: Duration) -> Timestamp
+  def minus(self, other: Duration) -> Timestamp
     Timestamp{since_epoch: self.since_epoch.minus(other)}
   end
 
@@ -230,14 +230,14 @@ struct Timestamp
   and a sub-second remainder, build from the seconds and add the
   remainder as a `Duration`, or combine the two in one unit first.
   """
-  fn new(value: Int, unit: Duration.Unit) -> Timestamp
+  def new(value: Int, unit: Duration.Unit) -> Timestamp
     Timestamp{since_epoch: Duration.new(value, unit)}
   end
 
   @doc """
   Returns the current wall-clock time in microseconds.
   """
-  fn now -> Timestamp
+  def now -> Timestamp
     Timestamp.new(koja_time_now_microseconds(), Duration.Unit.Microseconds)
   end
 
@@ -245,7 +245,7 @@ struct Timestamp
   Returns the timestamp `other` after this one, in the finer of the
   two units.
   """
-  fn plus(self, other: Duration) -> Timestamp
+  def plus(self, other: Duration) -> Timestamp
     Timestamp{since_epoch: self.since_epoch.plus(other)}
   end
 
@@ -256,10 +256,10 @@ struct Timestamp
   timestamps. To measure elapsed time in the running process, use
   `Instant`.
   """
-  fn since(self, earlier: Timestamp) -> Duration
+  def since(self, earlier: Timestamp) -> Duration
     self.since_epoch.minus(earlier.since_epoch)
   end
 
   @extern "C"
-  priv fn koja_time_now_microseconds -> Int64
+  priv def koja_time_now_microseconds -> Int64
 end

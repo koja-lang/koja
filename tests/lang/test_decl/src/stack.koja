@@ -1,19 +1,19 @@
 struct Stack
   items: List<Int>
 
-  fn new -> Stack
+  def new -> Stack
     Stack{items: []}
   end
 
-  fn push(self, item: Int) -> Stack
+  def push(self, item: Int) -> Stack
     Stack{items: self.items.append(item)}
   end
 
-  fn size(self) -> Int
+  def size(self) -> Int
     self.items.length()
   end
 
-  fn peek(self) -> Option<Int>
+  def peek(self) -> Option<Int>
     self.items.get(self.items.length() - 1)
   end
 

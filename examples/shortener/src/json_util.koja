@@ -6,7 +6,7 @@ struct JsonUtil
   Extracts a non-empty `url` string from a JSON request body, or
   fails with a human-readable error describing what was wrong.
   """
-  fn parse_url(body: String) -> String ! String
+  def parse_url(body: String) -> String ! String
     decoded = JSON.decode(body) rescue _ -> fail "body is not valid JSON"
 
     match JSON.get(decoded, "url")

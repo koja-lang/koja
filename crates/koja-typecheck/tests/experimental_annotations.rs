@@ -52,7 +52,7 @@ const CROSS_PACKAGE: &[(&str, &str, &str)] = &[
         PACKAGE,
         "app.koja",
         "
-        fn read(s: Lib.Span) -> Int
+        def read(s: Lib.Span) -> Int
           s.id
         end
         ",
@@ -66,7 +66,7 @@ fn bare_experimental_is_accepted() {
     let warnings = script_warnings(
         "
         @experimental
-        fn trace() -> Int
+        def trace() -> Int
           1
         end
         ",
@@ -82,7 +82,7 @@ fn experimental_with_message_is_accepted() {
     let warnings = script_warnings(
         "
         @experimental \"The shape is not final.\"
-        fn trace() -> Int
+        def trace() -> Int
           1
         end
         ",
@@ -108,7 +108,7 @@ fn experimental_false_is_rejected() {
 fn experimental_empty_message_is_rejected() {
     let source = "
         @experimental \"  \"
-        fn trace() -> Int
+        def trace() -> Int
           1
         end
         ";
@@ -120,7 +120,7 @@ fn experimental_with_doc_false_is_rejected() {
     let source = "
         @doc false
         @experimental
-        fn trace() -> Int
+        def trace() -> Int
           1
         end
         ";
@@ -132,7 +132,7 @@ fn experimental_on_protocol_method_is_rejected() {
     let source = "
         protocol Show
           @experimental
-          fn show(self) -> String
+          def show(self) -> String
         end
         ";
     assert_script_fails_with(
@@ -173,7 +173,7 @@ fn experimental_is_accepted_on_every_decl_kind() {
 
         @experimental
         protocol Export
-          fn export(self) -> String
+          def export(self) -> String
         end
 
         @experimental
@@ -183,7 +183,7 @@ fn experimental_is_accepted_on_every_decl_kind() {
         type Handle = Span
 
         @experimental
-        fn trace() -> Int
+        def trace() -> Int
           1
         end
         ";
@@ -194,12 +194,12 @@ fn experimental_is_accepted_on_every_decl_kind() {
 fn tag_and_message_are_stamped_on_the_registry_entry() {
     let source = "
         @experimental
-        fn bare() -> Int
+        def bare() -> Int
           1
         end
 
         @experimental \"The shape is not final.\"
-        fn described() -> Int
+        def described() -> Int
           2
         end
         ";
@@ -225,7 +225,7 @@ fn multiline_message_is_trimmed() {
         @experimental \"\"\"
         The shape is not final.
         \"\"\"
-        fn trace() -> Int
+        def trace() -> Int
           1
         end
 
@@ -245,7 +245,7 @@ fn call_to_bare_experimental_function_warns_without_a_trailing_message() {
     let checked = typecheck_script(&dedent(
         "
         @experimental
-        fn trace() -> Int
+        def trace() -> Int
           1
         end
 
@@ -269,7 +269,7 @@ fn call_to_experimental_function_appends_the_message() {
     let warnings = script_warnings(
         "
         @experimental \"The shape is not final.\"
-        fn trace() -> Int
+        def trace() -> Int
           1
         end
 
@@ -291,7 +291,7 @@ fn experimental_type_in_signature_position_warns() {
           id: Int
         end
 
-        fn read(s: Span) -> Int
+        def read(s: Span) -> Int
           s.id
         end
         ",
@@ -363,7 +363,7 @@ fn static_call_on_experimental_type_warns() {
         struct Span
           id: Int
 
-          fn root() -> Span
+          def root() -> Span
             Span{id: 0}
           end
         end
@@ -382,7 +382,7 @@ fn call_to_experimental_method_warns() {
           x: Int
 
           @experimental
-          fn shift(self) -> Int
+          def shift(self) -> Int
             self.x
           end
         end
@@ -404,16 +404,16 @@ fn literal_conversion_to_experimental_type_does_not_warn() {
         struct Attribute: IntLiteral
           value: Int
 
-          fn from_int(value: Int) -> Attribute
+          def from_int(value: Int) -> Attribute
             Attribute{value: value}
           end
 
-          fn unwrap(attribute: Attribute) -> Int
+          def unwrap(attribute: Attribute) -> Int
             attribute.value
           end
         end
 
-        fn work -> Int
+        def work -> Int
           Attribute.unwrap(1)
         end
         ";
@@ -436,7 +436,7 @@ fn experimental_type_alias_use_warns() {
         @experimental
         type Pet = Cat
 
-        fn feed(pet: Pet) -> Pet
+        def feed(pet: Pet) -> Pet
           pet
         end
         ",
@@ -450,10 +450,10 @@ fn experimental_protocol_bound_warns() {
         "
         @experimental
         protocol Show
-          fn show(self) -> String
+          def show(self) -> String
         end
 
-        fn describe<T: Show>(value: T) -> String
+        def describe<T: Show>(value: T) -> String
           value.show()
         end
         ",
@@ -466,7 +466,7 @@ fn function_reference_to_experimental_function_warns() {
     let warnings = script_warnings(
         "
         @experimental
-        fn trace() -> Int
+        def trace() -> Int
           1
         end
 
@@ -482,7 +482,7 @@ fn default_parameter_adapters_warn() {
     let warnings = script_warnings(
         "
         @experimental
-        fn trace(depth: Int = 1) -> Int
+        def trace(depth: Int = 1) -> Int
           depth
         end
 
@@ -498,7 +498,7 @@ fn both_tags_fire_both_warnings() {
         "
         @deprecated \"Use trace2 instead.\"
         @experimental
-        fn trace() -> Int
+        def trace() -> Int
           1
         end
 
@@ -555,7 +555,7 @@ fn opt_in_covers_only_the_named_package() {
             "Other",
             "other.koja",
             "
-            fn read(s: Lib.Span) -> Int
+            def read(s: Lib.Span) -> Int
               s.id
             end
             ",
@@ -589,11 +589,11 @@ fn opt_in_does_not_silence_deprecation() {
             "app.koja",
             "
             @deprecated \"Use add instead.\"
-            fn old_add(a: Int, b: Int) -> Int
+            def old_add(a: Int, b: Int) -> Int
               a + b
             end
 
-            fn run() -> Int
+            def run() -> Int
               old_add(1, 2)
             end
             ",
@@ -614,12 +614,12 @@ fn opt_in_does_not_silence_deprecation() {
 fn experimental_function_body_does_not_warn() {
     let source = "
         @experimental
-        fn outer() -> Int
+        def outer() -> Int
           inner()
         end
 
         @experimental
-        fn inner() -> Int
+        def inner() -> Int
           1
         end
         ";
@@ -637,7 +637,7 @@ fn experimental_struct_members_do_not_warn() {
         struct Span
           id: Int
 
-          fn root() -> Span
+          def root() -> Span
             Span{id: 0}
           end
         end
@@ -665,7 +665,7 @@ fn nested_decls_of_experimental_struct_do_not_warn() {
             Root
             Child
 
-            fn of(span: Span) -> Span.Kind
+            def of(span: Span) -> Span.Kind
               span.id == 0 ? Span.Kind.Root : Span.Kind.Child
             end
           end
@@ -690,7 +690,7 @@ fn read_of_nested_constant_warns_for_the_experimental_owner() {
           const ZERO = Span{id: 0}
         end
 
-        fn origin() -> Int
+        def origin() -> Int
           Span.ZERO.id
         end
         ";
@@ -706,7 +706,7 @@ fn read_of_untagged_package_constant_does_not_warn() {
     let source = "
         const LIMIT = 3
 
-        fn limit() -> Int
+        def limit() -> Int
           LIMIT
         end
         ";
@@ -740,7 +740,7 @@ fn extend_on_experimental_target_does_not_warn() {
         end
 
         extend Span
-          fn double(self) -> Int
+          def double(self) -> Int
             Span{id: self.id * 2}.id
           end
         end
@@ -756,7 +756,7 @@ fn extend_on_experimental_target_does_not_warn() {
 fn impl_on_experimental_target_does_not_warn() {
     let source = "
         protocol Show
-          fn show(self) -> String
+          def show(self) -> String
         end
 
         @experimental
@@ -765,7 +765,7 @@ fn impl_on_experimental_target_does_not_warn() {
         end
 
         impl Show for Span
-          fn show(self) -> String
+          def show(self) -> String
             \"span\"
           end
         end
@@ -783,7 +783,7 @@ fn impl_on_experimental_target_does_not_warn() {
 fn error_diagnostics_carry_the_owning_file_path() {
     let source = "
         @experimental false
-        fn trace() -> Int
+        def trace() -> Int
           1
         end
         ";

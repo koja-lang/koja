@@ -25,15 +25,15 @@ const ARGV_ENTRY: &str = r#"
     end
 
     impl Process<List<String>, (), ()> for ArgvEntry
-      fn start(config: List<String>) -> Result<Self, StopReason>
+      def start(config: List<String>) -> Result<Self, StopReason>
         Result.Ok(ArgvEntry{args: config})
       end
 
-      fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+      def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
         Step.Continue(self)
       end
 
-      fn run(self) -> StopReason
+      def run(self) -> StopReason
         if self.args.get(0) == Option.Some("alpha") and self.args.get(1) == Option.Some("beta")
           StopReason.Normal
         else

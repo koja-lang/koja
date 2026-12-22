@@ -11,7 +11,7 @@ enum PEMError
   @doc """
   Returns a human-readable description of the error.
   """
-  fn message(self) -> String
+  def message(self) -> String
     match self
       PEMError.CertificateIsPrivateKey ->
         "no CERTIFICATE block found (the input looks like a private key)"
@@ -44,7 +44,7 @@ struct Certificate
   block. Private keys and other non-certificate input are rejected
   with a matching `PEMError` variant.
   """
-  fn parse(text: String) -> Certificate ! PEMError
+  def parse(text: String) -> Certificate ! PEMError
     if text.contains?("-----BEGIN CERTIFICATE-----")
       return Certificate{pem: text}
     end
@@ -73,7 +73,7 @@ struct PrivateKey
   rejected, as are certificates and other non-key input, each with
   a matching `PEMError` variant.
   """
-  fn parse(text: String) -> PrivateKey ! PEMError
+  def parse(text: String) -> PrivateKey ! PEMError
     if text.contains?("-----BEGIN ENCRYPTED PRIVATE KEY-----")
       fail PEMError.EncryptedKeyUnsupported
     end
@@ -90,7 +90,7 @@ struct PrivateKey
   end
 end
 
-priv fn private_key_block?(text: String) -> Bool
+priv def private_key_block?(text: String) -> Bool
   text.contains?("-----BEGIN PRIVATE KEY-----")
     or text.contains?("-----BEGIN RSA PRIVATE KEY-----")
     or text.contains?("-----BEGIN EC PRIVATE KEY-----")

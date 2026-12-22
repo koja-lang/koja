@@ -1,11 +1,11 @@
 struct Greeter
   name: String
 
-  fn new(name: String) -> Greeter
+  def new(name: String) -> Greeter
     Greeter{name: name}
   end
 
-  fn greet(self) -> String
+  def greet(self) -> String
     "Hello, #{self.name}!"
   end
 end

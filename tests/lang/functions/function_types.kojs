@@ -17,38 +17,38 @@ struct Hooks
   fallback: Option<(Int -> Int)>
 end
 
-fn apply(f: (Int -> Int), x: Int) -> Int
+def apply(f: (Int -> Int), x: Int) -> Int
   f(x)
 end
 
-fn combine(f: (Int, Int -> Int), a: Int, b: Int) -> Int
+def combine(f: (Int, Int -> Int), a: Int, b: Int) -> Int
   f(a, b)
 end
 
-fn start(f: (-> String)) -> String
+def start(f: (-> String)) -> String
   f()
 end
 
-fn sum_pair(f: ((Int, Int) -> Int), pair: (Int, Int)) -> Int
+def sum_pair(f: ((Int, Int) -> Int), pair: (Int, Int)) -> Int
   f(pair)
 end
 
-fn add_pair(pair: (Int, Int)) -> Int
+def add_pair(pair: (Int, Int)) -> Int
   (a, b) = pair
   a + b
 end
 
-fn twice(f: (Int -> Int)) -> (Int -> Int)
+def twice(f: (Int -> Int)) -> (Int -> Int)
   result = fn (x: Int) -> Int f(f(x)) end
 
   result
 end
 
-fn with_increment(f: ((Int -> Int) -> Int)) -> Int
+def with_increment(f: ((Int -> Int) -> Int)) -> Int
   f(x -> x + 1)
 end
 
-fn parse(s: String) -> Int ! ParseError
+def parse(s: String) -> Int ! ParseError
   if s == ""
     fail ParseError.Empty
   end
@@ -60,13 +60,13 @@ fn parse(s: String) -> Int ! ParseError
   fail ParseError.Bad(s)
 end
 
-fn check(s: String) ! ParseError
+def check(s: String) ! ParseError
   if s == ""
     fail ParseError.Empty
   end
 end
 
-fn bounded(n: Int) -> Int ! ParseError | RangeError
+def bounded(n: Int) -> Int ! ParseError | RangeError
   if n > 100
     fail RangeError.TooBig
   end
@@ -78,11 +78,11 @@ fn bounded(n: Int) -> Int ! ParseError | RangeError
   n
 end
 
-fn wrapped(s: String) -> Result<Int, ParseError>
+def wrapped(s: String) -> Result<Int, ParseError>
   Result.Ok(s.length())
 end
 
-fn run_parse(f: (String -> Int ! ParseError), s: String) -> String
+def run_parse(f: (String -> Int ! ParseError), s: String) -> String
   match f(s)
     Result.Ok(n) -> "ok #{n}"
     Result.Err(ParseError.Empty) -> "empty"
@@ -90,30 +90,30 @@ fn run_parse(f: (String -> Int ! ParseError), s: String) -> String
   end
 end
 
-fn run_check(f: (String -> ! ParseError), s: String) -> String
+def run_check(f: (String -> ! ParseError), s: String) -> String
   match f(s)
     Result.Ok(_) -> "ok"
     Result.Err(_) -> "error"
   end
 end
 
-fn run_bounded(f: (Int -> Int ! ParseError | RangeError), n: Int) -> String
+def run_bounded(f: (Int -> Int ! ParseError | RangeError), n: Int) -> String
   match f(n)
     Result.Ok(n) -> "ok #{n}"
     Result.Err(_) -> "error"
   end
 end
 
-fn run_result(f: (String -> Result<Int, ParseError>), s: String) -> String
+def run_result(f: (String -> Result<Int, ParseError>), s: String) -> String
   run_parse(f, s)
 end
 
-fn try_through(f: (String -> Int ! ParseError), s: String) -> Int ! ParseError
+def try_through(f: (String -> Int ! ParseError), s: String) -> Int ! ParseError
   n = try f(s)
   n * 2
 end
 
-fn parser -> (String -> Int ! ParseError)
+def parser -> (String -> Int ! ParseError)
   &parse/1
 end
 
@@ -186,10 +186,10 @@ match hooks.fallback
   Option.None -> "none".print()
 end
 
-fn combine_values(a: Int, b: Int) -> Int
+def combine_values(a: Int, b: Int) -> Int
   a + b
 end
 
-fn greeting -> String
+def greeting -> String
   "hello"
 end

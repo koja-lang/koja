@@ -19,12 +19,12 @@ use common::{PACKAGE, registry_id, typecheck_script as typecheck};
 
 #[test]
 fn self_in_protocol_return_resolves_to_protocol_slot_zero_typeparam() {
-    // `protocol Builder { fn make() -> Self end }`: the lifted
+    // `protocol Builder { def make() -> Self end }`: the lifted
     // method's `return_type` carries `TypeParam { owner: Builder,
     // index: 0 }`. Slot 0 is reserved for the synthetic `Self`.
     let source = "
         protocol Builder
-          fn make() -> Self
+          def make() -> Self
         end
         ";
 
@@ -55,13 +55,13 @@ fn self_in_protocol_return_resolves_to_protocol_slot_zero_typeparam() {
 
 #[test]
 fn self_in_protocol_param_resolves_to_protocol_slot_zero_typeparam() {
-    // `protocol Eq { fn equals(self, other: Self) -> Bool end }`.
+    // `protocol Eq { def equals(self, other: Self) -> Bool end }`.
     // `other: Self` lifts as `TypeParam { owner: Eq, index: 0 }`,
     // letting `verify_and_synthesize_trait_impl` substitute the
     // impl's target type at the call site.
     let source = "
         protocol Equal
-          fn equals(self, other: Self) -> Bool
+          def equals(self, other: Self) -> Bool
         end
         ";
 
@@ -91,7 +91,7 @@ fn self_in_protocol_param_resolves_to_protocol_slot_zero_typeparam() {
 
 #[test]
 fn self_in_inherent_method_return_resolves_to_enclosing_struct() {
-    // `Self` in an inherent method ('impl Point { fn origin -> Self end }')
+    // `Self` in an inherent method ('impl Point { def origin -> Self end }')
     // resolves to the struct id, not a TypeParam.
     let source = "
         struct Point
@@ -99,7 +99,7 @@ fn self_in_inherent_method_return_resolves_to_enclosing_struct() {
         end
 
         extend Point
-          fn origin -> Self
+          def origin -> Self
             Point{x: 0}
           end
         end
@@ -139,14 +139,14 @@ fn self_in_inherent_method_return_resolves_to_enclosing_struct() {
 
 #[test]
 fn self_in_trait_impl_method_resolves_to_concrete_target() {
-    // For `impl Equal for User { fn equals(self, other: Self) ... end }`,
+    // For `impl Equal for User { def equals(self, other: Self) ... end }`,
     // the impl-method's `other: Self` lifts as `User` (not the
     // protocol's TypeParam). `SelfContext::Receiver` carries the
     // concrete target as `self_override` so the impl-side method's
     // `Self` resolves to its concrete type domain.
     let source = "
         protocol Equal
-          fn equals(self, other: Self) -> Bool
+          def equals(self, other: Self) -> Bool
         end
 
         struct User
@@ -154,7 +154,7 @@ fn self_in_trait_impl_method_resolves_to_concrete_target() {
         end
 
         impl Equal for User
-          fn equals(self, other: Self) -> Bool
+          def equals(self, other: Self) -> Bool
             true
           end
         end
@@ -195,13 +195,13 @@ fn self_in_trait_impl_method_resolves_to_concrete_target() {
 
 #[test]
 fn self_in_protocol_method_substitutes_through_call_site_to_concrete() {
-    // End-to-end substitution: declaring `protocol Equal { fn equals(self,
+    // End-to-end substitution: declaring `protocol Equal { def equals(self,
     // other: Self) -> Bool end }`, implementing it for `User`, and calling
     // `u.equals(other)` must type both arguments as `User` post-resolve.
     // No `TypeParam(Equal, 0)` is allowed to leak into the call site.
     let source = "
         protocol Equal
-          fn equals(self, other: Self) -> Bool
+          def equals(self, other: Self) -> Bool
         end
 
         struct User
@@ -209,12 +209,12 @@ fn self_in_protocol_method_substitutes_through_call_site_to_concrete() {
         end
 
         impl Equal for User
-          fn equals(self, other: Self) -> Bool
+          def equals(self, other: Self) -> Bool
             true
           end
         end
 
-        fn check() -> Bool
+        def check() -> Bool
           User{id: 1}.equals(User{id: 2})
         end
         ";
@@ -224,7 +224,7 @@ fn self_in_protocol_method_substitutes_through_call_site_to_concrete() {
 
 #[test]
 fn self_in_generic_struct_method_carries_struct_type_args() {
-    // For `struct Bag<T> { fn snapshot(self) -> Self end }`, `Self`
+    // For `struct Bag<T> { def snapshot(self) -> Self end }`, `Self`
     // is `Bag<TypeParam(Bag, 0)>`, the same shape as the receiver's
     // self type. Mono substitutes the type-arg through to a
     // concrete `Bag<Int>` etc.
@@ -232,7 +232,7 @@ fn self_in_generic_struct_method_carries_struct_type_args() {
         struct Bag<T>
           item: T
 
-          fn snapshot(self) -> Self
+          def snapshot(self) -> Self
             self
           end
         end

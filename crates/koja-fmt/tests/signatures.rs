@@ -9,7 +9,7 @@ use koja_parser::ParseMode;
 fn error_channel_signature_stays_inline() {
     assert_unchanged(
         "
-        fn parse(s: String) -> Int ! ParseError
+        def parse(s: String) -> Int ! ParseError
           1
         end
         ",
@@ -20,7 +20,7 @@ fn error_channel_signature_stays_inline() {
 fn union_error_signature_stays_inline() {
     assert_unchanged(
         "
-        fn fetch(url: String) -> Limits ! HTTP.Error | ParseError
+        def fetch(url: String) -> Limits ! HTTP.Error | ParseError
           parse(url)
         end
         ",
@@ -32,7 +32,7 @@ fn protocol_method_error_signature_round_trips() {
     assert_unchanged(
         "
         protocol Decode
-          fn decode(self, raw: Binary) -> Self ! DecodeError
+          def decode(self, raw: Binary) -> Self ! DecodeError
         end
         ",
     );
@@ -42,12 +42,12 @@ fn protocol_method_error_signature_round_trips() {
 fn bare_error_signature_round_trips() {
     assert_unchanged(
         "
-        fn ping(host: String) ! String
+        def ping(host: String) ! String
           send(host)
         end
 
         protocol Store
-          fn flush(self) ! StoreError
+          def flush(self) ! StoreError
         end
         ",
     );
@@ -57,12 +57,12 @@ fn bare_error_signature_round_trips() {
 fn unit_error_signature_normalizes_to_bare_form() {
     assert_fmt(
         "
-        fn ping(host: String) -> () ! String
+        def ping(host: String) -> () ! String
           send(host)
         end
         ",
         "
-        fn ping(host: String) ! String
+        def ping(host: String) ! String
           send(host)
         end
         ",
@@ -159,12 +159,12 @@ fn protocol_method_signature_wraps_at_width() {
     assert_fmt(
         "
         protocol Transport
-          fn send_datagram_with_options(self, payload: Binary, destination_address: String, destination_port: Int32, ttl: Int32) -> Int ! SendError
+          def send_datagram_with_options(self, payload: Binary, destination_address: String, destination_port: Int32, ttl: Int32) -> Int ! SendError
         end
         ",
         "
         protocol Transport
-          fn send_datagram_with_options(
+          def send_datagram_with_options(
             self,
             payload: Binary,
             destination_address: String,
@@ -196,12 +196,12 @@ fn generic_params_with_bounds_wrap_like_parens() {
     // entry keeps its bounds intact.
     assert_fmt(
         "
-        fn merge_sorted<TElement: Comparable & Hash & Equality, TCollection: Iterable & Equality>(left: TCollection, right: TCollection) -> TCollection
+        def merge_sorted<TElement: Comparable & Hash & Equality, TCollection: Iterable & Equality>(left: TCollection, right: TCollection) -> TCollection
           left
         end
         ",
         "
-        fn merge_sorted<
+        def merge_sorted<
           TElement: Comparable & Hash & Equality,
           TCollection: Iterable & Equality
         >(left: TCollection, right: TCollection) -> TCollection
@@ -216,12 +216,12 @@ fn generic_params_with_bounds_wrap_like_parens() {
 fn short_fallible_return_tail_groups_on_continuation() {
     assert_fmt(
         "
-        priv fn parse_embedded_v4(text: String, allowed: Bool, address: String) -> List<Int> ! IPAddress.ParseError
+        priv def parse_embedded_v4(text: String, allowed: Bool, address: String) -> List<Int> ! IPAddress.ParseError
           []
         end
         ",
         "
-        priv fn parse_embedded_v4(text: String, allowed: Bool, address: String)
+        priv def parse_embedded_v4(text: String, allowed: Bool, address: String)
           -> List<Int> ! IPAddress.ParseError
 
           []
@@ -235,12 +235,12 @@ fn protocol_fallible_return_tail_groups_on_continuation() {
     assert_fmt(
         "
         protocol Decoder
-          fn decode_packet_with_address(self, packet: Binary, address: String) -> Int ! ParseError
+          def decode_packet_with_address(self, packet: Binary, address: String) -> Int ! ParseError
         end
         ",
         "
         protocol Decoder
-          fn decode_packet_with_address(self, packet: Binary, address: String)
+          def decode_packet_with_address(self, packet: Binary, address: String)
             -> Int ! ParseError
         end
         ",
@@ -251,22 +251,22 @@ fn protocol_fallible_return_tail_groups_on_continuation() {
 fn union_and_bare_error_tails_group_on_continuation() {
     assert_fmt(
         "
-        fn fetch_resource_with_limits(url: String, retries: Int) -> Limits ! HTTP.Error | ParseError
+        def fetch_resource_with_limits(url: String, retries: Int) -> Limits ! HTTP.Error | ParseError
           fetch(url)
         end
 
-        fn flush_remote_replica_with_timeout(replica: Replica, timeout: Duration) ! StoreError
+        def flush_remote_replica_with_timeout(replica: Replica, timeout: Duration) ! StoreError
           flush(replica)
         end
         ",
         "
-        fn fetch_resource_with_limits(url: String, retries: Int)
+        def fetch_resource_with_limits(url: String, retries: Int)
           -> Limits ! HTTP.Error | ParseError
 
           fetch(url)
         end
 
-        fn flush_remote_replica_with_timeout(replica: Replica, timeout: Duration)
+        def flush_remote_replica_with_timeout(replica: Replica, timeout: Duration)
           ! StoreError
 
           flush(replica)
@@ -281,12 +281,12 @@ fn long_fallible_return_tail_splits_as_last_resort() {
     // success and error clauses.
     assert_fmt(
         "
-        fn parse_configuration_file(path: String) -> ConfigurationDocumentWithExtendedMetadata ! ConfigurationParseOrValidationError
+        def parse_configuration_file(path: String) -> ConfigurationDocumentWithExtendedMetadata ! ConfigurationParseOrValidationError
           1
         end
         ",
         "
-        fn parse_configuration_file(path: String)
+        def parse_configuration_file(path: String)
           -> ConfigurationDocumentWithExtendedMetadata
           ! ConfigurationParseOrValidationError
 
@@ -312,14 +312,14 @@ fn first_function(source: &str) -> koja_ast::ast::Function {
 fn format_signature_keeps_a_short_header_on_one_line() {
     let f = first_function(
         "
-        fn add(a: Int, b: Int) -> Int
+        def add(a: Int, b: Int) -> Int
           a + b
         end
         ",
     );
     assert_eq!(
         format_signature(&f, "add", 80),
-        "fn add(a: Int, b: Int) -> Int"
+        "def add(a: Int, b: Int) -> Int"
     );
 }
 
@@ -327,7 +327,7 @@ fn format_signature_keeps_a_short_header_on_one_line() {
 fn format_signature_breaks_a_long_header_one_parameter_per_line() {
     let f = first_function(
         "
-        priv fn prepare_and_run(self, key: String, sql: String, oids: List<Int>, texts: List<Option<String>>, stale_close: Binary) -> (Connection, Result<QueryResult, Error>)
+        priv def prepare_and_run(self, key: String, sql: String, oids: List<Int>, texts: List<Option<String>>, stale_close: Binary) -> (Connection, Result<QueryResult, Error>)
         end
         ",
     );
@@ -335,7 +335,7 @@ fn format_signature_breaks_a_long_header_one_parameter_per_line() {
         format_signature(&f, "Connection.prepare_and_run", 80),
         dedent(
             "
-            priv fn Connection.prepare_and_run(
+            priv def Connection.prepare_and_run(
               self,
               key: String,
               sql: String,
@@ -352,12 +352,12 @@ fn format_signature_breaks_a_long_header_one_parameter_per_line() {
 fn format_signature_keeps_bounds_and_the_error_tail() {
     let f = first_function(
         "
-        fn load<T: Decode>(path: String) -> T ! IOError
+        def load<T: Decode>(path: String) -> T ! IOError
         end
         ",
     );
     assert_eq!(
         format_signature(&f, "load", 80),
-        "fn load<T: Decode>(path: String) -> T ! IOError"
+        "def load<T: Decode>(path: String) -> T ! IOError"
     );
 }

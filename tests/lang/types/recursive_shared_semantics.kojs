@@ -7,7 +7,7 @@ enum Tree
   Branch(Tree, Tree)
 end
 
-fn sum_tree(tree: Tree) -> Int
+def sum_tree(tree: Tree) -> Int
   match tree
     Tree.Leaf(value) -> value
     Tree.Branch(left, right) -> sum_tree(left) + sum_tree(right)

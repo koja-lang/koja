@@ -39,7 +39,7 @@ database. Requests answer 503 until the first connection is ready.
 struct App: Process<List<String>, TCPEvent, String>
   router: Router
 
-  fn start(config: List<String>) -> Self ! StopReason
+  def start(config: List<String>) -> Self ! StopReason
     settings = Config.load()
     db_config =
       DbConfig.new(
@@ -80,7 +80,7 @@ struct App: Process<List<String>, TCPEvent, String>
     App{router: build_router(pool)}
   end
 
-  fn handle(self, msg: TCPEvent, from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: TCPEvent, from: Option<ReplyTo<String>>) -> Step<Self>
     match msg
       TCPEvent.Connected(client) ->
         _ = spawn Worker.start(Worker{client: client, router: self.router})
@@ -92,7 +92,7 @@ struct App: Process<List<String>, TCPEvent, String>
     end
   end
 
-  fn handle_signal(self, signal: Lifecycle) -> Step<Self>
+  def handle_signal(self, signal: Lifecycle) -> Step<Self>
     match signal
       Lifecycle.Interrupt ->
         IO.puts("")
@@ -121,15 +121,15 @@ struct Worker: Process<Worker, (), ()>
   client: TCPSocket
   router: Router
 
-  fn start(config: Worker) -> Self ! StopReason
+  def start(config: Worker) -> Self ! StopReason
     config
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     budget = MAX_REQUESTS_PER_CONNECTION
     parser = Request.Parser.new()
 
@@ -160,16 +160,16 @@ struct Worker: Process<Worker, (), ()>
   end
 
   # The answer for a request body over `MAX_BODY_BYTES`.
-  priv fn body_too_large -> Read
+  priv def body_too_large -> Read
     Read.Rejected(Status.new(413), "request body is too large")
   end
 
-  priv fn close(self)
+  priv def close(self)
     _ = self.client.close()
   end
 
   # The answer for a request that is not valid HTTP.
-  priv fn malformed -> Read
+  priv def malformed -> Read
     Read.Rejected(Status.bad_request(), "malformed request")
   end
 
@@ -177,7 +177,7 @@ struct Worker: Process<Worker, (), ()>
   # body. Returns the parser, which keeps the bytes of a pipelined
   # request, and what the read gave. The parser holds no body, so the
   # worker counts the body bytes and enforces `MAX_BODY_BYTES`.
-  priv fn read_request(self, parser: Request.Parser) -> (Request.Parser, Read)
+  priv def read_request(self, parser: Request.Parser) -> (Request.Parser, Read)
     body: Binary = <<>>
     request: Option<Request> = Option.None
 
@@ -227,7 +227,7 @@ struct Worker: Process<Worker, (), ()>
 
   # Writes the whole response with its `Connection` header. Returns
   # false when the write failed, which means the client is gone.
-  priv fn send(self, response: Response, keep: Bool) -> Bool
+  priv def send(self, response: Response, keep: Bool) -> Bool
     response = with_connection(response, keep ? "keep-alive" : "close")
 
     match self.client.write_all(response.serialize())
@@ -249,7 +249,7 @@ end
 
 # HTTP/1.1 defaults to keep-alive and HTTP/1.0 to close, but an
 # explicit Connection header overrides either.
-priv fn wants_keep_alive?(req: Request) -> Bool
+priv def wants_keep_alive?(req: Request) -> Bool
   fallback = req.version == Version.HTTP1_1
 
   match req.headers.get("Connection")
@@ -267,7 +267,7 @@ priv fn wants_keep_alive?(req: Request) -> Bool
   end
 end
 
-priv fn with_connection(response: Response, value: String) -> Response
+priv def with_connection(response: Response, value: String) -> Response
   response.headers = response.headers.set("Connection", value)
   response
 end

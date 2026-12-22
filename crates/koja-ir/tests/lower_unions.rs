@@ -67,7 +67,7 @@ fn union_widening_arg_lowers_to_union_wrap() {
           body: String
         end
 
-        fn take(item: Post | Comment) -> Int
+        def take(item: Post | Comment) -> Int
           match item
             _ -> 0
           end
@@ -114,7 +114,7 @@ fn generic_variant_payload_lowers_to_union_wrap() {
           body: String
         end
 
-        fn wrap(post: Post) -> Option<Post | Comment>
+        def wrap(post: Post) -> Option<Post | Comment>
           Option.Some(post)
         end
 
@@ -204,7 +204,7 @@ fn typed_binding_lowers_to_tag_test_and_payload_get() {
           body: String
         end
 
-        fn describe(item: Post | Comment) -> String
+        def describe(item: Post | Comment) -> String
           match item
             p: Post -> p.title
             c: Comment -> c.body
@@ -283,7 +283,7 @@ fn variant_pattern_on_a_union_tests_the_member_then_the_variant() {
           Timeout
         end
 
-        fn route(error: Parse | Net) -> Int
+        def route(error: Parse | Net) -> Int
           match error
             Parse.BadDigit(pos) -> pos
             _ -> 0
@@ -327,7 +327,7 @@ fn struct_pattern_on_a_union_binds_a_field_through_the_member_payload() {
     // test. The bind reads the payload and then the field.
     let source = format!(
         "{PET_PRELUDE}
-        fn name(pet: Pet) -> String
+        def name(pet: Pet) -> String
           match pet
             Cat{{name: n}} -> n
             dog: Dog -> dog.name
@@ -367,7 +367,7 @@ const PICK_PRELUDE: &str = "
           value: Option<Int> | T
         end
 
-        fn pick<T>(holder: Holder<T>) -> Int
+        def pick<T>(holder: Holder<T>) -> Int
           match holder.value
             Option.Some(n) -> n
             Option.None -> -1
@@ -483,13 +483,13 @@ fn bounded_call_on_union_lowers_to_one_member_call_per_arm() {
     // with the shared argument.
     let source = "
         protocol Label
-          fn label(self, prefix: String) -> String
+          def label(self, prefix: String) -> String
         end
 
         struct Post: Label
           title: String
 
-          fn label(self, prefix: String) -> String
+          def label(self, prefix: String) -> String
             prefix <> self.title
           end
         end
@@ -497,12 +497,12 @@ fn bounded_call_on_union_lowers_to_one_member_call_per_arm() {
         struct Comment: Label
           body: String
 
-          fn label(self, prefix: String) -> String
+          def label(self, prefix: String) -> String
             prefix <> self.body
           end
         end
 
-        fn show<T: Label>(value: T) -> String
+        def show<T: Label>(value: T) -> String
           value.label(\"> \")
         end
 
@@ -574,13 +574,13 @@ fn union_member_canonicalization_yields_stable_mangle() {
           body: String
         end
 
-        fn one(item: Post | Comment) -> Int
+        def one(item: Post | Comment) -> Int
           match item
             _ -> 0
           end
         end
 
-        fn two(item: Comment | Post) -> Int
+        def two(item: Comment | Post) -> Int
           match item
             _ -> 0
           end
@@ -629,7 +629,7 @@ fn each_package_that_lowers_an_anonymous_union_holds_an_equal_decl() {
     // and the script names it again. Each package declares the
     // union, and the decls are equal.
     let source = "
-        fn size(data: Binary | String) -> Int
+        def size(data: Binary | String) -> Int
           match data
             _ -> 0
           end
@@ -666,7 +666,7 @@ fn anonymous_union_inside_a_recursive_alias_lands_in_the_alias_package() {
     let source = "
         type Value = Int | List<Value> | Map<String, Bool | String>
 
-        fn depth(value: Value) -> Int
+        def depth(value: Value) -> Int
           match value
             _ -> 0
           end
@@ -699,13 +699,13 @@ fn recursive_alias_lowers_to_one_named_union() {
     let source = "
         type Value = Int | List<Value>
 
-        fn by_name(value: Value) -> Int
+        def by_name(value: Value) -> Int
           match value
             _ -> 0
           end
         end
 
-        fn spelled(value: Int | List<Value>) -> Int
+        def spelled(value: Int | List<Value>) -> Int
           match value
             _ -> 0
           end
@@ -761,7 +761,7 @@ fn struct_that_holds_its_own_union_gets_a_boxed_field() {
 
         type Link = Int | Node
 
-        fn depth(link: Link) -> Int
+        def depth(link: Link) -> Int
           match link
             _n: Int -> 0
             node: Node -> 1 + depth(node.next)

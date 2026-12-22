@@ -93,6 +93,6 @@ test "a serialized response parses back to the same response"
   assert parsed.headers.get("Content-Length") == Option.Some("4")
 end
 
-priv fn serialized_response_text(response: Response) -> String ! Test.Failure
+priv def serialized_response_text(response: Response) -> String ! Test.Failure
   try require(response.serialize().to_string())
 end

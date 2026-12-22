@@ -33,7 +33,7 @@ use common::{
 #[test]
 fn fn_main_two_plus_two_lowers_to_const_const_add_return() {
     let source = "
-        fn main
+        def main
           2 + 2
         end
         ";
@@ -41,7 +41,7 @@ fn fn_main_two_plus_two_lowers_to_const_const_add_return() {
     let program = lower(source);
 
     // The entry point is the synthetic test-entry state's wrapper.
-    // `fn main` lowers as a plain package helper alongside it.
+    // `def main` lowers as a plain package helper alongside it.
     assert_eq!(
         program.entry_point.mangled(),
         format!("{PACKAGE}.{TEST_ENTRY_NAME}.__entry_wrapper"),
@@ -134,7 +134,7 @@ fn bare_two_plus_two_lowers_to_script_with_const_const_add_return() {
 
 #[test]
 fn script_with_helper_fn_lowers_call_through_packages() {
-    let script = lower_as_script("fn helper -> Int\n  1\nend\n\nhelper() + 1\n");
+    let script = lower_as_script("def helper -> Int\n  1\nend\n\nhelper() + 1\n");
 
     let helper_mangled = format!("{PACKAGE}.helper/0");
     let helper = script_function(&script, "helper");
@@ -169,7 +169,7 @@ fn script_with_helper_fn_lowers_call_through_packages() {
 #[test]
 fn lower_program_reports_missing_entry_state() {
     let source = "
-        fn other
+        def other
           1
         end
         ";
@@ -214,9 +214,9 @@ fn lower_program_reports_entry_state_without_process_impl() {
 fn extern_fn_lowers_with_empty_blocks_and_extern_kind() {
     let source = "
         @extern \"C\"
-        fn cosf(x: Float32) -> Float32
+        def cosf(x: Float32) -> Float32
 
-        fn main -> Int
+        def main -> Int
           1
         end
         ";
@@ -241,14 +241,14 @@ fn extern_fn_lowers_with_empty_blocks_and_extern_kind() {
 /// from the function that actually failed. Pins the per-function
 /// fail-fast contract so a single bad function doesn't mask issues in
 /// other ones and doesn't spew spurious errors either. Uses a
-/// bodyless `fn broken`, an IR-only feature gap that passes parse and
+/// bodyless `def broken`, an IR-only feature gap that passes parse and
 /// typecheck (see `decl.rs:485`) but which IR lower rejects with the
 /// bodyless-fn diagnostic in `package.rs:284`.
 #[test]
 fn partial_failure_reports_only_the_failing_function_diagnostic() {
     let source = "
-        fn broken
-        fn main
+        def broken
+        def main
           1
         end
         ";

@@ -30,11 +30,11 @@ fn constructs_and_matches_nested_struct() {
           x: Int
         end
 
-        fn make() -> Outer.Inner
+        def make() -> Outer.Inner
           Outer.Inner{x: 5}
         end
 
-        fn read(v: Outer.Inner) -> Int
+        def read(v: Outer.Inner) -> Int
           match v
             Outer.Inner{x: n} -> n
           end
@@ -54,7 +54,7 @@ fn struct_variant_construction_still_resolves() {
           Circle
         end
 
-        fn area(s: Shape) -> Int
+        def area(s: Shape) -> Int
           match s
             Shape.Rect{w: w, h: h} -> w * h
             Shape.Circle -> 0
@@ -78,11 +78,11 @@ fn generic_nested_struct_resolves_in_type_position() {
           value: T
         end
 
-        fn wrap(value: Int) -> Box.Cell<Int>
+        def wrap(value: Int) -> Box.Cell<Int>
           Box.Cell{value: value}
         end
 
-        fn unwrap(cell: Box.Cell<Int>) -> Int
+        def unwrap(cell: Box.Cell<Int>) -> Int
           match cell
             Box.Cell{value: v} -> v
           end
@@ -109,11 +109,11 @@ fn deeply_nested_struct_constructs_and_matches() {
           x: Int
         end
 
-        fn make() -> A.B.C
+        def make() -> A.B.C
           A.B.C{x: 5}
         end
 
-        fn read(v: A.B.C) -> Int
+        def read(v: A.B.C) -> Int
           match v
             A.B.C{x: n} -> n
           end
@@ -129,14 +129,14 @@ fn nested_type_under_protocol_owner_resolves() {
     typecheck(&dedent(
         "
         protocol Proc
-          fn run(self)
+          def run(self)
         end
 
         struct Proc.ExitSignal
           code: Int
         end
 
-        fn make() -> Proc.ExitSignal
+        def make() -> Proc.ExitSignal
           Proc.ExitSignal{code: 0}
         end
 
@@ -159,7 +159,7 @@ fn alias_to_nested_type_resolves() {
 
         alias TestApp.Outer.Inner as Cell
 
-        fn make() -> Cell
+        def make() -> Cell
           Cell{x: 9}
         end
 
@@ -194,7 +194,7 @@ fn nested_protocol_in_both_spellings_implements_and_bounds() {
           day: Int
 
           protocol Format
-            fn format_date(self, date: Date) -> String
+            def format_date(self, date: Date) -> String
           end
         end
 
@@ -203,7 +203,7 @@ fn nested_protocol_in_both_spellings_implements_and_bounds() {
         end
 
         protocol Clock.Format
-          fn format_clock(self, clock: Clock) -> String
+          def format_clock(self, clock: Clock) -> String
         end
 
         enum ISO8601
@@ -211,22 +211,22 @@ fn nested_protocol_in_both_spellings_implements_and_bounds() {
         end
 
         impl Date.Format for ISO8601
-          fn format_date(self, date: Date) -> String
+          def format_date(self, date: Date) -> String
             \"day #{date.day}\"
           end
         end
 
         impl Clock.Format for ISO8601
-          fn format_clock(self, clock: Clock) -> String
+          def format_clock(self, clock: Clock) -> String
             \"hour #{clock.hour}\"
           end
         end
 
-        fn render<F: Date.Format>(date: Date, formatter: F) -> String
+        def render<F: Date.Format>(date: Date, formatter: F) -> String
           formatter.format_date(date)
         end
 
-        fn render_clock<F: Clock.Format>(clock: Clock, formatter: F) -> String
+        def render_clock<F: Clock.Format>(clock: Clock, formatter: F) -> String
           formatter.format_clock(clock)
         end
 
@@ -242,7 +242,7 @@ fn nested_protocol_requires_known_owner_in_same_package() {
     assert_script_fails_with(
         "
         protocol Missing.Format
-          fn f(self) -> String
+          def f(self) -> String
         end
         ",
         &["nested protocol `Format` must be declared under a type in the same package"],
@@ -258,7 +258,7 @@ fn nested_protocol_cannot_shadow_enum_variant() {
           Show
 
           protocol Show
-            fn show(self) -> String
+            def show(self) -> String
           end
         end
         ",
@@ -274,7 +274,7 @@ fn unqualified_nested_protocol_name_does_not_resolve() {
           day: Int
 
           protocol Format
-            fn format_date(self, date: Date) -> String
+            def format_date(self, date: Date) -> String
           end
         end
 
@@ -283,7 +283,7 @@ fn unqualified_nested_protocol_name_does_not_resolve() {
         end
 
         impl Format for ISO8601
-          fn format_date(self, date: Date) -> String
+          def format_date(self, date: Date) -> String
             \"\"
           end
         end

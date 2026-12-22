@@ -27,7 +27,7 @@ protocol IO.Reader<E>
   @doc """
   Reads up to `count` bytes. Returns an empty binary at end of stream.
   """
-  fn read(self, count: Int, options: ReaderOptions = ReaderOptions{})
+  def read(self, count: Int, options: ReaderOptions = ReaderOptions{})
     -> Binary ! E
 
   @doc """
@@ -36,7 +36,7 @@ protocol IO.Reader<E>
   fails with `String.ConversionError.InvalidUTF8`, so prefer
   `read_line` for text that arrives in unknown chunks.
   """
-  fn read_string(self, count: Int, options: ReaderOptions = ReaderOptions{})
+  def read_string(self, count: Int, options: ReaderOptions = ReaderOptions{})
     -> String ! E | String.ConversionError
     bytes = try self.read(count, options)
     try bytes.to_string()
@@ -53,7 +53,7 @@ protocol IO.Reader<E>
   default body reads one byte at a time, and an error mid-line drops
   the bytes read so far. Both limits lift when a buffered reader lands.
   """
-  fn read_line(self, options: ReaderOptions = ReaderOptions{})
+  def read_line(self, options: ReaderOptions = ReaderOptions{})
     -> Option<String> ! E | String.ConversionError
     line: Binary = <<>>
 

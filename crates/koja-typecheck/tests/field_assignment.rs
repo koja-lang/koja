@@ -148,7 +148,7 @@ fn self_field_write_with_return_typechecks() {
         struct Counter
           n: Int
 
-          fn bump(self) -> Counter
+          def bump(self) -> Counter
             self.n = self.n + 1
             self
           end
@@ -169,7 +169,7 @@ fn self_field_write_typechecks() {
         struct Counter
           n: Int
 
-          fn bump(self)
+          def bump(self)
             self.n = self.n + 1
           end
         end
@@ -188,7 +188,7 @@ fn compound_assign_on_a_sized_self_field_takes_a_literal() {
         struct Counter
           count: Int32
 
-          fn bump(self) -> Counter
+          def bump(self) -> Counter
             self.count += 1
             self
           end

@@ -97,14 +97,14 @@ protocol IntLiteral
   Builds `Self` from an integer literal. The compiler calls this when
   a literal such as `42` appears where `Self` is expected.
   """
-  fn from_int(value: Int) -> Self
+  def from_int(value: Int) -> Self
 end
 
 impl IntLiteral for Int
   @doc """
   Returns the integer unchanged.
   """
-  fn from_int(value: Int) -> Self
+  def from_int(value: Int) -> Self
     value
   end
 end
@@ -117,14 +117,14 @@ protocol FloatLiteral
   Builds `Self` from a float literal. The compiler calls this when a
   literal such as `2.5` appears where `Self` is expected.
   """
-  fn from_float(value: Float) -> Self
+  def from_float(value: Float) -> Self
 end
 
 impl FloatLiteral for Float
   @doc """
   Returns the float unchanged.
   """
-  fn from_float(value: Float) -> Self
+  def from_float(value: Float) -> Self
     value
   end
 end
@@ -134,7 +134,7 @@ impl Equality for Int
   Returns `true` if both 64-bit integers are equal.
   """
   @intrinsic
-  fn equals?(self, other: Int) -> Bool
+  def equals?(self, other: Int) -> Bool
 end
 
 impl Equality for Float
@@ -142,7 +142,7 @@ impl Equality for Float
   IEEE 754 equality for 64-bit floats. `+0.0 == -0.0` is `true`.
   """
   @intrinsic
-  fn equals?(self, other: Float) -> Bool
+  def equals?(self, other: Float) -> Bool
 end
 
 impl Equality for Float32
@@ -150,7 +150,7 @@ impl Equality for Float32
   IEEE 754 equality for 32-bit floats. `+0.0 == -0.0` is `true`.
   """
   @intrinsic
-  fn equals?(self, other: Float32) -> Bool
+  def equals?(self, other: Float32) -> Bool
 end
 
 impl Equality for Int8
@@ -158,7 +158,7 @@ impl Equality for Int8
   Returns `true` if both 8-bit integers are equal.
   """
   @intrinsic
-  fn equals?(self, other: Int8) -> Bool
+  def equals?(self, other: Int8) -> Bool
 end
 
 impl Equality for Int16
@@ -166,7 +166,7 @@ impl Equality for Int16
   Returns `true` if both 16-bit integers are equal.
   """
   @intrinsic
-  fn equals?(self, other: Int16) -> Bool
+  def equals?(self, other: Int16) -> Bool
 end
 
 impl Equality for Int32
@@ -174,7 +174,7 @@ impl Equality for Int32
   Returns `true` if both 32-bit integers are equal.
   """
   @intrinsic
-  fn equals?(self, other: Int32) -> Bool
+  def equals?(self, other: Int32) -> Bool
 end
 
 impl Equality for UInt8
@@ -182,7 +182,7 @@ impl Equality for UInt8
   Returns `true` if both 8-bit unsigned integers are equal.
   """
   @intrinsic
-  fn equals?(self, other: UInt8) -> Bool
+  def equals?(self, other: UInt8) -> Bool
 end
 
 impl Equality for UInt16
@@ -190,7 +190,7 @@ impl Equality for UInt16
   Returns `true` if both 16-bit unsigned integers are equal.
   """
   @intrinsic
-  fn equals?(self, other: UInt16) -> Bool
+  def equals?(self, other: UInt16) -> Bool
 end
 
 impl Equality for UInt32
@@ -198,7 +198,7 @@ impl Equality for UInt32
   Returns `true` if both 32-bit unsigned integers are equal.
   """
   @intrinsic
-  fn equals?(self, other: UInt32) -> Bool
+  def equals?(self, other: UInt32) -> Bool
 end
 
 impl Equality for UInt64
@@ -206,7 +206,7 @@ impl Equality for UInt64
   Returns `true` if both 64-bit unsigned integers are equal.
   """
   @intrinsic
-  fn equals?(self, other: UInt64) -> Bool
+  def equals?(self, other: UInt64) -> Bool
 end
 
 impl Hash for Int
@@ -214,7 +214,7 @@ impl Hash for Int
   Returns a hash of this 64-bit integer using SplitMix64.
   """
   @intrinsic
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 
 impl Hash for Int8
@@ -222,7 +222,7 @@ impl Hash for Int8
   Returns a hash of this 8-bit integer using SplitMix64.
   """
   @intrinsic
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 
 impl Hash for Int16
@@ -230,7 +230,7 @@ impl Hash for Int16
   Returns a hash of this 16-bit integer using SplitMix64.
   """
   @intrinsic
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 
 impl Hash for Int32
@@ -238,7 +238,7 @@ impl Hash for Int32
   Returns a hash of this 32-bit integer using SplitMix64.
   """
   @intrinsic
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 
 impl Hash for UInt8
@@ -246,7 +246,7 @@ impl Hash for UInt8
   Returns a hash of this 8-bit unsigned integer using SplitMix64.
   """
   @intrinsic
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 
 impl Hash for UInt16
@@ -254,7 +254,7 @@ impl Hash for UInt16
   Returns a hash of this 16-bit unsigned integer using SplitMix64.
   """
   @intrinsic
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 
 impl Hash for UInt32
@@ -262,7 +262,7 @@ impl Hash for UInt32
   Returns a hash of this 32-bit unsigned integer using SplitMix64.
   """
   @intrinsic
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 
 impl Hash for UInt64
@@ -270,7 +270,7 @@ impl Hash for UInt64
   Returns a hash of this 64-bit unsigned integer using SplitMix64.
   """
   @intrinsic
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 
 extend Int
@@ -281,56 +281,56 @@ extend Int
   integer that does not fit in 64 bits.
   """
   @intrinsic
-  fn parse(input: String) -> Int ! NumericConversionError
+  def parse(input: String) -> Int ! NumericConversionError
 
   @doc """
   Narrows to an 8-bit signed integer. Fails with
   `NumericConversionError.OutOfRange` if the value does not fit.
   """
   @intrinsic
-  fn to_int8(self) -> Int8 ! NumericConversionError
+  def to_int8(self) -> Int8 ! NumericConversionError
 
   @doc """
   Narrows to a 16-bit signed integer. Fails with
   `NumericConversionError.OutOfRange` if the value does not fit.
   """
   @intrinsic
-  fn to_int16(self) -> Int16 ! NumericConversionError
+  def to_int16(self) -> Int16 ! NumericConversionError
 
   @doc """
   Narrows to a 32-bit signed integer. Fails with
   `NumericConversionError.OutOfRange` if the value does not fit.
   """
   @intrinsic
-  fn to_int32(self) -> Int32 ! NumericConversionError
+  def to_int32(self) -> Int32 ! NumericConversionError
 
   @doc """
   Narrows to an 8-bit unsigned integer. Fails with
   `NumericConversionError.OutOfRange` if the value does not fit.
   """
   @intrinsic
-  fn to_uint8(self) -> UInt8 ! NumericConversionError
+  def to_uint8(self) -> UInt8 ! NumericConversionError
 
   @doc """
   Narrows to a 16-bit unsigned integer. Fails with
   `NumericConversionError.OutOfRange` if the value does not fit.
   """
   @intrinsic
-  fn to_uint16(self) -> UInt16 ! NumericConversionError
+  def to_uint16(self) -> UInt16 ! NumericConversionError
 
   @doc """
   Narrows to a 32-bit unsigned integer. Fails with
   `NumericConversionError.OutOfRange` if the value does not fit.
   """
   @intrinsic
-  fn to_uint32(self) -> UInt32 ! NumericConversionError
+  def to_uint32(self) -> UInt32 ! NumericConversionError
 
   @doc """
   Converts to a 64-bit unsigned integer. Fails with
   `NumericConversionError.OutOfRange` if the value is negative.
   """
   @intrinsic
-  fn to_uint64(self) -> UInt64 ! NumericConversionError
+  def to_uint64(self) -> UInt64 ! NumericConversionError
 end
 
 extend Float
@@ -342,7 +342,7 @@ extend Float
   values parse. There is no literal syntax for infinities or NaN.
   """
   @intrinsic
-  fn parse(input: String) -> Float ! NumericConversionError
+  def parse(input: String) -> Float ! NumericConversionError
 
   @doc """
   Converts to a 32-bit float, rounding to the nearest representable
@@ -350,7 +350,7 @@ extend Float
   magnitude is too large for a 32-bit float.
   """
   @intrinsic
-  fn to_float32(self) -> Float32 ! NumericConversionError
+  def to_float32(self) -> Float32 ! NumericConversionError
 end
 
 extend UInt64
@@ -361,5 +361,5 @@ extend UInt64
   implicitly into `Int`; this is the explicit bridge.
   """
   @intrinsic
-  fn to_int(self) -> Int ! NumericConversionError
+  def to_int(self) -> Int ! NumericConversionError
 end

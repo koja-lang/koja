@@ -75,7 +75,7 @@ fn struct_body_collects_tests_beside_fields_and_functions() {
         struct Stack
           items: List<Int>
 
-          fn push(self, value: Int) -> Stack
+          def push(self, value: Int) -> Stack
             self
           end
 
@@ -106,7 +106,7 @@ fn enum_body_collects_tests_beside_variants_and_functions() {
           Red
           Green
 
-          fn primary?(self) -> Bool
+          def primary?(self) -> Bool
             true
           end
 
@@ -127,7 +127,7 @@ fn impl_body_collects_tests_beside_methods() {
     let block = first_impl(
         r#"
         impl Display for Color
-          fn format(self) -> String
+          def format(self) -> String
             "red"
           end
 
@@ -146,7 +146,7 @@ fn extend_body_collects_tests_beside_methods() {
     let block = first_extend(
         r#"
         extend List<Int>
-          fn total(self) -> Int
+          def total(self) -> Int
             0
           end
 
@@ -165,7 +165,7 @@ fn builtin_body_collects_tests_beside_functions() {
     let b = first_builtin(
         r#"
         builtin Handle
-          fn id(self) -> Int
+          def id(self) -> Int
             0
           end
 
@@ -184,7 +184,7 @@ fn protocol_body_rejects_tests() {
     let result = parse_failing_with(
         r#"
         protocol Shape
-          fn area(self) -> Int
+          def area(self) -> Int
 
           test "not here"
           end

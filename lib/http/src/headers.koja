@@ -11,7 +11,7 @@ struct Headers
   same name. Use this for headers that allow multiple values
   like Set-Cookie.
   """
-  fn append(self, name: String, value: String) -> Headers
+  def append(self, name: String, value: String) -> Headers
     self.entries = self.entries.append(Header{name: name, value: value})
     self
   end
@@ -20,7 +20,7 @@ struct Headers
   Returns the Content-Length header value parsed as an integer,
   or None if the header is absent or not a valid integer.
   """
-  fn content_length(self) -> Option<Int>
+  def content_length(self) -> Option<Int>
     match self.get("Content-Length")
       Option.Some(val) ->
         match val.to_int()
@@ -37,7 +37,7 @@ struct Headers
   Returns the first value for the given header name using
   case-insensitive comparison, or None if not present.
   """
-  fn get(self, name: String) -> Option<String>
+  def get(self, name: String) -> Option<String>
     lower = name.downcase()
     Headers.find_first(self.entries, lower, 0)
   end
@@ -46,7 +46,7 @@ struct Headers
   Returns all values for the given header name using
   case-insensitive comparison.
   """
-  fn get_all(self, name: String) -> List<String>
+  def get_all(self, name: String) -> List<String>
     lower = name.downcase()
     results: List<String> = List.new()
     Headers.collect_all(self.entries, lower, 0, results)
@@ -56,14 +56,14 @@ struct Headers
   Returns true if a header with the given name exists,
   using case-insensitive comparison.
   """
-  fn has?(self, name: String) -> Bool
+  def has?(self, name: String) -> Bool
     self.get(name).some?()
   end
 
   @doc """
   Creates an empty header collection.
   """
-  fn new -> Headers
+  def new -> Headers
     entries: List<Header> = List.new()
     Headers{entries: entries}
   end
@@ -72,7 +72,7 @@ struct Headers
   Sets a header value, replacing any existing headers with
   the same name. If the header does not exist, it is appended.
   """
-  fn set(self, name: String, value: String) -> Headers
+  def set(self, name: String, value: String) -> Headers
     lower = name.downcase()
     new_entries: List<Header> = List.new()
     found = false
@@ -100,7 +100,7 @@ struct Headers
     Headers{entries: new_entries}
   end
 
-  priv fn find_first(entries: List<Header>, lower: String, i: Int)
+  priv def find_first(entries: List<Header>, lower: String, i: Int)
     -> Option<String>
 
     if i >= entries.length()
@@ -113,7 +113,7 @@ struct Headers
       : Headers.find_first(entries, lower, i + 1)
   end
 
-  priv fn collect_all(
+  priv def collect_all(
     entries: List<Header>,
     lower: String,
     i: Int,

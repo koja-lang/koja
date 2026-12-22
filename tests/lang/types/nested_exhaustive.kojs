@@ -16,7 +16,7 @@ struct Flags
   b: Bool
 end
 
-fn color_name(op: Option<Color>) -> String
+def color_name(op: Option<Color>) -> String
   match op
     Option.Some(Color.Red) -> "red"
     Option.Some(Color.Green) -> "green"
@@ -24,7 +24,7 @@ fn color_name(op: Option<Color>) -> String
   end
 end
 
-fn outcome(r: Result<Int, CallError>) -> Int
+def outcome(r: Result<Int, CallError>) -> Int
   match r
     Result.Ok(v) -> v
     Result.Err(CallError.Timeout) -> -1
@@ -32,7 +32,7 @@ fn outcome(r: Result<Int, CallError>) -> Int
   end
 end
 
-fn pair_code(flags: (Bool, Bool)) -> Int
+def pair_code(flags: (Bool, Bool)) -> Int
   match flags
     (true, true) -> 3
     (true, false) -> 2
@@ -40,7 +40,7 @@ fn pair_code(flags: (Bool, Bool)) -> Int
   end
 end
 
-fn flag_code(f: Flags) -> Int
+def flag_code(f: Flags) -> Int
   match f
     Flags{a: true} -> 1
     Flags{a: false, b: true} -> 2

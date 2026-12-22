@@ -36,7 +36,7 @@ impl<'a> ResolverEnv<'a> {
     /// receiver type's [`GlobalRegistryId`] when the function is a
     /// method on a known type (parallel to `enclosing_type`'s
     /// name), `None` for top-level fns and file bodies. It anchors
-    /// the `priv fn` type-private visibility check.
+    /// the `priv def` type-private visibility check.
     pub(super) fn make_resolver<'b>(
         &'b mut self,
         enclosing_type: Option<&'b [String]>,
@@ -109,7 +109,7 @@ pub(super) struct Resolver<'a> {
     /// dispatch and bound discharge alongside declared bounds.
     pub bound_overlay: Option<&'a BoundOverlay>,
     /// Return type of the innermost enclosing function-shape. This is
-    /// the outer `fn` initially, swapped to a closure's return when its
+    /// the outer `def` initially, swapped to a closure's return when its
     /// body resolves and restored on the way out. Threaded into
     /// every `Statement::Return`'s value as the bidirectional hint
     /// so things like `return Option.None` pick up the surrounding
@@ -121,7 +121,7 @@ pub(super) struct Resolver<'a> {
     /// Registry id of the enclosing type when the resolver is
     /// walking a method body, parallel to `enclosing_type`'s name.
     /// `None` for top-level functions and the file body. Anchors
-    /// the `priv fn` type-private check. A `TypePrivate(owner)`
+    /// the `priv def` type-private check. A `TypePrivate(owner)`
     /// callee is only callable when this equals `Some(owner)`.
     pub enclosing_type_id: Option<GlobalRegistryId>,
     /// The innermost function-shape's error channel, present when

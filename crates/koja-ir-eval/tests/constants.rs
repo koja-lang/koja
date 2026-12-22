@@ -101,7 +101,7 @@ const NESTED_CONSTANTS: &str = "
       const ZERO = Span{value: 0, unit: Span.Unit.Seconds}
       const limit = 100
 
-      fn zero?(self) -> Bool
+      def zero?(self) -> Bool
         self.value == 0
       end
     end

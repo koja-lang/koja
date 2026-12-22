@@ -53,11 +53,11 @@ fn unit_only_enum_emits_outer_blob_and_per_variant_complete_types() {
           Red
           Blue
 
-          fn red -> Color
+          def red -> Color
             Color.Red
           end
 
-          fn blue -> Color
+          def blue -> Color
             Color.Blue
           end
         end
@@ -91,11 +91,11 @@ fn tuple_variant_emits_payload_struct_and_complete_with_padding() {
           Ok(Int)
           Err
 
-          fn ok -> Result
+          def ok -> Result
             Result.Ok(42)
           end
 
-          fn err -> Result
+          def err -> Result
             Result.Err
           end
         end
@@ -124,7 +124,7 @@ fn struct_variant_emits_payload_struct_and_complete_with_padding() {
         enum Shape
           Rect{w: Int, h: Int}
 
-          fn unit -> Shape
+          def unit -> Shape
             Shape.Rect{w: 0, h: 0}
           end
         end
@@ -151,7 +151,7 @@ fn unit_variant_construction_lowers_to_alloca_and_tag_store() {
           Red
           Blue
 
-          fn primary -> Color
+          def primary -> Color
             Color.Red
           end
         end
@@ -177,7 +177,7 @@ fn higher_position_variant_uses_higher_tag_value() {
           Green
           Blue
 
-          fn last -> Color
+          def last -> Color
             Color.Blue
           end
         end
@@ -200,7 +200,7 @@ fn tuple_variant_construction_writes_tag_and_payload_field() {
           Ok(Int)
           Err
 
-          fn ok -> Result
+          def ok -> Result
             Result.Ok(42)
           end
         end
@@ -231,7 +231,7 @@ fn struct_variant_construction_writes_tag_and_each_named_field() {
         enum Shape
           Rect{w: Int, h: Int}
 
-          fn rect -> Shape
+          def rect -> Shape
             Shape.Rect{w: 10, h: 20}
           end
         end
@@ -261,7 +261,7 @@ fn outer_blob_uses_i64_chunks_when_payload_contains_int() {
           Ok(Int)
           Err
 
-          fn ok -> Result
+          def ok -> Result
             Result.Ok(42)
           end
         end
@@ -289,7 +289,7 @@ fn struct_variant_carrying_user_struct_resolves_field_through_pre_emit() {
         enum Wrap
           Some{value: Inner}
 
-          fn make -> Wrap
+          def make -> Wrap
             Wrap.Some{value: Inner{n: 7}}
           end
         end
@@ -315,7 +315,7 @@ fn static_method_returning_enum_emits_outer_typed_signature() {
           Red
           Blue
 
-          fn primary -> Color
+          def primary -> Color
             Color.Red
           end
         end

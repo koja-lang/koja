@@ -9,19 +9,19 @@ use common::{APP_NAME, assert_contains, lower_script_source};
 fn emits_distinct_overload_and_generic_symbols() {
     let script = lower_script_source(&dedent(
         "
-        fn choose(value: Int) -> Int
+        def choose(value: Int) -> Int
           value
         end
 
-        fn choose(left: Int, right: Int) -> Int
+        def choose(left: Int, right: Int) -> Int
           left + right
         end
 
-        fn identity<T>(value: T) -> T
+        def identity<T>(value: T) -> T
           value
         end
 
-        fn identity<T>(first: T, second: T) -> T
+        def identity<T>(first: T, second: T) -> T
           second
         end
 

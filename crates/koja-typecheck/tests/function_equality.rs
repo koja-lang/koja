@@ -10,15 +10,15 @@ mod common;
 use common::{assert_script_fails_with, typecheck_script};
 
 const FUNCTIONS: &str = "
-    fn double(x: Int) -> Int
+    def double(x: Int) -> Int
       x * 2
     end
 
-    fn succ(x: Int) -> Int
+    def succ(x: Int) -> Int
       x + 1
     end
 
-    fn hello(name: String) -> String
+    def hello(name: String) -> String
       \"hi #{name}\"
     end
     ";
@@ -41,11 +41,11 @@ fn equality_operators_on_functions_resolve_to_bool() {
 fn equality_bound_admits_function_types() {
     let source = format!(
         "{FUNCTIONS}
-        fn equal<T: Equality>(left: T, right: T) -> Bool
+        def equal<T: Equality>(left: T, right: T) -> Bool
           left.equals?(right)
         end
 
-        fn same<T>(left: T, right: T) -> Bool
+        def same<T>(left: T, right: T) -> Bool
           left.equals?(right)
         end
 

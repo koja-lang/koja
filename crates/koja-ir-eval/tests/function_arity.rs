@@ -10,22 +10,22 @@ fn evaluate(source: &str) -> Value {
 fn calls_distinct_function_and_method_overloads() {
     let value = evaluate(
         "
-        fn choose(value: Int) -> Int
+        def choose(value: Int) -> Int
           value
         end
 
-        fn choose(left: Int, right: Int) -> Int
+        def choose(left: Int, right: Int) -> Int
           left + right
         end
 
         struct Counter
           value: Int
 
-          fn add(self, value: Int) -> Int
+          def add(self, value: Int) -> Int
             self.value + value
           end
 
-          fn add(self, left: Int, right: Int) -> Int
+          def add(self, left: Int, right: Int) -> Int
             self.value + left + right
           end
         end
@@ -41,7 +41,7 @@ fn calls_distinct_function_and_method_overloads() {
 fn calls_default_adapter_through_named_reference() {
     let value = evaluate(
         "
-        fn add(left: Int, right: Int = 4) -> Int
+        def add(left: Int, right: Int = 4) -> Int
           left + right
         end
 
@@ -59,7 +59,7 @@ fn calls_default_adapter_through_named_reference() {
 fn fallible_default_adapter_forwards_through_try() {
     let value = evaluate(
         "
-        fn half(x: Int, y: Int = 2) -> Int ! String
+        def half(x: Int, y: Int = 2) -> Int ! String
           if y == 0
             fail \"zero\"
           end
@@ -85,7 +85,7 @@ fn defaulted_generic_parameter_infers_from_default_or_argument() {
     let value = evaluate(
         "
         protocol Reader
-          fn read(self, text: String) -> Int
+          def read(self, text: String) -> Int
         end
 
         enum Plain
@@ -94,7 +94,7 @@ fn defaulted_generic_parameter_infers_from_default_or_argument() {
         end
 
         impl Reader for Plain
-          fn read(self, text: String) -> Int
+          def read(self, text: String) -> Int
             match self
               Plain.Decimal -> 10
               Plain.Hex -> 16
@@ -107,12 +107,12 @@ fn defaulted_generic_parameter_infers_from_default_or_argument() {
         end
 
         impl Reader for Wide
-          fn read(self, text: String) -> Int
+          def read(self, text: String) -> Int
             self.width
           end
         end
 
-        fn parse<F: Reader>(text: String, format: F = Plain.Decimal) -> Int
+        def parse<F: Reader>(text: String, format: F = Plain.Decimal) -> Int
           format.read(text)
         end
 
@@ -126,11 +126,11 @@ fn defaulted_generic_parameter_infers_from_default_or_argument() {
 fn generic_overloads_monomorphize_independently() {
     let value = evaluate(
         "
-        fn identity<T>(value: T) -> T
+        def identity<T>(value: T) -> T
           value
         end
 
-        fn identity<T>(first: T, second: T) -> T
+        def identity<T>(first: T, second: T) -> T
           second
         end
 

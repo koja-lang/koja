@@ -4,15 +4,15 @@ alias Process.Step
 alias Process.StopReason
 
 struct App: Process<(), (), ()>
-  fn start(config: ()) -> Result<Self, StopReason>
+  def start(config: ()) -> Result<Self, StopReason>
     Result.Ok(App{})
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     g = Greeter.new("World")
     g.greet().print()
 

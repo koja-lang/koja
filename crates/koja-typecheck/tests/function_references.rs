@@ -45,11 +45,11 @@ fn assert_reference(
 fn resolves_same_package_function_reference() {
     let checked = typecheck_file(&dedent(
         r#"
-        fn double(value: Int) -> Int
+        def double(value: Int) -> Int
           value * 2
         end
 
-        fn use
+        def use
           callback = &double/1
         end
         "#,
@@ -77,7 +77,7 @@ fn resolves_package_qualified_public_function_reference() {
                 "math.koja",
                 &dedent(
                     r#"
-                    fn double(value: Int) -> Int
+                    def double(value: Int) -> Int
                       value * 2
                     end
                     "#,
@@ -88,7 +88,7 @@ fn resolves_package_qualified_public_function_reference() {
                 "app.koja",
                 &dedent(
                     r#"
-                    fn use
+                    def use
                       callback = &Math.double/1
                     end
                     "#,
@@ -119,16 +119,16 @@ fn resolves_static_and_unbound_instance_references() {
         struct Counter
           value: Int
 
-          fn zero -> Int
+          def zero -> Int
             0
           end
 
-          fn add(self, amount: Int) -> Int
+          def add(self, amount: Int) -> Int
             self.value + amount
           end
         end
 
-        fn use
+        def use
           static_fn = &Counter.zero/0
           instance_fn = &Counter.add/2
         end
@@ -177,11 +177,11 @@ fn resolves_static_and_unbound_instance_references() {
 fn resolves_default_adapter_by_its_exact_arity() {
     let checked = typecheck_file(&dedent(
         r#"
-        fn greet(name: String, suffix: String = "!") -> String
+        def greet(name: String, suffix: String = "!") -> String
           name <> suffix
         end
 
-        fn use
+        def use
           callback = &greet/1
         end
         "#,
@@ -212,15 +212,15 @@ fn resolves_default_adapter_by_its_exact_arity() {
 fn rejects_missing_arity_and_generic_references() {
     let failure = common::typecheck_file_fail(&dedent(
         r#"
-        fn one(value: Int) -> Int
+        def one(value: Int) -> Int
           value
         end
 
-        fn identity<T>(value: T) -> T
+        def identity<T>(value: T) -> T
           value
         end
 
-        fn use
+        def use
           missing = &one/2
           generic = &identity/1
         end
@@ -246,7 +246,7 @@ fn rejects_private_cross_package_reference() {
                 "lib.koja",
                 &dedent(
                     r#"
-                    priv fn hidden(value: Int) -> Int
+                    priv def hidden(value: Int) -> Int
                       value
                     end
                     "#,
@@ -257,7 +257,7 @@ fn rejects_private_cross_package_reference() {
                 "app.koja",
                 &dedent(
                     r#"
-                    fn use
+                    def use
                       callback = &Lib.hidden/1
                     end
                     "#,
@@ -284,7 +284,7 @@ fn package_qualified_wrong_arity_suggests_exact_call() {
                 "math.koja",
                 &dedent(
                     r#"
-                    fn add(left: Int, right: Int) -> Int
+                    def add(left: Int, right: Int) -> Int
                       left + right
                     end
                     "#,
@@ -295,7 +295,7 @@ fn package_qualified_wrong_arity_suggests_exact_call() {
                 "app.koja",
                 &dedent(
                     r#"
-                    fn use -> Int
+                    def use -> Int
                       Math.add(1)
                     end
                     "#,
@@ -322,18 +322,18 @@ fn rejects_abstract_and_bound_receiver_references() {
         &dedent(
             r#"
             protocol Render
-              fn render(self) -> String
+              def render(self) -> String
             end
 
             struct Box
               value: Int
 
-              fn get(self) -> Int
+              def get(self) -> Int
                 self.value
               end
             end
 
-            fn use(box: Box)
+            def use(box: Box)
               abstract_fn = &Render.render/1
               bound_fn = &box.get/1
             end
@@ -350,11 +350,11 @@ fn rejects_abstract_and_bound_receiver_references() {
 fn bare_global_function_reads_require_explicit_references() {
     let failure = common::typecheck_file_fail(&dedent(
         r#"
-        fn double(value: Int) -> Int
+        def double(value: Int) -> Int
           value * 2
         end
 
-        fn use
+        def use
           callback = double
         end
         "#,
@@ -379,7 +379,7 @@ fn bare_global_function_reads_require_explicit_references() {
                 "math.koja",
                 &dedent(
                     r#"
-                    fn double(value: Int) -> Int
+                    def double(value: Int) -> Int
                       value * 2
                     end
                     "#,
@@ -390,7 +390,7 @@ fn bare_global_function_reads_require_explicit_references() {
                 "app.koja",
                 &dedent(
                     r#"
-                    fn use
+                    def use
                       callback = Math.double
                     end
                     "#,
@@ -411,7 +411,7 @@ fn bare_global_function_reads_require_explicit_references() {
 fn local_closure_values_and_calls_are_unchanged() {
     typecheck_file(&dedent(
         r#"
-        fn use -> Int
+        def use -> Int
           callback = fn (value: Int) -> Int value * 2 end
           copied = callback
           copied(3)
@@ -424,16 +424,16 @@ fn local_closure_values_and_calls_are_unchanged() {
 fn enclosing_type_function_wins_over_package_function() {
     let checked = typecheck_file(&dedent(
         r#"
-        fn pick(value: Int) -> Int
+        def pick(value: Int) -> Int
           value
         end
 
         struct Box
-          fn pick(value: Int) -> String
+          def pick(value: Int) -> String
             "box"
           end
 
-          fn use
+          def use
             callback = &pick/1
           end
         end
@@ -466,11 +466,11 @@ fn named_reference_preserves_deprecation_warning() {
     let checked = typecheck_file(&dedent(
         r#"
         @deprecated "Use `new_value` instead."
-        fn old_value -> Int
+        def old_value -> Int
           1
         end
 
-        fn use
+        def use
           callback = &old_value/0
         end
         "#,
@@ -492,7 +492,7 @@ fn reference_to_non_function_declaration_diagnoses() {
                 x: Int
               end
 
-              fn make() -> Int
+              def make() -> Int
                 f = &Inner/1
                 1
               end

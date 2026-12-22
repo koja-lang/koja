@@ -37,7 +37,7 @@ use common::{
 #[test]
 fn local_decl_stamps_lvalue_and_uses_inferred_type() {
     let source = "
-        fn main
+        def main
           x = 42
           x
         end
@@ -70,7 +70,7 @@ fn local_decl_stamps_lvalue_and_uses_inferred_type() {
 #[test]
 fn local_decl_with_matching_annotation_succeeds() {
     let source = "
-        fn main
+        def main
           x: Int = 42
           x
         end
@@ -87,7 +87,7 @@ fn local_decl_with_matching_annotation_succeeds() {
 #[test]
 fn local_reassignment_keeps_same_local_id_and_type() {
     let source = "
-        fn main
+        def main
           x = 1
           x = 2
           x
@@ -121,7 +121,7 @@ fn local_reassignment_keeps_same_local_id_and_type() {
 #[test]
 fn param_reference_resolves_to_local() {
     let source = "
-        fn id(n: Int) -> Int
+        def id(n: Int) -> Int
           n
         end
         ";
@@ -144,7 +144,7 @@ fn param_reference_resolves_to_local() {
 #[test]
 fn param_reassignment_keeps_param_local_id() {
     let source = "
-        fn id(n: Int) -> Int
+        def id(n: Int) -> Int
           n = 5
           n
         end
@@ -174,7 +174,7 @@ fn param_reassignment_keeps_param_local_id() {
 #[test]
 fn reassignment_with_different_type_diagnoses() {
     let source = "
-        fn main
+        def main
           x = 1
           x = \"oops\"
           x
@@ -187,7 +187,7 @@ fn reassignment_with_different_type_diagnoses() {
 #[test]
 fn reassignment_with_annotation_diagnoses() {
     let source = "
-        fn main
+        def main
           x = 1
           x: Int = 2
           x
@@ -200,7 +200,7 @@ fn reassignment_with_annotation_diagnoses() {
 #[test]
 fn decl_with_mismatched_annotation_diagnoses() {
     let source = "
-        fn main
+        def main
           x: Int = \"hello\"
           x
         end
@@ -231,7 +231,7 @@ fn assignment_value(checked: &CheckedProgram, index: usize) -> &Expr {
 #[test]
 fn reassignment_gives_a_literal_the_width_of_the_local() {
     let source = "
-        fn main
+        def main
           small: Int32 = 1
           small = 2
           small
@@ -248,7 +248,7 @@ fn reassignment_gives_a_literal_the_width_of_the_local() {
 #[test]
 fn reassignment_widens_a_sized_value_into_int() {
     let source = "
-        fn main
+        def main
           part: Int32 = 1
           total = 0
           total = part
@@ -266,7 +266,7 @@ fn reassignment_widens_a_sized_value_into_int() {
 #[test]
 fn reassignment_does_not_narrow_an_int() {
     let source = "
-        fn main
+        def main
           small: Int32 = 1
           big = 2
           small = big
@@ -280,7 +280,7 @@ fn reassignment_does_not_narrow_an_int() {
 #[test]
 fn reassignment_of_a_literal_that_does_not_fit_reports_the_range() {
     let source = "
-        fn main
+        def main
           tiny: Int8 = 1
           tiny = 300
           tiny
@@ -294,7 +294,7 @@ fn reassignment_of_a_literal_that_does_not_fit_reports_the_range() {
 #[test]
 fn decl_with_a_literal_that_does_not_fit_reports_the_range() {
     let source = "
-        fn main
+        def main
           tiny: Int8 = 300
           tiny
         end
@@ -307,7 +307,7 @@ fn decl_with_a_literal_that_does_not_fit_reports_the_range() {
 #[test]
 fn reassignment_reads_the_expected_type_from_the_local() {
     let source = "
-        fn main
+        def main
           found: Option<Int> = Option.Some(1)
           found = Option.None
           items = [1, 2]
@@ -374,7 +374,7 @@ fn assert_compound_op(
 #[test]
 fn compound_assign_add_int_resolves() {
     let source = "
-        fn main
+        def main
           x = 1
           x += 2
           x
@@ -388,7 +388,7 @@ fn compound_assign_add_int_resolves() {
 #[test]
 fn compound_assign_sub_int_resolves() {
     let source = "
-        fn main
+        def main
           x = 5
           x -= 2
           x
@@ -402,7 +402,7 @@ fn compound_assign_sub_int_resolves() {
 #[test]
 fn compound_assign_mul_int_resolves() {
     let source = "
-        fn main
+        def main
           x = 3
           x *= 4
           x
@@ -416,7 +416,7 @@ fn compound_assign_mul_int_resolves() {
 #[test]
 fn compound_assign_div_int_resolves() {
     let source = "
-        fn main
+        def main
           x = 8
           x /= 2
           x
@@ -430,7 +430,7 @@ fn compound_assign_div_int_resolves() {
 #[test]
 fn compound_assign_float_resolves() {
     let source = "
-        fn main
+        def main
           x = 1.0
           x += 2.5
           x
@@ -444,7 +444,7 @@ fn compound_assign_float_resolves() {
 #[test]
 fn compound_assign_undeclared_diagnoses() {
     let source = "
-        fn main
+        def main
           x += 1
           0
         end
@@ -456,7 +456,7 @@ fn compound_assign_undeclared_diagnoses() {
 #[test]
 fn compound_assign_type_mismatch_diagnoses() {
     let source = "
-        fn main
+        def main
           x = 1
           x += 1.0
           x
@@ -469,7 +469,7 @@ fn compound_assign_type_mismatch_diagnoses() {
 #[test]
 fn compound_assign_gives_a_literal_the_width_of_the_local() {
     let source = "
-        fn main
+        def main
           small: Int32 = 1
           small += 2
           small
@@ -488,7 +488,7 @@ fn compound_assign_gives_a_literal_the_width_of_the_local() {
 fn compound_assign_does_not_widen_a_sized_value() {
     // `total + part` is an error, so `total += part` is an error too.
     let source = "
-        fn main
+        def main
           total = 0
           part: Int32 = 1
           total += part
@@ -502,7 +502,7 @@ fn compound_assign_does_not_widen_a_sized_value() {
 #[test]
 fn compound_assign_non_arith_lhs_diagnoses() {
     let source = "
-        fn main
+        def main
           b = true
           b += true
           b
@@ -520,7 +520,7 @@ fn compound_assign_on_field_target_typechecks() {
           y: Int
         end
 
-        fn main
+        def main
           p = Point{x: 1, y: 2}
           p.x += 5
           p
@@ -538,7 +538,7 @@ fn field_assignment_typechecks_on_struct_field() {
           y: Int
         end
 
-        fn main
+        def main
           p = Point{x: 1, y: 2}
           p.x = 5
           p
@@ -551,11 +551,11 @@ fn field_assignment_typechecks_on_struct_field() {
 #[test]
 fn local_does_not_leak_across_functions() {
     let source = "
-        fn first
+        def first
           x = 1
         end
 
-        fn second
+        def second
           x
         end
         ";
@@ -601,7 +601,7 @@ fn destructure_local_ids(stmt: &Statement) -> Vec<LocalId> {
 #[test]
 fn destructure_in_branch_rebinds_outer_locals() {
     let source = "
-        fn main
+        def main
           n = 0
           ok = false
           if true
@@ -640,7 +640,7 @@ fn destructure_in_branch_rebinds_outer_locals() {
 #[test]
 fn destructure_mixed_pattern_rebinds_and_declares() {
     let source = "
-        fn main
+        def main
           n = 0
           (n, fresh) = (1, \"x\")
           fresh
@@ -667,7 +667,7 @@ fn destructure_mixed_pattern_rebinds_and_declares() {
 #[test]
 fn destructure_rebinding_with_different_type_diagnoses() {
     let source = "
-        fn main
+        def main
           n = 0
           (n, ok) = (\"oops\", true)
           n
@@ -693,7 +693,7 @@ fn destructure_elements(checked: &CheckedProgram, index: usize) -> &[Expr] {
 #[test]
 fn destructure_gives_a_literal_the_width_of_the_local() {
     let source = "
-        fn main
+        def main
           small: Int32 = 1
           count = 0
           (small, count) = (7, 2)
@@ -710,7 +710,7 @@ fn destructure_gives_a_literal_the_width_of_the_local() {
 #[test]
 fn destructure_widens_a_sized_value_into_int() {
     let source = "
-        fn main
+        def main
           part: Int32 = 5
           total = 0
           count = 0
@@ -729,7 +729,7 @@ fn destructure_widens_a_sized_value_into_int() {
 #[test]
 fn destructure_reads_a_variant_type_from_the_local() {
     let source = "
-        fn main
+        def main
           found: Option<Int> = Option.Some(1)
           count = 0
           (found, count) = (Option.None, 1)
@@ -746,7 +746,7 @@ fn destructure_reads_a_variant_type_from_the_local() {
 #[test]
 fn destructure_reads_a_list_type_from_the_local() {
     let source = "
-        fn main
+        def main
           items = [1, 2]
           count = 0
           (items, count) = ([], 1)
@@ -763,7 +763,7 @@ fn destructure_reads_a_list_type_from_the_local() {
 #[test]
 fn destructure_of_a_literal_that_does_not_fit_reports_the_range() {
     let source = "
-        fn main
+        def main
           tiny: Int8 = 1
           count = 0
           (tiny, count) = (300, 1)
@@ -780,7 +780,7 @@ fn destructure_onto_package_constant_diagnoses() {
     let source = "
         const LIMIT: Int = 10
 
-        fn main
+        def main
           (LIMIT, ok) = (1, true)
           ok
         end
@@ -792,7 +792,7 @@ fn destructure_onto_package_constant_diagnoses() {
 #[test]
 fn underscore_assignment_discards_without_binding() {
     let source = "
-        fn main -> Int
+        def main -> Int
           _ = 1
           _ = \"two\"
           3
@@ -816,7 +816,7 @@ fn underscore_assignment_discards_without_binding() {
 #[test]
 fn underscore_is_not_readable_after_discard() {
     let source = "
-        fn main -> Int
+        def main -> Int
           _ = 1
           _
         end
@@ -835,7 +835,7 @@ fn underscore_is_not_readable_after_discard() {
 #[test]
 fn underscore_assignment_still_checks_annotation() {
     let source = "
-        fn main
+        def main
           _: Int = \"x\"
         end
         ";

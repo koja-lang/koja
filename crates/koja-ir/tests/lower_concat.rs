@@ -25,7 +25,7 @@ fn first_concat(function: &IRFunction) -> &IRInstruction {
 #[test]
 fn string_concat_lowers_to_concat_string() {
     let source = "
-        fn greet(a: String, b: String) -> String
+        def greet(a: String, b: String) -> String
           a <> b
         end
     ";
@@ -42,7 +42,7 @@ fn string_concat_lowers_to_concat_string() {
 #[test]
 fn binary_concat_lowers_to_concat_binary() {
     let source = "
-        fn join(a: Binary, b: Binary) -> Binary
+        def join(a: Binary, b: Binary) -> Binary
           a <> b
         end
     ";
@@ -59,7 +59,7 @@ fn binary_concat_lowers_to_concat_binary() {
 #[test]
 fn bits_concat_lowers_to_concat_bits() {
     let source = "
-        fn join(a: Bits, b: Bits) -> Bits
+        def join(a: Bits, b: Bits) -> Bits
           a <> b
         end
     ";

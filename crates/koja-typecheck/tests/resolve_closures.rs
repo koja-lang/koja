@@ -31,7 +31,7 @@ fn fn_type(params: Vec<ResolvedType>, ret: ResolvedType) -> ResolvedType {
 #[test]
 fn block_closure_with_annotated_params_resolves_to_function_type() {
     let source = "
-        fn make -> Int
+        def make -> Int
           f = fn (x: Int) -> Int
             x + 1
           end
@@ -61,11 +61,11 @@ fn block_closure_with_annotated_params_resolves_to_function_type() {
 fn short_closure_with_unannotated_param_uses_context() {
     // `f: fn (Int) -> Int` lets `x -> x + 1` infer `x: Int`.
     let source = "
-        fn apply(f: fn (Int) -> Int, value: Int) -> Int
+        def apply(f: fn (Int) -> Int, value: Int) -> Int
           value
         end
 
-        fn make -> Int
+        def make -> Int
           apply(x -> x + 1, 5)
         end
         ";
@@ -85,11 +85,11 @@ fn short_closure_with_unannotated_param_uses_context() {
 #[test]
 fn zero_param_short_closure_resolves_to_thunk_type() {
     let source = "
-        fn run(f: fn () -> Int) -> Int
+        def run(f: fn () -> Int) -> Int
           f()
         end
 
-        fn make -> Int
+        def make -> Int
           run(() -> 42)
         end
         ";
@@ -108,11 +108,11 @@ fn zero_param_short_closure_resolves_to_thunk_type() {
 #[test]
 fn zero_param_short_closure_against_unary_slot_reports_count() {
     let source = "
-        fn apply(f: fn (Int) -> Int, value: Int) -> Int
+        def apply(f: fn (Int) -> Int, value: Int) -> Int
           f(value)
         end
 
-        fn make -> Int
+        def make -> Int
           apply(() -> 42, 5)
         end
         ";
@@ -130,11 +130,11 @@ fn zero_param_short_closure_against_unary_slot_reports_count() {
 #[test]
 fn two_param_short_closure_takes_each_type_from_context() {
     let source = "
-        fn fold(start: String, f: fn (String, Int) -> String) -> String
+        def fold(start: String, f: fn (String, Int) -> String) -> String
           f(start, 1)
         end
 
-        fn make -> String
+        def make -> String
           fold(\"\", (acc, x) -> acc)
         end
         ";
@@ -157,11 +157,11 @@ fn two_param_short_closure_takes_each_type_from_context() {
 #[test]
 fn typed_short_closure_param_needs_no_context() {
     let source = "
-        fn apply<T>(f: fn (T) -> T, value: T) -> T
+        def apply<T>(f: fn (T) -> T, value: T) -> T
           f(value)
         end
 
-        fn make -> Int
+        def make -> Int
           apply((x: Int) -> x + 5, 1)
         end
         ";
@@ -180,11 +180,11 @@ fn typed_short_closure_param_needs_no_context() {
 #[test]
 fn three_param_short_closure_against_binary_slot_reports_count() {
     let source = "
-        fn fold(start: Int, f: fn (Int, Int) -> Int) -> Int
+        def fold(start: Int, f: fn (Int, Int) -> Int) -> Int
           f(start, 1)
         end
 
-        fn make -> Int
+        def make -> Int
           fold(0, (a, b, c) -> a)
         end
         ";
@@ -205,7 +205,7 @@ fn closure_captures_outer_local_with_local_resolution() {
     // `Resolution::Local(<factor's local id>)`. Capture analysis at
     // IR time will derive the capture set from this.
     let source = "
-        fn make_scaler -> Int
+        def make_scaler -> Int
           factor = 3
           scaler = fn (x: Int) -> Int
             x * factor
@@ -239,11 +239,11 @@ fn closure_captures_outer_local_with_local_resolution() {
 #[test]
 fn nested_closures_resolve_through_layers() {
     let source = "
-        fn apply(f: fn (Int) -> Int, value: Int) -> Int
+        def apply(f: fn (Int) -> Int, value: Int) -> Int
           value
         end
 
-        fn make -> Int
+        def make -> Int
           outer = 10
           stage1 = fn (x: Int) -> Int
             x + outer
@@ -258,7 +258,7 @@ fn nested_closures_resolve_through_layers() {
 #[test]
 fn closure_value_stored_in_local_resolves_to_function_type() {
     let source = "
-        fn make -> Int
+        def make -> Int
           f = fn (x: Int) -> Int
             x * 2
           end
@@ -279,7 +279,7 @@ fn closure_value_stored_in_local_resolves_to_function_type() {
 #[test]
 fn closure_param_local_ids_stamped_for_seal() {
     let source = "
-        fn caller -> Int
+        def caller -> Int
           adder = fn (a: Int, b: Int) -> Int
             a + b
           end
@@ -313,7 +313,7 @@ fn block_closure_return_annotation_threads_to_trailing_expr() {
     // `result.then`-style higher-order callers.
     typecheck(&dedent(
         "
-        fn run -> Int
+        def run -> Int
           step = fn (v: Int) -> Result<Int, Int>
             Result.Ok(v * 3)
           end
@@ -327,11 +327,11 @@ fn block_closure_return_annotation_threads_to_trailing_expr() {
 #[test]
 fn closure_capture_of_heap_local_resolves_through_string() {
     let source = "
-        fn apply(f: fn (Int) -> String, value: Int) -> String
+        def apply(f: fn (Int) -> String, value: Int) -> String
           \"x\"
         end
 
-        fn make -> String
+        def make -> String
           prefix = \"hello\"
           apply(x -> prefix, 1)
         end

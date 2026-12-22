@@ -5,7 +5,7 @@
 //!
 //! - Blocks delimited by keywords and `end` (no braces)
 //! - No semicolons (newlines are statement separators)
-//! - `fn` / `priv fn` visibility model
+//! - `def` / `priv def` visibility model
 //! - Pattern matching with exhaustive `match` / `when` guards
 //! - String interpolation via `#{expr}`
 //! - Value-semantics memory (deep-copy on acquisition) without GC

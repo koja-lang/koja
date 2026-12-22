@@ -105,7 +105,7 @@ fn non_generic_carrier_receives_ordered_entry_list() {
         end
 
         impl MapLiteral<String, Int> for Entries
-          fn from_entries(entries: List<(String, Int)>) -> Self
+          def from_entries(entries: List<(String, Int)>) -> Self
             Entries{values: entries}
           end
         end

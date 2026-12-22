@@ -38,7 +38,7 @@ use common::{
 #[test]
 fn match_int_literal_chain_lowers_to_test_blocks_and_typed_merge() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match 1
             1 -> 10
             2 -> 20
@@ -103,7 +103,7 @@ fn match_int_literal_chain_lowers_to_test_blocks_and_typed_merge() {
 #[test]
 fn match_literal_arm_emits_subject_eq_const_predicate() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match 1
             1 -> 10
             _ -> 20
@@ -143,7 +143,7 @@ fn match_literal_arm_emits_subject_eq_const_predicate() {
 #[test]
 fn match_catch_all_branches_unconditionally_to_body() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match 1
             _ -> 42
           end
@@ -175,7 +175,7 @@ fn match_catch_all_branches_unconditionally_to_body() {
 #[test]
 fn match_binding_emits_local_decl_and_write() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match 7
             x -> x
           end
@@ -207,7 +207,7 @@ fn match_typed_binding_on_plain_subject_lowers_as_binding() {
     // The subject is an `Int`, not a union, so `x: Int` has no tag
     // to test. It lowers the same as the plain binding `x`.
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match 7
             x: Int -> x
           end
@@ -244,7 +244,7 @@ fn match_typed_binding_on_plain_subject_lowers_as_binding() {
 #[test]
 fn match_string_literal_arm_lowers_const_string_and_eq() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match \"hi\"
             \"hi\" -> 1
             _ -> 0
@@ -296,7 +296,7 @@ fn match_enum_unit_arm_emits_tag_get_and_eq_chain() {
           Green
         end
 
-        fn pick(c: Color) -> Int
+        def pick(c: Color) -> Int
           match c
             Color.Red -> 1
             Color.Green -> 2
@@ -356,7 +356,7 @@ fn match_enum_tuple_binding_emits_payload_field_get_and_local_write() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Box.Some(x) -> x
             Box.None -> 0
@@ -421,7 +421,7 @@ fn match_exhaustive_enum_synthesizes_unreachable_trap_block() {
           Green
         end
 
-        fn pick(c: Color) -> Int
+        def pick(c: Color) -> Int
           match c
             Color.Red -> 1
             Color.Green -> 2
@@ -451,7 +451,7 @@ fn match_exhaustive_enum_synthesizes_unreachable_trap_block() {
 #[test]
 fn match_or_alternatives_chain_through_dedicated_test_blocks() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match \"a\"
             \"a\" | \"b\" | \"c\" -> 1
             _ -> 0
@@ -487,7 +487,7 @@ fn match_or_alternatives_chain_through_dedicated_test_blocks() {
 #[test]
 fn match_guarded_arm_interposes_guard_block_between_test_and_body() {
     let source = "
-        fn pick(n: Int) -> Int
+        def pick(n: Int) -> Int
           match n
             x when x > 0 -> 10
             _ -> 20
@@ -546,7 +546,7 @@ fn match_guarded_enum_payload_binds_land_in_guard_block() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Box.Some(x) when x > 0 -> x
             _ -> 0
@@ -578,7 +578,7 @@ fn match_struct_destructure_emits_field_get_in_body_block() {
           y: Int
         end
 
-        fn add -> Int
+        def add -> Int
           match Point{x: 3, y: 4}
             Point{x: a, y: b} -> a + b
           end
@@ -635,7 +635,7 @@ fn match_enum_struct_destructure_emits_payload_field_get_by_declared_index() {
           Circle{r: Int}
         end
 
-        fn area(s: Shape) -> Int
+        def area(s: Shape) -> Int
           match s
             Shape.Rect{w: w, h: h} -> w * h
             Shape.Circle{r: r} -> r * r
@@ -690,7 +690,7 @@ fn match_struct_destructure_acts_as_catch_all_in_chain() {
           y: Int
         end
 
-        fn first -> Int
+        def first -> Int
           match Point{x: 1, y: 2}
             Point{x: a, y: _} -> a
           end
@@ -724,7 +724,7 @@ fn match_literal_against_narrow_subject_mints_narrow_const() {
     // that `patterns/literals.rs::emit_literal_eq` reads
     // `Pattern::Literal.literal_coercion`.
     let source = "
-        fn classify(x: UInt8) -> Int
+        def classify(x: UInt8) -> Int
           match x
             5 -> 1
             _ -> 0
@@ -762,7 +762,7 @@ fn lower_match_constructor_tuple_emits_enum_tuple_shape() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Some(x) -> x
             None -> 0
@@ -811,7 +811,7 @@ fn match_struct_literal_field_emits_field_get_and_eq_test_in_entry_block() {
           y: Int
         end
 
-        fn classify(p: Point) -> Int
+        def classify(p: Point) -> Int
           match p
             Point{x: 5, y: 6} -> 1
             _ -> 0
@@ -945,7 +945,7 @@ fn match_struct_partial_field_pattern_omits_other_fields_from_tests() {
           y: Int
         end
 
-        fn classify(p: Point) -> Int
+        def classify(p: Point) -> Int
           match p
             Point{x: 5} -> 1
             _ -> 0
@@ -985,7 +985,7 @@ fn match_nested_enum_with_inner_literal_orders_tag_before_payload_extraction() {
     // AND-chained tests: tag in the entry block, payload `== 5`
     // in a fresh `match_and_field` block.
     let source = "
-        fn classify(op: Option<Int>) -> Int
+        def classify(op: Option<Int>) -> Int
           match op
             Option.Some(5) -> 1
             _ -> 0
@@ -1056,7 +1056,7 @@ fn match_nested_struct_inside_enum_tuple_chains_field_test_after_tag() {
           y: Int
         end
 
-        fn classify(op: Option<Point>) -> Int
+        def classify(op: Option<Point>) -> Int
           match op
             Option.Some(Point{x: 5}) -> 1
             _ -> 0
@@ -1138,7 +1138,7 @@ fn match_nested_struct_binding_emits_chained_field_gets_in_body_block() {
           y: Int
         end
 
-        fn classify(op: Option<Point>) -> Int
+        def classify(op: Option<Point>) -> Int
           match op
             Option.Some(Point{x: 5, y: y_bind}) -> y_bind
             _ -> 0
@@ -1196,7 +1196,7 @@ fn match_nested_typed_binding_leaves_add_no_test_block() {
     // `s: String` test nothing, so the tuple adds no test block
     // after the tag test. Both binds land in the body block.
     let source = "
-        fn first(op: Option<(Int, String)>) -> Int
+        def first(op: Option<(Int, String)>) -> Int
           match op
             Option.Some((n: Int, s: String)) -> n
             Option.None -> 0
@@ -1233,7 +1233,7 @@ fn match_typed_binding_of_a_sub_union_tests_the_other_tags_and_narrows() {
     // the arm has one `tag != Int` test. The bind re-tags the value
     // into `Bool | String` with one `UnionWrap` for each bound member.
     let source = "
-        fn kind(value: Bool | Int | String) -> Int
+        def kind(value: Bool | Int | String) -> Int
           match value
             rest: Bool | String ->
               match rest
@@ -1298,7 +1298,7 @@ fn match_typed_binding_of_the_whole_union_subject_lowers_as_binding() {
     // The binding names the same union as the subject, so there is no
     // tag to test and no value to re-tag.
     let source = "
-        fn whole(value: Bool | Int | String) -> Bool | Int | String
+        def whole(value: Bool | Int | String) -> Bool | Int | String
           match value
             all: Bool | Int | String -> all
           end
@@ -1342,7 +1342,7 @@ fn match_struct_or_pattern_inside_field_still_wires_or_chain_for_inner() {
           y: Int
         end
 
-        fn classify(p: Point) -> Int
+        def classify(p: Point) -> Int
           match p
             Point{x: 1 | 2 | 3, y: y_bind} -> y_bind
             _ -> 0

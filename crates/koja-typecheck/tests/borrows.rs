@@ -29,10 +29,10 @@ fn borrow_as_call_argument_is_accepted() {
         "
         struct FFI
           @extern \"C\"
-          fn strlen(s: CPtr<UInt8>) -> Int64
+          def strlen(s: CPtr<UInt8>) -> Int64
         end
 
-        fn main
+        def main
           bytes = \"abc\".to_binary()
           n = FFI.strlen(CPtr.borrow(bytes))
         end
@@ -76,12 +76,12 @@ fn borrow_returned_from_a_function_is_rejected() {
     assert_file_fails_with(
         "
         struct Leaker
-          fn leak(bytes: Binary) -> CPtr<UInt8>
+          def leak(bytes: Binary) -> CPtr<UInt8>
             return CPtr.borrow(bytes)
           end
         end
 
-        fn main
+        def main
           1.print()
         end
         ",
@@ -94,12 +94,12 @@ fn borrow_as_implicit_tail_return_is_rejected() {
     assert_file_fails_with(
         "
         struct Leaker
-          fn leak(bytes: Binary) -> CPtr<UInt8>
+          def leak(bytes: Binary) -> CPtr<UInt8>
             CPtr.borrow(bytes)
           end
         end
 
-        fn main
+        def main
           1.print()
         end
         ",

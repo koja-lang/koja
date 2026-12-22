@@ -32,7 +32,7 @@ struct Config
   name: String
 end
 
-fn name_of(c: Config) -> String
+def name_of(c: Config) -> String
   c.name
 end
 
@@ -47,11 +47,11 @@ Regression test for a local that holds the result of `<>` and is
 passed to a call. The program must release that string one time at
 function exit, because a second release crashes under the LLVM backend.
 """
-fn consume_owned(s: String) -> Int
+def consume_owned(s: String) -> Int
   s.length()
 end
 
-fn build_owned -> Int
+def build_owned -> Int
   text = "hello" <> " world"
   consume_owned(text)
 end
@@ -66,7 +66,7 @@ struct Response
   version: String
 end
 
-fn build -> Response
+def build -> Response
   text = "hello" <> " world"
   Response{body: text, status: 200, version: "HTTP/1.1"}
 end

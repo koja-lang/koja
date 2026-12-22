@@ -18,7 +18,7 @@ use common::{
 fn happy_path_impl_satisfies_protocol() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point
@@ -27,7 +27,7 @@ fn happy_path_impl_satisfies_protocol() {
         end
 
         impl Greeter for Point
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Point\"
           end
         end
@@ -52,7 +52,7 @@ fn happy_path_impl_satisfies_protocol() {
 fn default_body_synthesizes_when_impl_omits() {
     let source = "
         protocol Labeler
-          fn label(self) -> String
+          def label(self) -> String
             \"default\"
           end
         end
@@ -105,7 +105,7 @@ fn default_body_synthesizes_when_impl_omits() {
 fn default_body_does_not_synthesize_when_impl_overrides() {
     let source = "
         protocol Labeler
-          fn label(self) -> String
+          def label(self) -> String
             \"default\"
           end
         end
@@ -114,7 +114,7 @@ fn default_body_does_not_synthesize_when_impl_overrides() {
         end
 
         impl Labeler for Tag
-          fn label(self) -> String
+          def label(self) -> String
             \"override\"
           end
         end
@@ -150,7 +150,7 @@ fn default_body_does_not_synthesize_when_impl_overrides() {
 fn missing_required_method_diagnoses() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point
@@ -167,18 +167,18 @@ fn missing_required_method_diagnoses() {
 fn extra_impl_method_diagnoses() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point
         end
 
         impl Greeter for Point
-          fn greet(self) -> String
+          def greet(self) -> String
             \"hi\"
           end
 
-          fn extra(self) -> String
+          def extra(self) -> String
             \"surprise\"
           end
         end
@@ -191,7 +191,7 @@ fn extra_impl_method_diagnoses() {
 fn priv_helper_in_protocol_impl_is_allowed() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Robot
@@ -199,11 +199,11 @@ fn priv_helper_in_protocol_impl_is_allowed() {
         end
 
         impl Greeter for Robot
-          fn greet(self) -> String
+          def greet(self) -> String
             self.prefix() <> self.name
           end
 
-          priv fn prefix(self) -> String
+          priv def prefix(self) -> String
             \"beep boop \"
           end
         end
@@ -228,14 +228,14 @@ fn priv_helper_in_protocol_impl_is_allowed() {
 fn return_type_mismatch_diagnoses() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point
         end
 
         impl Greeter for Point
-          fn greet(self) -> Int
+          def greet(self) -> Int
             0
           end
         end
@@ -248,14 +248,14 @@ fn return_type_mismatch_diagnoses() {
 fn param_type_mismatch_diagnoses() {
     let source = "
         protocol Combiner
-          fn join(self, n: Int) -> Int
+          def join(self, n: Int) -> Int
         end
 
         struct Adder
         end
 
         impl Combiner for Adder
-          fn join(self, n: String) -> Int
+          def join(self, n: String) -> Int
             0
           end
         end
@@ -270,14 +270,14 @@ fn protocol_impl_accepts_equivalent_alias_parameter() {
         type Count = Int
 
         protocol Combiner
-          fn join(self, n: Count) -> Int
+          def join(self, n: Count) -> Int
         end
 
         struct Adder
         end
 
         impl Combiner for Adder
-          fn join(self, n: Int) -> Int
+          def join(self, n: Int) -> Int
             n
           end
         end
@@ -290,14 +290,14 @@ fn protocol_impl_accepts_equivalent_alias_parameter() {
 fn protocol_impl_accepts_int64_for_int_parameter() {
     let source = "
         protocol Combiner
-          fn join(self, n: Int) -> Int
+          def join(self, n: Int) -> Int
         end
 
         struct Adder
         end
 
         impl Combiner for Adder
-          fn join(self, n: Int64) -> Int
+          def join(self, n: Int64) -> Int
             0
           end
         end
@@ -310,14 +310,14 @@ fn protocol_impl_accepts_int64_for_int_parameter() {
 fn protocol_impl_accepts_int_for_int64_return() {
     let source = "
         protocol Counter
-          fn count(self) -> Int64
+          def count(self) -> Int64
         end
 
         struct Tally
         end
 
         impl Counter for Tally
-          fn count(self) -> Int
+          def count(self) -> Int
             0
           end
         end
@@ -330,14 +330,14 @@ fn protocol_impl_accepts_int_for_int64_return() {
 fn dispatch_mismatch_diagnoses() {
     let source = "
         protocol Maker
-          fn make() -> Int
+          def make() -> Int
         end
 
         struct Factory
         end
 
         impl Maker for Factory
-          fn make(self) -> Int
+          def make(self) -> Int
             0
           end
         end
@@ -350,20 +350,20 @@ fn dispatch_mismatch_diagnoses() {
 fn inherent_and_trait_impl_collide_on_same_method_name() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point
         end
 
         extend Point
-          fn greet(self) -> String
+          def greet(self) -> String
             \"inherent\"
           end
         end
 
         impl Greeter for Point
-          fn greet(self) -> String
+          def greet(self) -> String
             \"trait\"
           end
         end
@@ -376,13 +376,13 @@ fn inherent_and_trait_impl_collide_on_same_method_name() {
 fn default_body_collides_with_inherent_method() {
     let source = "
         protocol Labeler
-          fn label(self) -> String
+          def label(self) -> String
             \"default\"
           end
         end
 
         struct Tag
-          fn label(self) -> String
+          def label(self) -> String
             \"inherent\"
           end
         end
@@ -406,17 +406,17 @@ fn default_body_collides_with_inherent_method() {
 fn default_adapter_collides_with_inherent_static_method() {
     let source = "
         protocol Sink
-          fn write(self, data: String, flush: Bool = false) -> Int
+          def write(self, data: String, flush: Bool = false) -> Int
         end
 
         struct Out
-          fn write(path: String, content: String) -> Int
+          def write(path: String, content: String) -> Int
             content.length()
           end
         end
 
         impl Sink for Out
-          fn write(self, data: String, flush: Bool) -> Int
+          def write(self, data: String, flush: Bool) -> Int
             data.length()
           end
         end

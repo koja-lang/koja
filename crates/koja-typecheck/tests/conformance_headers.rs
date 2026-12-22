@@ -19,13 +19,13 @@ use common::{
 fn struct_header_records_conformance() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point: Greeter
           x: Int
 
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Point\"
           end
         end
@@ -46,14 +46,14 @@ fn struct_header_records_conformance() {
 fn enum_header_records_conformance() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         enum Direction: Greeter
           North
           South
 
-          fn greet(self) -> String
+          def greet(self) -> String
             \"direction\"
           end
         end
@@ -74,13 +74,13 @@ fn enum_header_records_conformance() {
 fn generic_struct_header_with_protocol_args_referencing_params() {
     let source = "
         protocol Container<T>
-          fn first(self) -> Option<T>
+          def first(self) -> Option<T>
         end
 
         struct Bag<T>: Container<T>
           items: List<T>
 
-          fn first(self) -> Option<T>
+          def first(self) -> Option<T>
             self.items.get(0)
           end
         end
@@ -102,9 +102,9 @@ fn generic_struct_header_with_protocol_args_referencing_params() {
 fn header_synthesizes_default_method_into_type_body() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
 
-          fn excited(self) -> String
+          def excited(self) -> String
             \"#{self.greet()}!\"
           end
         end
@@ -112,7 +112,7 @@ fn header_synthesizes_default_method_into_type_body() {
         struct Point: Greeter
           x: Int
 
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Point\"
           end
         end
@@ -141,17 +141,17 @@ fn header_synthesizes_default_method_into_type_body() {
 fn one_body_fn_satisfies_two_protocols() {
     let source = "
         protocol Reader
-          fn tag(self) -> String
+          def tag(self) -> String
         end
 
         protocol Writer
-          fn tag(self) -> String
+          def tag(self) -> String
         end
 
         struct File: Reader, Writer
           name: String
 
-          fn tag(self) -> String
+          def tag(self) -> String
             self.name
           end
         end
@@ -170,7 +170,7 @@ fn header_missing_method_fails() {
     assert_script_fails_with(
         "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point: Greeter
@@ -189,13 +189,13 @@ fn header_signature_mismatch_fails() {
     assert_script_fails_with(
         "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point: Greeter
           x: Int
 
-          fn greet(self) -> Int
+          def greet(self) -> Int
             self.x
           end
         end
@@ -209,13 +209,13 @@ fn duplicate_entry_within_header_fails() {
     assert_script_fails_with(
         "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point: Greeter, Greeter
           x: Int
 
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Point\"
           end
         end
@@ -229,19 +229,19 @@ fn header_doubled_by_impl_block_fails() {
     assert_script_fails_with(
         "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point: Greeter
           x: Int
 
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Point\"
           end
         end
 
         impl Greeter for Point
-          fn greet(self) -> String
+          def greet(self) -> String
             \"again\"
           end
         end
@@ -270,9 +270,9 @@ fn header_entry_must_be_a_protocol() {
 fn near_miss_of_omitted_default_warns() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
 
-          fn excited(self) -> String
+          def excited(self) -> String
             \"#{self.greet()}!\"
           end
         end
@@ -280,11 +280,11 @@ fn near_miss_of_omitted_default_warns() {
         struct Point: Greeter
           x: Int
 
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Point\"
           end
 
-          fn exicted(self) -> String
+          def exicted(self) -> String
             \"typo\"
           end
         end

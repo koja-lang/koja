@@ -12,11 +12,11 @@ end
 struct CondStmtCounter
   value: Int
 
-  fn new -> Self
+  def new -> Self
     CondStmtCounter{value: 0}
   end
 
-  fn apply(self, n: Int) -> Self
+  def apply(self, n: Int) -> Self
     cond
       n > 0 -> self.value = self.value + n
       n < 0 -> self.value = self.value + n
@@ -241,7 +241,7 @@ test "cond with multiple statements per branch"
   assert c.value == 3
 end
 
-priv fn classify_size(n: Int) -> String
+priv def classify_size(n: Int) -> String
   cond
     n > 100 -> "big"
     n > 10 -> "medium"
@@ -249,7 +249,7 @@ priv fn classify_size(n: Int) -> String
   end
 end
 
-priv fn color_name(c: Color) -> String
+priv def color_name(c: Color) -> String
   match c
     Red -> "red"
     Green -> "green"
@@ -257,14 +257,14 @@ priv fn color_name(c: Color) -> String
   end
 end
 
-priv fn shape_area(s: Shape) -> Int
+priv def shape_area(s: Shape) -> Int
   match s
     Shape.Circle(r) -> r * r * 3
     Shape.Rect(w, h) -> w * h
   end
 end
 
-priv fn classify_or(n: Int) -> String
+priv def classify_or(n: Int) -> String
   match n
     1 | 2 | 3 -> "small"
     4 | 5 | 6 -> "medium"
@@ -272,21 +272,21 @@ priv fn classify_or(n: Int) -> String
   end
 end
 
-priv fn bracket_kind(ch: String) -> String
+priv def bracket_kind(ch: String) -> String
   match ch
     "(" | ")" | "[" | "]" -> "bracket"
     _ -> "other"
   end
 end
 
-priv fn color_warmth(c: Color) -> String
+priv def color_warmth(c: Color) -> String
   match c
     Color.Red -> "warm"
     Color.Green | Color.Blue -> "cool"
   end
 end
 
-priv fn or_with_guard(n: Int) -> String
+priv def or_with_guard(n: Int) -> String
   match n
     1 | 2 | 3 when n > 2 -> "three"
     1 | 2 | 3 -> "small"

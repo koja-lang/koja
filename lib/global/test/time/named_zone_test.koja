@@ -10,20 +10,20 @@ priv const CST: Int = -21_600
 priv const LMT: Int = -21_036
 priv const TWO_AM: Int = 7_200
 
-priv fn at(seconds: Int) -> Timestamp
+priv def at(seconds: Int) -> Timestamp
   Timestamp.new(seconds, TimeUnit.Seconds)
 end
 
-priv fn offset(seconds: Int) -> Offset
+priv def offset(seconds: Int) -> Offset
   Offset{seconds: seconds}
 end
 
-priv fn transition(seconds: Int, offset_seconds: Int) -> Transition
+priv def transition(seconds: Int, offset_seconds: Int) -> Transition
   Transition{at: at(seconds), offset: offset(offset_seconds)}
 end
 
 # `CST6CDT,M3.2.0,M11.1.0`, the rule that ends the Chicago TZif file.
-priv fn chicago_rule -> Rule
+priv def chicago_rule -> Rule
   Rule{
     daylight: Option.Some(Rule.Daylight{
       offset: offset(CDT),
@@ -46,7 +46,7 @@ end
 
 # America/Chicago with the 2025 and 2026 transitions recorded and the
 # rule taking over from the last one.
-priv fn chicago -> TimeZone
+priv def chicago -> TimeZone
   TimeZone.Named(TimeZone.Rules{
     final: chicago_rule(),
     identifier: "America/Chicago",
@@ -62,7 +62,7 @@ end
 
 # Asia/Tokyo with its history left out, so the rule covers every
 # instant.
-priv fn tokyo -> TimeZone
+priv def tokyo -> TimeZone
   TimeZone.Named(TimeZone.Rules{
     final: Rule{daylight: Option.None, standard: offset(32_400)},
     identifier: "Asia/Tokyo",
@@ -73,7 +73,7 @@ end
 
 # `<-04>4<-03>,M9.1.6/24,M4.1.6/24`, Santiago's rule. Daylight saving
 # spans the new year, and both points sit at 24:00.
-priv fn santiago_rule -> Rule
+priv def santiago_rule -> Rule
   Rule{
     daylight: Option.Some(Rule.Daylight{
       offset: offset(-10_800),
@@ -94,7 +94,7 @@ priv fn santiago_rule -> Rule
   }
 end
 
-priv fn local(year: Int, month: Int, day: Int, hour: Int, minute: Int)
+priv def local(year: Int, month: Int, day: Int, hour: Int, minute: Int)
   -> LocalDateTime
 
   Date{day: day, month: month, year: year}.at(

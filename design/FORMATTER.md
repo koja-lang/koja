@@ -67,7 +67,7 @@ violation of any rule is a bug, never a judgment call.
   and `! E` onto 2-space continuation lines.
 - A method call on a collection literal breaks the literal's brackets
   first and hugs the call to the closing bracket.
-- A zero-parameter signature drops its empty parens: `fn name -> X`.
+- A zero-parameter signature drops its empty parens: `def name -> X`.
 - Annotation layout (`@extern "C" @link "m"` on one line or two) is the
   author's choice. Both spellings are stable.
 - A ternary stays inline when it fits. A broken ternary keeps the
@@ -137,7 +137,7 @@ pass locates them in a token stream lexed from the same source.
 
 1. **A trailing comment stays glued to its line construct.** `x: Int # px`,
    `1 -> 10 # one`, `alias Process.Step # shorthand`, and
-   `fn f(x: Int) -> Int # doubles x` all keep the comment on that line.
+   `def f(x: Int) -> Int # doubles x` all keep the comment on that line.
 2. **A comment inside a block stays inside that block, where it was
    written.** The formatter never moves a comment across a block boundary in
    either direction. A comment between the last statement and `end` stays in
@@ -202,7 +202,7 @@ end
 comment between the last arm and `end` must not escape the `match`.
 
 **Header and terminator lines.** A trailing comment on `struct Point`,
-`fn f -> Int`, or `end` stays on that line. Nothing can follow `end` on its
+`def f -> Int`, or `end` stays on that line. Nothing can follow `end` on its
 line, so the placement is always safe.
 
 **Comments inside bracketed constructs.** A comment inside a collection
@@ -303,7 +303,7 @@ between them:
 ```koja
 # explains the function
 @doc "Adds one."
-fn add_one(x: Int32) -> Int32
+def add_one(x: Int32) -> Int32
 ```
 
 ## Non-goals

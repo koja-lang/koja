@@ -12,12 +12,12 @@ protocol Debug
   implementations this is the struct or enum literal that rebuilds
   the value.
   """
-  fn format(self) -> String
+  def format(self) -> String
 
   @doc """
   Writes `self.format()` and a newline to stdout.
   """
-  fn print(self)
+  def print(self)
     IO.puts(self.format())
   end
 
@@ -25,7 +25,7 @@ protocol Debug
   Prints `self` and returns it unchanged, for inserting into a call
   chain without breaking it.
   """
-  fn inspect(self) -> Self
+  def inspect(self) -> Self
     self.print()
     self
   end
@@ -33,61 +33,61 @@ end
 
 impl Debug for Int
   @intrinsic
-  fn format(self) -> String
+  def format(self) -> String
 end
 
 impl Debug for Int8
   @intrinsic
-  fn format(self) -> String
+  def format(self) -> String
 end
 
 impl Debug for Int16
   @intrinsic
-  fn format(self) -> String
+  def format(self) -> String
 end
 
 impl Debug for Int32
   @intrinsic
-  fn format(self) -> String
+  def format(self) -> String
 end
 
 impl Debug for UInt8
   @intrinsic
-  fn format(self) -> String
+  def format(self) -> String
 end
 
 impl Debug for UInt16
   @intrinsic
-  fn format(self) -> String
+  def format(self) -> String
 end
 
 impl Debug for UInt32
   @intrinsic
-  fn format(self) -> String
+  def format(self) -> String
 end
 
 impl Debug for UInt64
   @intrinsic
-  fn format(self) -> String
+  def format(self) -> String
 end
 
 impl Debug for Float
   @intrinsic
-  fn format(self) -> String
+  def format(self) -> String
 end
 
 impl Debug for Float32
   @intrinsic
-  fn format(self) -> String
+  def format(self) -> String
 end
 
 impl Debug for Bool
   @intrinsic
-  fn format(self) -> String
+  def format(self) -> String
 end
 
 impl Debug for String
-  fn format(self) -> String
+  def format(self) -> String
     "\"" <> self.escape_debug() <> "\""
   end
 end
@@ -97,7 +97,7 @@ impl Debug for Unit
   Renders the unit value as `()` so generic containers carrying it
   (`Result<(), E>`, `Option<()>`, …) have a usable `format`.
   """
-  fn format(self) -> String
+  def format(self) -> String
     "()"
   end
 end
@@ -107,7 +107,7 @@ impl Debug for Never
   Never called, since no `Never` value exists. The conformance lets
   derived `Debug` on enums like `Result<T, Never>` typecheck.
   """
-  fn format(self) -> String
+  def format(self) -> String
     "Never"
   end
 end
@@ -118,7 +118,7 @@ impl Debug for Binary
   64 bytes with a trailing `...` so a large payload cannot flood the
   terminal.
   """
-  fn format(self) -> String
+  def format(self) -> String
     limit = 64
     size = self.byte_size()
 
@@ -160,7 +160,7 @@ impl Debug for Bits
   `<<72, 101, 5::3>>` reads back as the same bitstring. Truncates
   after 64 bytes with a trailing `...` like `Debug for Binary`.
   """
-  fn format(self) -> String
+  def format(self) -> String
     limit = 64
     size = self.bit_size()
     whole = size / 8

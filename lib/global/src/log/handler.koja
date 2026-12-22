@@ -22,12 +22,12 @@ protocol Log.Handler
   Takes one record. Fails with the cause when the record did not
   reach the sink.
   """
-  fn handle_log(self, record: Log.Record) ! Log.Error
+  def handle_log(self, record: Log.Record) ! Log.Error
 
   @doc """
   This handler as the closure `Log.Config.handlers` holds.
   """
-  fn to_fn(self) -> (Log.Record -> ! Log.Error)
+  def to_fn(self) -> (Log.Record -> ! Log.Error)
     handler = self
 
     fn (record: Log.Record) -> Result<(), Log.Error>
@@ -51,5 +51,5 @@ protocol Log.Formatter<T>
   @doc """
   Renders one record.
   """
-  fn format_log(self, record: Log.Record) -> T
+  def format_log(self, record: Log.Record) -> T
 end

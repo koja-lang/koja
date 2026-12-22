@@ -2,11 +2,11 @@
 # same function or closure expression and their captured values are
 # equal. Textually identical closures at different sites are unequal.
 
-fn double(x: Int) -> Int
+def double(x: Int) -> Int
   x * 2
 end
 
-fn succ(x: Int) -> Int
+def succ(x: Int) -> Int
   x + 1
 end
 
@@ -19,19 +19,19 @@ struct Holder
   hook: Option<(Int -> Int)>
 end
 
-fn make_adder(n: Int) -> (Int -> Int)
+def make_adder(n: Int) -> (Int -> Int)
   adder = fn (x: Int) -> Int x + n end
 
   adder
 end
 
-fn make_offset(origin: Point, label: String) -> (Int -> Int)
+def make_offset(origin: Point, label: String) -> (Int -> Int)
   offset = fn (x: Int) -> Int x + origin.x + origin.y + label.length() end
 
   offset
 end
 
-fn same<T>(a: T, b: T) -> Bool
+def same<T>(a: T, b: T) -> Bool
   a.equals?(b)
 end
 

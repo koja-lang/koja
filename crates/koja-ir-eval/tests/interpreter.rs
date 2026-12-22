@@ -29,7 +29,7 @@ use common::{evaluate_program as evaluate, evaluate_script};
 #[test]
 fn fn_main_two_plus_two_evaluates_to_int_four() {
     assert_eq!(
-        evaluate("fn main -> Int\n  2 + 2\nend\n").unwrap(),
+        evaluate("def main -> Int\n  2 + 2\nend\n").unwrap(),
         Value::Int(4),
     );
 }
@@ -42,23 +42,23 @@ fn bare_two_plus_two_script_evaluates_to_int_four() {
 #[test]
 fn integer_arithmetic_combinations() {
     assert_eq!(
-        evaluate("fn main -> Int\n  10 - 3\nend\n").unwrap(),
+        evaluate("def main -> Int\n  10 - 3\nend\n").unwrap(),
         Value::Int(7),
     );
     assert_eq!(
-        evaluate("fn main -> Int\n  6 * 7\nend\n").unwrap(),
+        evaluate("def main -> Int\n  6 * 7\nend\n").unwrap(),
         Value::Int(42),
     );
     assert_eq!(
-        evaluate("fn main -> Int\n  20 / 4\nend\n").unwrap(),
+        evaluate("def main -> Int\n  20 / 4\nend\n").unwrap(),
         Value::Int(5),
     );
     assert_eq!(
-        evaluate("fn main -> Int\n  17 % 5\nend\n").unwrap(),
+        evaluate("def main -> Int\n  17 % 5\nend\n").unwrap(),
         Value::Int(2),
     );
     assert_eq!(
-        evaluate("fn main -> Int\n  (2 + 3) * 4\nend\n").unwrap(),
+        evaluate("def main -> Int\n  (2 + 3) * 4\nend\n").unwrap(),
         Value::Int(20),
     );
 }
@@ -71,7 +71,7 @@ fn script_mode_arithmetic_matches_project_mode() {
 
 #[test]
 fn division_by_zero_panics() {
-    let err = evaluate("fn main -> Int\n  10 / 0\nend\n").expect_err("should fail at runtime");
+    let err = evaluate("def main -> Int\n  10 / 0\nend\n").expect_err("should fail at runtime");
     assert_eq!(
         err,
         RuntimeError::Panicked {
@@ -82,14 +82,14 @@ fn division_by_zero_panics() {
 
 #[test]
 fn empty_main_returns_unit() {
-    assert_eq!(evaluate("fn main\nend\n").unwrap(), Value::Unit,);
+    assert_eq!(evaluate("def main\nend\n").unwrap(), Value::Unit,);
 }
 
 // -- string literals -----------------------------------------------
 
 #[test]
 fn string_literal_evaluates_to_value_string() {
-    let source = "fn main -> String\n  \"hello\"\nend\n";
+    let source = "def main -> String\n  \"hello\"\nend\n";
     assert_eq!(evaluate(source).unwrap(), Value::string("hello"),);
 }
 
@@ -104,7 +104,7 @@ fn string_literal_in_script_mode_evaluates_to_value_string() {
 #[test]
 fn empty_string_literal_evaluates_to_empty_value_string() {
     assert_eq!(
-        evaluate("fn main -> String\n  \"\"\nend\n").unwrap(),
+        evaluate("def main -> String\n  \"\"\nend\n").unwrap(),
         Value::string(Vec::new()),
     );
 }
@@ -120,11 +120,11 @@ fn value_string_displays_without_quotes() {
 #[test]
 fn zero_arg_call_returns_callee_value() {
     let source = "
-        fn answer -> Int
+        def answer -> Int
           42
         end
 
-        fn main -> Int
+        def main -> Int
           answer() + 1
         end
         ";
@@ -136,15 +136,15 @@ fn zero_arg_call_returns_callee_value() {
 #[test]
 fn nested_zero_arg_calls_combine_via_arithmetic() {
     let source = "
-        fn a -> Int
+        def a -> Int
           1
         end
 
-        fn b -> Int
+        def b -> Int
           2
         end
 
-        fn main -> Int
+        def main -> Int
           a() + b()
         end
         ";
@@ -161,11 +161,11 @@ fn arg_taking_callee_with_unreferenced_param_returns_body_value() {
     // frame even though the body never reads it, and the call
     // returns the body's constant.
     let source = "
-        fn take(x: Int) -> Int
+        def take(x: Int) -> Int
           7
         end
 
-        fn main -> Int
+        def main -> Int
           take(99)
         end
         ";
@@ -180,11 +180,11 @@ fn multiple_args_evaluate_in_order() {
     // referenced, so the return is a constant. The value carries
     // out the multi-arg call path end-to-end.
     let source = "
-        fn pair(a: Int, b: Int) -> Int
+        def pair(a: Int, b: Int) -> Int
           11
         end
 
-        fn main -> Int
+        def main -> Int
           pair(2, 3)
         end
         ";
@@ -196,11 +196,11 @@ fn multiple_args_evaluate_in_order() {
 #[test]
 fn call_return_participates_in_outer_expression() {
     let source = "
-        fn double -> Int
+        def double -> Int
           4
         end
 
-        fn main -> Int
+        def main -> Int
           double() * 5
         end
         ";
@@ -216,7 +216,7 @@ fn script_body_calls_helper_fn_in_packages() {
     // and the implicit body calls it. Drives `lower_script` +
     // `Interpreter::run_script` end to end.
     let source = "
-        fn answer -> Int
+        def answer -> Int
           42
         end
 
@@ -234,7 +234,7 @@ fn if_with_true_condition_executes_then_branch() {
     // The early `return 1` inside the `if true` body fires. The
     // merge block's trailing `2` is unreachable.
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if true
             return 1
           end
@@ -252,7 +252,7 @@ fn if_with_false_condition_falls_through_to_merge() {
     // entirely. The trailing `2` in the merge block is the
     // function's return value.
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if false
             return 1
           end
@@ -270,7 +270,7 @@ fn if_not_with_false_condition_executes_body() {
     // `return 1` therefore fires when the cond is the literal
     // `false`.
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if not false
             return 1
           end
@@ -285,7 +285,7 @@ fn if_not_with_false_condition_executes_body() {
 #[test]
 fn if_not_with_true_condition_skips_body() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if not true
             return 1
           end
@@ -303,21 +303,21 @@ fn if_drives_program_mode_through_helper_calls() {
     // project-mode entry path. Each helper exercises a different
     // arm of the same `if` shape and `main` sums them.
     let source = "
-        fn pick_then -> Int
+        def pick_then -> Int
           if true
             return 1
           end
           2
         end
 
-        fn pick_merge -> Int
+        def pick_merge -> Int
           if false
             return 1
           end
           2
         end
 
-        fn main -> Int
+        def main -> Int
           pick_then() + pick_merge()
         end
         ";
@@ -332,7 +332,7 @@ fn if_else_value_producing_then_arm_with_true_condition() {
     // on the merge, and cond=true reaches merge with the then-arm's
     // value, which becomes the function's return.
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if true
             7
           else
@@ -348,7 +348,7 @@ fn if_else_value_producing_then_arm_with_true_condition() {
 #[test]
 fn if_else_value_producing_else_arm_with_false_condition() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if false
             7
           else
@@ -366,7 +366,7 @@ fn if_else_with_diverging_then_arm_produces_else_value() {
     // The then-arm diverges via `return`. Only the else-arm reaches
     // merge, passing its tail value via the BlockParam.
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if false
             return 1
           else
@@ -384,7 +384,7 @@ fn if_else_with_diverging_then_arm_produces_else_value() {
 #[test]
 fn cond_first_matching_arm_drives_return() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           cond
             true -> 1
             false -> 2
@@ -400,7 +400,7 @@ fn cond_first_matching_arm_drives_return() {
 #[test]
 fn cond_second_arm_runs_when_first_test_is_false() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           cond
             false -> 1
             true -> 2
@@ -416,7 +416,7 @@ fn cond_second_arm_runs_when_first_test_is_false() {
 #[test]
 fn cond_else_runs_when_no_arm_matches() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           cond
             false -> 1
             false -> 2
@@ -434,7 +434,7 @@ fn cond_else_runs_when_no_arm_matches() {
 #[test]
 fn ternary_returns_then_value_when_true() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           true ? 7 : 9
         end
 
@@ -446,7 +446,7 @@ fn ternary_returns_then_value_when_true() {
 #[test]
 fn ternary_returns_else_value_when_false() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           false ? 7 : 9
         end
 
@@ -460,7 +460,7 @@ fn ternary_returns_else_value_when_false() {
 #[test]
 fn match_int_literal_first_arm_wins_when_subject_matches() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match 1
             1 -> 10
             2 -> 20
@@ -476,7 +476,7 @@ fn match_int_literal_first_arm_wins_when_subject_matches() {
 #[test]
 fn match_int_literal_falls_through_to_second_arm() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match 2
             1 -> 10
             2 -> 20
@@ -492,7 +492,7 @@ fn match_int_literal_falls_through_to_second_arm() {
 #[test]
 fn match_wildcard_catch_all_runs_when_no_literal_matches() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match 99
             1 -> 10
             2 -> 20
@@ -508,7 +508,7 @@ fn match_wildcard_catch_all_runs_when_no_literal_matches() {
 #[test]
 fn match_binding_arm_evaluates_with_subject_bound_to_name() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match 7
             x -> x + 1
           end
@@ -522,7 +522,7 @@ fn match_binding_arm_evaluates_with_subject_bound_to_name() {
 #[test]
 fn match_string_literal_first_arm_wins_on_string_equality() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match \"hi\"
             \"hi\" -> 1
             _ -> 0
@@ -537,7 +537,7 @@ fn match_string_literal_first_arm_wins_on_string_equality() {
 #[test]
 fn match_string_literal_falls_through_when_subject_differs() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match \"world\"
             \"hi\" -> 1
             _ -> 0
@@ -557,7 +557,7 @@ fn match_enum_tuple_some_binds_payload_to_local() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Box.Some(x) -> x
             Box.None -> 0
@@ -577,7 +577,7 @@ fn match_enum_tuple_none_falls_through_to_unit_arm() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Box.Some(x) -> x
             Box.None -> 99
@@ -597,7 +597,7 @@ fn match_result_ok_arm_returns_ok_payload() {
           Err(Int)
         end
 
-        fn classify(s: Status) -> Int
+        def classify(s: Status) -> Int
           match s
             Status.Ok(v) -> v
             Status.Err(_) -> -1
@@ -617,7 +617,7 @@ fn match_result_err_arm_runs_when_payload_is_err() {
           Err(Int)
         end
 
-        fn classify(s: Status) -> Int
+        def classify(s: Status) -> Int
           match s
             Status.Ok(v) -> v
             Status.Err(_) -> -1
@@ -632,7 +632,7 @@ fn match_result_err_arm_runs_when_payload_is_err() {
 #[test]
 fn match_or_of_strings_fires_for_any_alternative() {
     let source = "
-        fn pick(s: String) -> Int
+        def pick(s: String) -> Int
           match s
             \"a\" | \"b\" | \"c\" -> 1
             _ -> 0
@@ -647,7 +647,7 @@ fn match_or_of_strings_fires_for_any_alternative() {
 #[test]
 fn match_guarded_arm_fires_when_guard_is_true() {
     let source = "
-        fn pick(n: Int) -> Int
+        def pick(n: Int) -> Int
           match n
             x when x > 0 -> 10
             _ -> 20
@@ -662,7 +662,7 @@ fn match_guarded_arm_fires_when_guard_is_true() {
 #[test]
 fn match_guarded_arm_falls_through_when_guard_is_false() {
     let source = "
-        fn pick(n: Int) -> Int
+        def pick(n: Int) -> Int
           match n
             x when x > 0 -> 10
             _ -> 20
@@ -682,7 +682,7 @@ fn match_guarded_enum_payload_binding_visible_to_guard() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Box.Some(x) when x > 0 -> x
             _ -> -1
@@ -702,7 +702,7 @@ fn match_guarded_enum_payload_arm_falls_through_on_guard_false() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Box.Some(x) when x > 0 -> x
             _ -> -1
@@ -722,7 +722,7 @@ fn match_struct_destructure_binds_each_field() {
           y: Int
         end
 
-        fn add(p: Point) -> Int
+        def add(p: Point) -> Int
           match p
             Point{x: a, y: b} -> a + b
           end
@@ -741,7 +741,7 @@ fn match_struct_destructure_partial_omits_unlisted_fields() {
           y: Int
         end
 
-        fn x_only(p: Point) -> Int
+        def x_only(p: Point) -> Int
           match p
             Point{x: x} -> x
           end
@@ -760,7 +760,7 @@ fn match_struct_destructure_with_wildcard_field_skips_bind() {
           y: Int
         end
 
-        fn first(p: Point) -> Int
+        def first(p: Point) -> Int
           match p
             Point{x: a, y: _} -> a
           end
@@ -779,7 +779,7 @@ fn match_enum_struct_destructure_dispatches_by_variant() {
           Circle{r: Int}
         end
 
-        fn area(s: Shape) -> Int
+        def area(s: Shape) -> Int
           match s
             Shape.Rect{w: w, h: h} -> w * h
             Shape.Circle{r: r} -> r * r
@@ -802,7 +802,7 @@ fn match_enum_struct_destructure_visible_to_guard() {
           Circle{r: Int}
         end
 
-        fn classify(s: Shape) -> Int
+        def classify(s: Shape) -> Int
           match s
             Shape.Rect{w: w, h: h} when w == h -> 1
             Shape.Rect{w: _, h: _} -> 2
@@ -827,7 +827,7 @@ fn match_exhaustive_enum_no_catch_all_runs_correctly() {
           Blue
         end
 
-        fn rank(c: Color) -> Int
+        def rank(c: Color) -> Int
           match c
             Color.Red -> 1
             Color.Green -> 2
@@ -870,7 +870,7 @@ fn match_constructor_some_binds_inner_value() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Some(x) -> x + 1
             None -> 0
@@ -890,7 +890,7 @@ fn match_constructor_none_arm_runs_on_none_subject() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Some(x) -> x
             None -> 99

@@ -66,7 +66,7 @@ fn synthesize_enum_impl(decl: &EnumDecl) -> Item {
     equality_impl_block(&decl.path, &decl.type_params, body, span)
 }
 
-/// Builds `impl Equality for Target<Params> fn equals?(...) <body> end`.
+/// Builds `impl Equality for Target<Params> def equals?(...) <body> end`.
 /// The impl is unconditional because `Equality` is total. The `other:
 /// Target<Params>` param mirrors the impl target so the signature
 /// matches what the `Equality.equals?(self, other: Self)` protocol
@@ -95,7 +95,7 @@ fn equality_trait_expr(span: Span) -> TypeExpr {
     named_type(EQUALITY_PROTOCOL, span)
 }
 
-/// Builds `fn equals?(self, other: <Target>) -> Bool <body> end`.
+/// Builds `def equals?(self, other: <Target>) -> Bool <body> end`.
 fn eq_function(other_type: TypeExpr, body_expr: Expr, span: Span) -> Function {
     Function {
         annotations: Vec::<Annotation>::new(),

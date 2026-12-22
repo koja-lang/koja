@@ -3,7 +3,7 @@ struct Counter
 end
 
 extend Counter
-  fn bad<U>(self) -> U
+  def bad<U>(self) -> U
     self.value + "string"
   end
 end

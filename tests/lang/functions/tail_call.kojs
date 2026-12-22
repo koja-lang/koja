@@ -3,7 +3,7 @@
 struct Counter
   n: Int
 
-  fn count_down(self) -> Self
+  def count_down(self) -> Self
     if self.n <= 0
       return self
     end
@@ -21,7 +21,7 @@ result.n.print()
 struct UnitCounter
   n: Int
 
-  fn count_down(self)
+  def count_down(self)
     if self.n <= 0
       self.n.print()
       return

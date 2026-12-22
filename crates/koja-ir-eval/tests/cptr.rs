@@ -89,7 +89,7 @@ fn cptr_write_then_read_round_trips_a_byte() {
     // exercises narrow-int call-site coercion on the literal.
     let outcome = evaluate_script(&dedent(
         r#"
-        fn poke(p: CPtr<UInt8>, byte: UInt8)
+        def poke(p: CPtr<UInt8>, byte: UInt8)
           p.write(byte)
         end
 
@@ -156,7 +156,7 @@ fn cptr_offset_steps_by_element_width_for_uint8() {
     // variant), so a successful round-trip lands as `Int(40)`.
     let outcome = evaluate_script(&dedent(
         r#"
-        fn poke(p: CPtr<UInt8>, byte: UInt8)
+        def poke(p: CPtr<UInt8>, byte: UInt8)
           p.write(byte)
         end
 

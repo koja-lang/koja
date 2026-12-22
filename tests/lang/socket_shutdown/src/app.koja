@@ -7,15 +7,15 @@ alias Net.TCPSocket
 # harness runs this binary repeatedly and asserts a clean exit.
 
 struct App: Process<(), (), ()>
-  fn start(config: ()) -> Result<Self, Process.StopReason>
+  def start(config: ()) -> Result<Self, Process.StopReason>
     Result.Ok(App{})
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
     Process.Step.Continue(self)
   end
 
-  fn run(self) -> Process.StopReason
+  def run(self) -> Process.StopReason
     port =
       match System.get_env("SOCKET_PORT")
         Option.Some(value) ->

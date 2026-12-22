@@ -3,7 +3,7 @@ The elapsed-time label the human reporters print. The unit follows
 the size: `452µs` below one millisecond, `3ms` below one second, and
 `1.2s` from there.
 """
-fn elapsed_label(elapsed: Duration) -> String
+def elapsed_label(elapsed: Duration) -> String
   microseconds = elapsed.to_microseconds()
 
   cond
@@ -26,7 +26,7 @@ One line for `outcome` in the short style. A pass is
 `file:line: <kind>: <reason>` where the kind is `failure`, `skipped`,
 `crash`, or `timeout`.
 """
-fn render_short(spec: Spec, outcome: Outcome) -> String
+def render_short(spec: Spec, outcome: Outcome) -> String
   match outcome
     Outcome.Passed(elapsed) ->
       "#{spec.id()}: ok: #{spec.description} (#{elapsed_label(elapsed)})"
@@ -56,7 +56,7 @@ row. The other outcomes print a severity line and a location row, and
 a crash adds its backtrace under the gutter. A pass renders as the
 short `ok` line.
 """
-fn render_pretty(spec: Spec, outcome: Outcome, color: Bool) -> String
+def render_pretty(spec: Spec, outcome: Outcome, color: Bool) -> String
   palette = Palette{color: color}
 
   match outcome
@@ -87,15 +87,15 @@ fn render_pretty(spec: Spec, outcome: Outcome, color: Bool) -> String
   end
 end
 
-priv fn timeout_reason(deadline: Duration) -> String
+priv def timeout_reason(deadline: Duration) -> String
   "no result after #{elapsed_label(deadline)}"
 end
 
-priv fn first_line(text: String) -> String
+priv def first_line(text: String) -> String
   text.split("\n").first().or("")
 end
 
-priv fn repeat(text: String, count: Int) -> String
+priv def repeat(text: String, count: Int) -> String
   result = ""
   i = 0
 
@@ -117,7 +117,7 @@ end
 # │            left:  2
 # │            right: 3
 # = help: pops the most recent value
-priv fn pretty_assertion(assertion: Assertion, palette: Palette) -> String
+priv def pretty_assertion(assertion: Assertion, palette: Palette) -> String
   line_label = "#{assertion.line}"
   pad = repeat(" ", line_label.length())
   bar = palette.dim("│")
@@ -162,7 +162,7 @@ end
 
 # A severity line and a location row for outcomes with no source
 # snippet, plus one dim row per `detail` line under the gutter.
-priv fn pretty_block(
+priv def pretty_block(
   spec: Spec,
   kind: String,
   message: String,

@@ -30,7 +30,7 @@ use common::{
 #[test]
 fn identity_function_distinct_args_emit_distinct_defines() {
     let source = "
-        fn id<T>(x: T) -> T
+        def id<T>(x: T) -> T
           x
         end
 
@@ -53,7 +53,7 @@ fn identity_function_distinct_args_emit_distinct_defines() {
 #[test]
 fn generic_function_call_site_targets_mangled_symbol() {
     let source = "
-        fn id<T>(x: T) -> T
+        def id<T>(x: T) -> T
           x
         end
 
@@ -75,7 +75,7 @@ fn method_on_generic_struct_emits_define_with_struct_mangled_prefix() {
           a: T
           b: U
 
-          fn first(self) -> T
+          def first(self) -> T
             self.a
           end
         end

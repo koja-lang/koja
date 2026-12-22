@@ -16,14 +16,14 @@ end
 # payload that arrives as zero shows in the output.
 
 struct App: Process<App, AppMsg | IOReady, String>
-  fn start(config: App) -> Result<Self, StopReason>
+  def start(config: App) -> Result<Self, StopReason>
     stdin = IO.Descriptor{raw: 0}
     stdin.watch(IO.Descriptor.Interest.Readable)
     IO.puts("ready")
     Result.Ok(config)
   end
 
-  fn handle(self, msg: AppMsg | IOReady, from: Option<ReplyTo<String>>)
+  def handle(self, msg: AppMsg | IOReady, from: Option<ReplyTo<String>>)
     -> Step<Self>
 
     match msg

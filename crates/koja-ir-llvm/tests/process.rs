@@ -57,15 +57,15 @@ const TEST_ENTRY_SNIPPET: &str = "
     end
 
     impl Process<(), (), ()> for TestEntry
-      fn start(config: ()) -> Result<Self, StopReason>
+      def start(config: ()) -> Result<Self, StopReason>
         Result.Ok(TestEntry{})
       end
 
-      fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+      def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
         Step.Continue(self)
       end
 
-      fn run(self) -> StopReason
+      def run(self) -> StopReason
         StopReason.Normal
       end
     end
@@ -116,15 +116,15 @@ const COUNTER_PROCESS: &str = "
     end
 
     impl Process<Int, Int, Int> for Counter
-      fn start(config: Int) -> Result<Counter, StopReason>
+      def start(config: Int) -> Result<Counter, StopReason>
         Result.Ok(Counter{count: config})
       end
 
-      fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Counter>
+      def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Counter>
         Step.Done(StopReason.Normal)
       end
 
-      fn run(self) -> StopReason
+      def run(self) -> StopReason
         receive
           event: Lifecycle ->
             StopReason.Shutdown
@@ -138,7 +138,7 @@ fn spawn_calls_koja_rt_spawn_with_wrapper_and_serialized_config() {
     let mut source = String::from(COUNTER_PROCESS);
     source.push_str(
         "
-        fn main
+        def main
           handle = spawn Counter.start(0)
         end
         ",
@@ -164,7 +164,7 @@ fn spawn_wrapper_loads_config_calls_start_then_run_on_ok() {
     let mut source = String::from(COUNTER_PROCESS);
     source.push_str(
         "
-        fn main
+        def main
           handle = spawn Counter.start(0)
         end
         ",
@@ -201,14 +201,14 @@ fn spawn_wrapper_loads_config_calls_start_then_run_on_ok() {
 #[test]
 fn receive_lifecycle_calls_koja_rt_receive_and_dispatches_on_tag() {
     let source = "
-        fn drain -> StopReason
+        def drain -> StopReason
           receive
             event: Lifecycle ->
               StopReason.Shutdown
           end
         end
 
-        fn main
+        def main
           drain()
         end
         ";
@@ -229,7 +229,7 @@ fn receive_lifecycle_calls_koja_rt_receive_and_dispatches_on_tag() {
 #[test]
 fn receive_with_after_calls_receive_timeout_and_branches_on_none() {
     let source = "
-        fn drain -> StopReason
+        def drain -> StopReason
           receive
             event: Lifecycle ->
               StopReason.Shutdown
@@ -238,7 +238,7 @@ fn receive_with_after_calls_receive_timeout_and_branches_on_none() {
           end
         end
 
-        fn main
+        def main
           drain()
         end
         ";
@@ -262,12 +262,12 @@ fn ref_self_ref_emits_koja_rt_self_wrapped_in_ref_struct() {
     source.push_str(
         "
         extend Counter
-          fn whoami -> Ref<Int, Int>
+          def whoami -> Ref<Int, Int>
             Ref.self_ref()
           end
         end
 
-        fn main
+        def main
           handle = spawn Counter.start(0)
         end
         ",
@@ -283,7 +283,7 @@ fn ref_signal_loads_lifecycle_variant_byte_and_calls_send_lifecycle() {
     let mut source = String::from(COUNTER_PROCESS);
     source.push_str(
         "
-        fn main
+        def main
           handle = spawn Counter.start(0)
           handle.signal(Lifecycle.Shutdown)
         end
@@ -301,7 +301,7 @@ fn ref_cast_emits_tuple_envelope_with_none_reply_to_and_calls_koja_rt_send() {
     let mut source = String::from(COUNTER_PROCESS);
     source.push_str(
         "
-        fn main
+        def main
           handle = spawn Counter.start(0)
           handle.cast(42)
         end
@@ -326,7 +326,7 @@ fn ref_kill_calls_koja_rt_kill_with_pid() {
     let mut source = String::from(COUNTER_PROCESS);
     source.push_str(
         "
-        fn main
+        def main
           handle = spawn Counter.start(0)
           handle.kill()
         end
@@ -343,7 +343,7 @@ fn ref_alive_compares_koja_rt_is_process_alive_against_zero() {
     let mut source = String::from(COUNTER_PROCESS);
     source.push_str(
         "
-        fn main
+        def main
           handle = spawn Counter.start(0)
           alive = handle.alive?()
         end
@@ -360,7 +360,7 @@ fn ref_send_after_emits_tuple_envelope_and_passes_delay_to_runtime() {
     let mut source = String::from(COUNTER_PROCESS);
     source.push_str(
         "
-        fn main
+        def main
           handle = spawn Counter.start(0)
           handle.send_after(7, 250)
         end
@@ -396,15 +396,15 @@ fn ref_cast_with_unit_message_uses_i8_placeholder_in_envelope() {
         end
 
         impl Process<Int, (), Int> for UnitWorker
-          fn start(config: Int) -> Result<UnitWorker, StopReason>
+          def start(config: Int) -> Result<UnitWorker, StopReason>
             Result.Ok(UnitWorker{tag: config})
           end
 
-          fn handle(self, msg: (), from: Option<ReplyTo<Int>>) -> Step<UnitWorker>
+          def handle(self, msg: (), from: Option<ReplyTo<Int>>) -> Step<UnitWorker>
             Step.Done(StopReason.Normal)
           end
 
-          fn run(self) -> StopReason
+          def run(self) -> StopReason
             receive
               event: Lifecycle ->
                 StopReason.Shutdown
@@ -415,7 +415,7 @@ fn ref_cast_with_unit_message_uses_i8_placeholder_in_envelope() {
     let mut source = String::from(unit_process);
     source.push_str(
         "
-        fn main
+        def main
           handle = spawn UnitWorker.start(0)
           handle.cast(())
         end
@@ -443,7 +443,7 @@ fn ref_call_emits_tuple_envelope_with_some_reply_to_and_receive_loop() {
     let mut source = String::from(COUNTER_PROCESS);
     source.push_str(
         "
-        fn main
+        def main
           handle = spawn Counter.start(0)
           reply = handle.call(7, 100)
         end
@@ -507,15 +507,15 @@ const APP_PROCESS_ENTRY: &str = "
     end
 
     impl Process<App, (), ()> for App
-      fn start(config: App) -> Result<App, StopReason>
+      def start(config: App) -> Result<App, StopReason>
         Result.Ok(config)
       end
 
-      fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<App>
+      def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<App>
         Step.Done(StopReason.Normal)
       end
 
-      fn run(self) -> StopReason
+      def run(self) -> StopReason
         StopReason.Normal
       end
     end
@@ -568,15 +568,15 @@ fn process_entry_with_list_string_config_uses_argv_main_signature() {
         end
 
         impl Process<List<String>, (), ()> for ArgvApp
-          fn start(config: List<String>) -> Result<ArgvApp, StopReason>
+          def start(config: List<String>) -> Result<ArgvApp, StopReason>
             Result.Ok(ArgvApp{argv: config})
           end
 
-          fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<ArgvApp>
+          def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<ArgvApp>
             Step.Done(StopReason.Normal)
           end
 
-          fn run(self) -> StopReason
+          def run(self) -> StopReason
             StopReason.Normal
           end
         end

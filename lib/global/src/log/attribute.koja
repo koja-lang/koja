@@ -20,30 +20,30 @@ struct Log.Attribute: BoolLiteral, FloatLiteral, IntLiteral, StringLiteral
   @doc """
   Wraps a runtime value as an attribute.
   """
-  fn from(value: Bool | Float | Int | String) -> Log.Attribute
+  def from(value: Bool | Float | Int | String) -> Log.Attribute
     Log.Attribute{value: value}
   end
 
-  fn from_bool(value: Bool) -> Log.Attribute
+  def from_bool(value: Bool) -> Log.Attribute
     Log.Attribute{value: value}
   end
 
-  fn from_float(value: Float) -> Log.Attribute
+  def from_float(value: Float) -> Log.Attribute
     Log.Attribute{value: value}
   end
 
-  fn from_int(value: Int) -> Log.Attribute
+  def from_int(value: Int) -> Log.Attribute
     Log.Attribute{value: value}
   end
 
-  fn from_string(value: String) -> Log.Attribute
+  def from_string(value: String) -> Log.Attribute
     Log.Attribute{value: value}
   end
 
   @doc """
   The value as it appears after `key=` in a text log line.
   """
-  fn to_string(self) -> String
+  def to_string(self) -> String
     match self.value
       b: Bool -> b ? "true" : "false"
       f: Float -> "#{f}"

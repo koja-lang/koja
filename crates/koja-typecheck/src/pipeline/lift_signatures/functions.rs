@@ -21,7 +21,7 @@ use super::types::{
 ///
 /// The function's [`TypeParamScope`] chains its own params (innermost)
 /// over its enclosing receiver's params (outermost) so generic methods
-/// like `fn swap(self) -> Pair<U, T>` on `struct Pair<T, U>` see both
+/// like `def swap(self) -> Pair<U, T>` on `struct Pair<T, U>` see both
 /// scopes resolve to their true owners (`T` maps to the struct id, the
 /// function's own `<X>` to the function id).
 pub(super) fn lift_function_with_identifier(
@@ -321,7 +321,7 @@ fn type_expr_label(ty: &TypeExpr) -> String {
 /// lookup naturally returns `None` for non-generic owners).
 /// Top-level non-generic fns produce an empty stack.
 ///
-/// Trait-impl methods (`impl P for List<T> { fn ... }`) and
+/// Trait-impl methods (`impl P for List<T> { def ... }`) and
 /// inherent-impl methods both anchor at the receiver's id. The
 /// impl block's free type-params alias the receiver's slots (e.g.
 /// `T` in `impl Show for List<T>` resolves to

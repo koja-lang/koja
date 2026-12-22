@@ -16,7 +16,7 @@ struct Runtime
   The number of live processes, including the entry process and the
   caller.
   """
-  fn process_count -> Int
+  def process_count -> Int
     koja_rt_process_count()
   end
 
@@ -25,7 +25,7 @@ struct Runtime
   `Runtime.process_count(Process.State.Runnable)` is the run-queue
   depth, the count of processes ready to run that wait for a scheduler.
   """
-  fn process_count(state: Process.State) -> Int
+  def process_count(state: Process.State) -> Int
     koja_rt_process_count_by_state(state_wire_index(state))
   end
 
@@ -34,7 +34,7 @@ struct Runtime
   saturated when the `Process.State.Running` count reaches it. Always 1
   on the cooperative interpreter backend.
   """
-  fn scheduler_count -> Int
+  def scheduler_count -> Int
     koja_rt_scheduler_count()
   end
 
@@ -43,21 +43,21 @@ struct Runtime
   count excludes the reply slot that `Ref.call` uses. Poll this from a
   cast-driven service to notice a backlog before it becomes a problem.
   """
-  fn mailbox_depth -> Int
+  def mailbox_depth -> Int
     koja_rt_self_mailbox_depth()
   end
 
   @extern "C"
-  priv fn koja_rt_process_count -> Int64
+  priv def koja_rt_process_count -> Int64
 
   @extern "C"
-  priv fn koja_rt_process_count_by_state(state: Int64) -> Int64
+  priv def koja_rt_process_count_by_state(state: Int64) -> Int64
 
   @extern "C"
-  priv fn koja_rt_scheduler_count -> Int64
+  priv def koja_rt_scheduler_count -> Int64
 
   @extern "C"
-  priv fn koja_rt_self_mailbox_depth -> Int64
+  priv def koja_rt_self_mailbox_depth -> Int64
 end
 
 # The `Process.State` wire table shared with the runtime's
@@ -65,7 +65,7 @@ end
 # This named pair is the contract (see design/ABI.md), not the enum's
 # declaration order. Keep the two functions adjacent so an edit updates
 # both directions together.
-priv fn state_wire_index(state: Process.State) -> Int
+priv def state_wire_index(state: Process.State) -> Int
   match state
     Process.State.Blocked -> 0
     Process.State.Created -> 1
@@ -77,7 +77,7 @@ end
 
 # Inverse of `state_wire_index`. `Option.None` for an unknown index,
 # which the wire uses to report a dead process.
-priv fn state_from_wire_index(index: Int) -> Option<Process.State>
+priv def state_from_wire_index(index: Int) -> Option<Process.State>
   match index
     0 -> Option.Some(Process.State.Blocked)
     1 -> Option.Some(Process.State.Created)
@@ -94,7 +94,7 @@ extend Pid
   `Option.None` when the process is dead or unknown. A point-in-time
   gauge, because the process keeps running while you read.
   """
-  fn mailbox_depth(self) -> Option<Int>
+  def mailbox_depth(self) -> Option<Int>
     depth = koja_rt_mailbox_depth(self.id)
     depth < 0 ? Option.None : Option.Some(depth)
   end
@@ -103,13 +103,13 @@ extend Pid
   The process's lifecycle state, or `Option.None` when it is dead or
   unknown.
   """
-  fn state(self) -> Option<Process.State>
+  def state(self) -> Option<Process.State>
     state_from_wire_index(koja_rt_process_state(self.id))
   end
 
   @extern "C"
-  priv fn koja_rt_mailbox_depth(pid: Int64) -> Int64
+  priv def koja_rt_mailbox_depth(pid: Int64) -> Int64
 
   @extern "C"
-  priv fn koja_rt_process_state(pid: Int64) -> Int64
+  priv def koja_rt_process_state(pid: Int64) -> Int64
 end

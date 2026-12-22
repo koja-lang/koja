@@ -396,12 +396,12 @@ Koja follows the handler model.
 
 ```koja
 protocol Log.Handler
-  fn handle_log(self, record: Log.Record) ! Log.Error
-  fn to_fn(self) -> fn (Log.Record) -> Result<(), Log.Error>
+  def handle_log(self, record: Log.Record) ! Log.Error
+  def to_fn(self) -> fn (Log.Record) -> Result<(), Log.Error>
 end
 
 protocol Log.Formatter<T>
-  fn format_log(self, record: Log.Record) -> T
+  def format_log(self, record: Log.Record) -> T
 end
 ```
 
@@ -660,7 +660,7 @@ solve this by letting the builtin sit in a default parameter and
 expand where the default is filled in:
 
 ```koja
-fn info(
+def info(
   self,
   message: String,
   attributes: Map<String, Attribute> = [:],

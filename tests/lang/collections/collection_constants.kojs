@@ -6,7 +6,7 @@
 
 struct Rt
   @extern "C"
-  fn koja_rt_live_blocks -> Int64
+  def koja_rt_live_blocks -> Int64
 end
 
 struct Config
@@ -21,19 +21,19 @@ const DEFAULT = Config{name: "web", ports: [80, 443]}
 const ALL = [BASE, [4]]
 const BASE = [1, 2, 3]
 
-fn prime_count -> Int
+def prime_count -> Int
   PRIMES.length()
 end
 
-fn last_prime -> Int
+def last_prime -> Int
   PRIMES.get(3).or(0)
 end
 
-fn tag_count -> Int
+def tag_count -> Int
   TAGS.length()
 end
 
-fn extended -> List<Int>
+def extended -> List<Int>
   more = PRIMES
   more = more.append(11)
   more

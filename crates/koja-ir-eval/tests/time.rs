@@ -98,7 +98,7 @@ fn unknown_extern_surfaces_as_extern_unresolved() {
     let source = dedent(
         r#"
         @extern "C"
-        fn unregistered_runtime_symbol -> Int64
+        def unregistered_runtime_symbol -> Int64
 
         unregistered_runtime_symbol()
         "#,

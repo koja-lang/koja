@@ -339,7 +339,7 @@ fn universal_debug_fallback_resolves_format_on_bare_type_param() {
     // `koja-typecheck/src/pipeline/resolve/calls/bounded.rs`.
     let checked = typecheck(&dedent(
         "
-        fn show<T>(value: T) -> String
+        def show<T>(value: T) -> String
           value.format()
         end
 

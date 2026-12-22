@@ -215,7 +215,7 @@ test "a serialized request parses back to the same request"
   assert parsed.headers.get("Content-Length") == Option.Some("7")
 end
 
-priv fn build_request(
+priv def build_request(
   method: Method,
   url: String,
   headers: Headers,
@@ -226,6 +226,6 @@ priv fn build_request(
   Request{body: body_bytes(body), headers: headers, method: method, uri: uri}
 end
 
-priv fn serialized_text(request: Request) -> String ! Test.Failure
+priv def serialized_text(request: Request) -> String ! Test.Failure
   try require(request.serialize().to_string())
 end

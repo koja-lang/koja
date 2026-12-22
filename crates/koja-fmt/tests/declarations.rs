@@ -34,11 +34,11 @@ fn nested_protocol_in_both_spellings_is_canonical() {
         struct Date
             day: Int
           protocol   Format
-                fn format_date(self,date: Date)->String
+                def format_date(self,date: Date)->String
           end
         end
         protocol   Date.Parse
-          fn parse_date(self, text: String) -> Date
+          def parse_date(self, text: String) -> Date
         end
         ",
         "
@@ -46,12 +46,12 @@ fn nested_protocol_in_both_spellings_is_canonical() {
           day: Int
 
           protocol Format
-            fn format_date(self, date: Date) -> String
+            def format_date(self, date: Date) -> String
           end
         end
 
         protocol Date.Parse
-          fn parse_date(self, text: String) -> Date
+          def parse_date(self, text: String) -> Date
         end
         ",
     );
@@ -65,7 +65,7 @@ fn nested_constants_group_apart_from_fields() {
             value: Int
           const   ZERO   =  Span{value: 0}
           priv const limit: Int = 100
-          fn zero?(self) -> Bool
+          def zero?(self) -> Bool
             self.value == 0
           end
         end
@@ -81,7 +81,7 @@ fn nested_constants_group_apart_from_fields() {
           const ZERO = Span{value: 0}
           priv const limit: Int = 100
 
-          fn zero?(self) -> Bool
+          def zero?(self) -> Bool
             self.value == 0
           end
         end
@@ -145,13 +145,13 @@ fn single_annotation_on_function() {
     assert_fmt(
         r#"
         @doc "Adds two numbers."
-        fn add(a: Int, b: Int) -> Int
+        def add(a: Int, b: Int) -> Int
           a + b
         end
         "#,
         r#"
         @doc "Adds two numbers."
-        fn add(a: Int, b: Int) -> Int
+        def add(a: Int, b: Int) -> Int
           a + b
         end
         "#,
@@ -194,11 +194,11 @@ fn builtin_with_functions_is_canonical() {
     assert_unchanged(
         "
         builtin List<T>
-          fn length(self) -> Int
+          def length(self) -> Int
             0
           end
 
-          priv fn helper -> Int
+          priv def helper -> Int
             1
           end
         end
@@ -213,7 +213,7 @@ fn conformance_header_short_is_canonical() {
         struct Point: Display, Hash
           x: Int
 
-          fn display(self) -> String
+          def display(self) -> String
             \"point\"
           end
         end
@@ -229,7 +229,7 @@ fn enum_conformance_header_is_canonical() {
           Red
           Green
 
-          fn display(self) -> String
+          def display(self) -> String
             \"color\"
           end
         end
@@ -263,14 +263,14 @@ fn stacked_annotations_on_function() {
         "
         @doc \"Hashes a password.\"
         @deprecated \"Use hash2.\"
-        fn hash
+        def hash
           x = 1
         end
         ",
         "
         @doc \"Hashes a password.\"
         @deprecated \"Use hash2.\"
-        fn hash
+        def hash
           x = 1
         end
         ",
@@ -287,7 +287,7 @@ fn experimental_annotations_bare_and_with_message_are_canonical() {
         end
 
         @experimental \"The export record shape is not final.\"
-        fn export(span: Span) -> Int
+        def export(span: Span) -> Int
           span.id
         end
         ",
@@ -299,11 +299,11 @@ fn extern_c_function_no_body() {
     assert_fmt(
         "
         @extern \"C\"
-        fn argon2id_hash_encoded(t_cost: UInt32, m_cost: UInt32) -> Int32
+        def argon2id_hash_encoded(t_cost: UInt32, m_cost: UInt32) -> Int32
         ",
         "
         @extern \"C\"
-        fn argon2id_hash_encoded(t_cost: UInt32, m_cost: UInt32) -> Int32
+        def argon2id_hash_encoded(t_cost: UInt32, m_cost: UInt32) -> Int32
         ",
     );
 }
@@ -314,18 +314,18 @@ fn extern_c_struct_per_function() {
         "
         struct Argon2C
           @extern \"C\" @link \"argon2\"
-          fn hash_encoded(t_cost: UInt32) -> Int32
+          def hash_encoded(t_cost: UInt32) -> Int32
           @extern \"C\" @link \"argon2\"
-          fn verify(encoded: UInt32) -> Int32
+          def verify(encoded: UInt32) -> Int32
         end
         ",
         "
         struct Argon2C
           @extern \"C\" @link \"argon2\"
-          fn hash_encoded(t_cost: UInt32) -> Int32
+          def hash_encoded(t_cost: UInt32) -> Int32
 
           @extern \"C\" @link \"argon2\"
-          fn verify(encoded: UInt32) -> Int32
+          def verify(encoded: UInt32) -> Int32
         end
         ",
     );
@@ -337,28 +337,28 @@ fn extern_c_multiline_sig_no_double_blank() {
         "
         struct Crypto
           @extern \"C\" @link \"crypto:EVP_DigestInit_ex\"
-          priv fn evp_digest_init_ex(ctx: CPtr<UInt8>, md: CPtr<UInt8>, engine: CPtr<UInt8>) -> Int64
+          priv def evp_digest_init_ex(ctx: CPtr<UInt8>, md: CPtr<UInt8>, engine: CPtr<UInt8>) -> Int64
           @extern \"C\" @link \"crypto:EVP_DigestUpdate\"
-          priv fn evp_digest_update(ctx: CPtr<UInt8>, data: CPtr<UInt8>, len: Int64) -> Int64
+          priv def evp_digest_update(ctx: CPtr<UInt8>, data: CPtr<UInt8>, len: Int64) -> Int64
           @extern \"C\" @link \"crypto:EVP_MD_CTX_free\"
-          priv fn evp_md_ctx_free(ctx: CPtr<UInt8>)
+          priv def evp_md_ctx_free(ctx: CPtr<UInt8>)
         end
         ",
         "
         struct Crypto
           @extern \"C\" @link \"crypto:EVP_DigestInit_ex\"
-          priv fn evp_digest_init_ex(
+          priv def evp_digest_init_ex(
             ctx: CPtr<UInt8>,
             md: CPtr<UInt8>,
             engine: CPtr<UInt8>,
           ) -> Int64
 
           @extern \"C\" @link \"crypto:EVP_DigestUpdate\"
-          priv fn evp_digest_update(ctx: CPtr<UInt8>, data: CPtr<UInt8>, len: Int64)
+          priv def evp_digest_update(ctx: CPtr<UInt8>, data: CPtr<UInt8>, len: Int64)
             -> Int64
 
           @extern \"C\" @link \"crypto:EVP_MD_CTX_free\"
-          priv fn evp_md_ctx_free(ctx: CPtr<UInt8>)
+          priv def evp_md_ctx_free(ctx: CPtr<UInt8>)
         end
         ",
     );
@@ -380,7 +380,7 @@ fn priv_decls_round_trip() {
         priv type Pet = Hidden
 
         priv protocol Marked
-          fn mark(self) -> Int
+          def mark(self) -> Int
         end
 
         priv const LIMIT: Int = 10
@@ -393,7 +393,7 @@ fn conditional_impl_target_bounds_round_trip() {
     assert_unchanged(
         "
         impl Equality for List<T: Equality>
-          fn equals?(self, other: List<T>) -> Bool
+          def equals?(self, other: List<T>) -> Bool
             true
           end
         end
@@ -402,7 +402,7 @@ fn conditional_impl_target_bounds_round_trip() {
     assert_unchanged(
         "
         impl Show for Pair<A: Debug & Hash, B>
-          fn show(self) -> String
+          def show(self) -> String
             \"pair\"
           end
         end
@@ -491,7 +491,7 @@ fn struct_tests_print_after_functions_with_blank_lines() {
         r#"
         struct Stack
           items: List<Int>
-          fn push(self, value: Int) -> Stack
+          def push(self, value: Int) -> Stack
             self
           end
           test "push grows the stack"
@@ -505,7 +505,7 @@ fn struct_tests_print_after_functions_with_blank_lines() {
         struct Stack
           items: List<Int>
 
-          fn push(self, value: Int) -> Stack
+          def push(self, value: Int) -> Stack
             self
           end
 
@@ -531,7 +531,7 @@ fn type_body_members_keep_source_order() {
             assert Stack.new().push(1).size() == 1
           end
 
-          fn push(self, value: Int) -> Stack
+          def push(self, value: Int) -> Stack
             self
           end
 
@@ -539,7 +539,7 @@ fn type_body_members_keep_source_order() {
           end
 
           @doc "Removes the top item."
-          fn pop(self) -> Stack
+          def pop(self) -> Stack
             self
           end
 
@@ -555,7 +555,7 @@ fn type_body_members_keep_source_order() {
             assert Color.Red.primary?()
           end
 
-          fn primary?(self) -> Bool
+          def primary?(self) -> Bool
             true
           end
         end
@@ -565,7 +565,7 @@ fn type_body_members_keep_source_order() {
             assert Color.Red.format() == "red"
           end
 
-          fn format(self) -> String
+          def format(self) -> String
             "red"
           end
         end
@@ -581,7 +581,7 @@ fn enum_impl_and_extend_tests_are_stable() {
           Red
           Green
 
-          fn primary?(self) -> Bool
+          def primary?(self) -> Bool
             true
           end
 
@@ -591,7 +591,7 @@ fn enum_impl_and_extend_tests_are_stable() {
         end
 
         impl Display for Color
-          fn format(self) -> String
+          def format(self) -> String
             "red"
           end
 
@@ -601,7 +601,7 @@ fn enum_impl_and_extend_tests_are_stable() {
         end
 
         extend List<Int>
-          fn total(self) -> Int
+          def total(self) -> Int
             0
           end
 
@@ -611,4 +611,67 @@ fn enum_impl_and_extend_tests_are_stable() {
         end
         "#,
     );
+}
+
+/// A declaration written with the old `fn` spelling prints as `def`
+/// at each site that declares a function.
+#[test]
+fn old_fn_spelling_prints_as_def() {
+    let canonical = r#"
+        @extern "C"
+        def cosf(x: Float32) -> Float32
+
+        def top(x: Int) -> Int
+          x
+        end
+
+        priv def hidden -> Int
+          1
+        end
+
+        protocol Shape
+          def area(self) -> Float
+        end
+
+        struct Point
+          x: Int
+
+          def sum(self) -> Int
+            self.x
+          end
+
+          priv def helper(self) -> Int
+            1
+          end
+        end
+
+        enum Color
+          Red
+
+          def name(self) -> String
+            "red"
+          end
+        end
+
+        builtin Int
+          def double(self) -> Int
+            self * 2
+          end
+        end
+
+        impl Shape for Point
+          def area(self) -> Float
+            1.0
+          end
+        end
+
+        extend List<Int>
+          def total(self) -> Int
+            0
+          end
+        end
+        "#;
+    let old_spelling = canonical.replace("def ", "fn ");
+    assert!(!old_spelling.contains("def "));
+    assert_fmt(&old_spelling, canonical);
 }

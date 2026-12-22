@@ -1,4 +1,4 @@
-fn parse(s: String) -> Int ! String
+def parse(s: String) -> Int ! String
   if s == "1"
     1
   else
@@ -6,7 +6,7 @@ fn parse(s: String) -> Int ! String
   end
 end
 
-fn caller() -> Int
+def caller() -> Int
   try parse("1")
 end
 

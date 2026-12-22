@@ -34,7 +34,7 @@ fn priv_before_impl_is_rejected() {
         end
 
         priv impl Debug for Point
-          fn format(self) -> String
+          def format(self) -> String
             \"p\"
           end
         end
@@ -66,7 +66,7 @@ fn priv_before_non_declaration_is_rejected() {
 fn else_if_pins_user_facing_message() {
     let result = parse_failing_with(
         "
-        fn run
+        def run
           if x
             1
           else if y
@@ -83,7 +83,7 @@ fn else_if_pins_user_facing_message() {
 fn tuple_trailing_comma_diagnostic_is_actionable() {
     parse_failing_with(
         "
-        fn run
+        def run
           (1, 2,)
         end
         ",
@@ -95,7 +95,7 @@ fn tuple_trailing_comma_diagnostic_is_actionable() {
 fn cond_without_else_message() {
     parse_failing_with(
         "
-        fn run
+        def run
           cond
             x > 0 -> 1
           end
@@ -109,7 +109,7 @@ fn cond_without_else_message() {
 fn rescue_without_binder_diagnostic() {
     let result = parse_failing_with(
         "
-        fn run
+        def run
           f() rescue -> 0
         end
         ",
@@ -170,7 +170,7 @@ fn impl_body_rejects_random_decl() {
 fn invalid_assignment_target_emits_hint() {
     let result = parse_failing_with(
         "
-        fn run
+        def run
           1 + 2 = 5
         end
         ",
@@ -181,7 +181,7 @@ fn invalid_assignment_target_emits_hint() {
 
 #[test]
 fn diagnostics_have_well_formed_spans() {
-    let result = parse_failing("fn x\n  (1, 2,)\nend\n");
+    let result = parse_failing("def x\n  (1, 2,)\nend\n");
     for diag in &result.errors {
         assert!(
             diag.span.end.offset >= diag.span.start.offset,
@@ -203,7 +203,7 @@ fn top_level_bare_expression_in_file_mode_is_an_error() {
 #[test]
 fn diagnostic_messages_are_non_empty() {
     // Sanity: no diagnostic ever ships with an empty message.
-    let result = parse_failing("fn x\n  (1, 2)\nend\n@@@");
+    let result = parse_failing("def x\n  (1, 2)\nend\n@@@");
     for diag in &result.errors {
         assert!(!diag.message.is_empty());
     }
@@ -211,14 +211,14 @@ fn diagnostic_messages_are_non_empty() {
 
 #[test]
 fn unclosed_paren_renders_both_tokens_readably() {
-    parse_failing_with("fn foo(", &["expected `)`, found end of file"]);
+    parse_failing_with("def foo(", &["expected `)`, found end of file"]);
 }
 
 #[test]
 fn missing_end_renders_keyword_and_keeps_hint() {
     let result = parse_failing_with(
         "
-        fn foo
+        def foo
           1
         ",
         &["keyword `end`"],
@@ -241,7 +241,7 @@ fn lowercase_struct_name_includes_found_identifier() {
 fn keyword_as_function_name_renders_keyword() {
     parse_failing_with(
         "
-        fn match(x: Int)
+        def match(x: Int)
         end
         ",
         &["expected identifier, found keyword `match`"],
@@ -252,7 +252,7 @@ fn keyword_as_function_name_renders_keyword() {
 fn unclosed_generic_renders_expected_gt() {
     parse_failing_with(
         "
-        fn f(x: List<Int)
+        def f(x: List<Int)
         end
         ",
         &["expected `>`, found `)`"],
@@ -269,14 +269,14 @@ fn diagnostics_never_leak_debug_token_names() {
     // Guard against a `{:?}` regression: none of the internal enum
     // variant names may appear in any message across these fixtures.
     let sources = [
-        "fn foo(",
-        "fn foo\n  1\n",
+        "def foo(",
+        "def foo\n  1\n",
         "struct point\nend\n",
-        "fn match(x: Int)\nend\n",
-        "fn f(x: List<Int)\nend\n",
+        "def match(x: Int)\nend\n",
+        "def f(x: List<Int)\nend\n",
         "}\n",
         "const = 1\n",
-        "fn run\n  x = match\nend\n",
+        "def run\n  x = match\nend\n",
     ];
     let debug_names = [
         "EndOfFile",
@@ -306,7 +306,7 @@ fn diagnostics_never_leak_debug_token_names() {
 fn break_in_assignment_is_rejected() {
     parse_failing_with(
         "
-        fn run
+        def run
           value = break
         end
         ",
@@ -318,7 +318,7 @@ fn break_in_assignment_is_rejected() {
 fn return_in_call_argument_is_rejected() {
     parse_failing_with(
         "
-        fn run
+        def run
           consume(return 1)
         end
         ",
@@ -330,7 +330,7 @@ fn return_in_call_argument_is_rejected() {
 fn return_in_grouped_expression_is_rejected() {
     parse_failing_with(
         "
-        fn run
+        def run
           (return 1)
         end
         ",
@@ -342,7 +342,7 @@ fn return_in_grouped_expression_is_rejected() {
 fn return_in_ternary_branch_is_rejected() {
     parse_failing_with(
         "
-        fn run
+        def run
           ready ? return 1 : 0
         end
         ",
@@ -354,7 +354,7 @@ fn return_in_ternary_branch_is_rejected() {
 fn return_prefix_preserves_assignment_recovery() {
     let result = parse_failing_with(
         "
-        fn run
+        def run
           value = return 1
         end
         ",

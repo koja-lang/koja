@@ -5,7 +5,7 @@
 struct Cat: Hash
   name: String
 
-  fn hash(self) -> Int
+  def hash(self) -> Int
     self.name.hash()
   end
 end
@@ -13,7 +13,7 @@ end
 struct Dog: Hash
   name: String
 
-  fn hash(self) -> Int
+  def hash(self) -> Int
     self.name.hash()
   end
 end
@@ -25,7 +25,7 @@ struct Owner
   pet: Pet
 end
 
-fn same<T>(a: T, b: T) -> Bool
+def same<T>(a: T, b: T) -> Bool
   a.equals?(b)
 end
 
@@ -88,12 +88,12 @@ count: Int | String = 3
 ("three" == count).print()
 
 # The operands evaluate left to right in both orders.
-fn loud_cat -> Cat
+def loud_cat -> Cat
   IO.puts("cat")
   Cat{name: "Whiskers"}
 end
 
-fn loud_pet -> Pet
+def loud_pet -> Pet
   IO.puts("pet")
   Cat{name: "Whiskers"}
 end

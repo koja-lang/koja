@@ -3,7 +3,7 @@
 # and stack growth takes big strides. Stack probes keep those strides
 # landing inside the guard region.
 
-fn sum16(
+def sum16(
   t: (Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int),
 ) -> Int
 
@@ -11,7 +11,7 @@ fn sum16(
   a + b + c + d + e + f + g + h + i + j + k + l + m + o + p + q
 end
 
-fn grow(n: Int) -> Int
+def grow(n: Int) -> Int
   t1 = (n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n)
   t2 = (n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n)
   t3 = (n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n)

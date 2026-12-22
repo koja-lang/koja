@@ -17,8 +17,8 @@ indefinitely:
 
 ```koja
 protocol Enumeration<T, Cursor>
-  fn cursor(self) -> Cursor
-  fn next(self, cursor: Cursor) -> Option<(T, Cursor)>
+  def cursor(self) -> Cursor
+  def next(self, cursor: Cursor) -> Option<(T, Cursor)>
 end
 ```
 
@@ -30,7 +30,7 @@ indefinitely:
 
 ```koja
 protocol Stream<T>
-  fn next(self) -> Option<(T, Self)>
+  def next(self) -> Option<(T, Self)>
 end
 ```
 
@@ -84,7 +84,7 @@ cursor representation:
 Generic code can name both protocol arguments:
 
 ```koja
-fn count<T, Cursor, E: Enumeration<T, Cursor>>(source: E) -> Int
+def count<T, Cursor, E: Enumeration<T, Cursor>>(source: E) -> Int
   result = 0
 
   for _ in source
@@ -193,7 +193,7 @@ struct Fib: Stream<Int>
   a: Int
   b: Int
 
-  fn next(self) -> Option<(Int, Self)>
+  def next(self) -> Option<(Int, Self)>
     Option.Some((self.a, Fib{a: self.b, b: self.a + self.b}))
   end
 end

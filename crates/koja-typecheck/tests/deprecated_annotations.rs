@@ -38,7 +38,7 @@ fn assert_warns(warnings: &[String], needles: &[&str]) {
 fn bare_deprecated_is_rejected() {
     let source = "
         @deprecated
-        fn old_add(a: Int, b: Int) -> Int
+        def old_add(a: Int, b: Int) -> Int
           a + b
         end
 
@@ -62,7 +62,7 @@ fn deprecated_false_is_rejected() {
 fn deprecated_empty_message_is_rejected() {
     let source = "
         @deprecated \"  \"
-        fn old_add(a: Int, b: Int) -> Int
+        def old_add(a: Int, b: Int) -> Int
           a + b
         end
 
@@ -76,7 +76,7 @@ fn deprecated_on_protocol_method_is_rejected() {
     let source = "
         protocol Show
           @deprecated \"Use render instead.\"
-          fn show(self) -> String
+          def show(self) -> String
         end
         ";
     assert_script_fails_with(source, &["annotations on protocol methods", "@deprecated"]);
@@ -113,7 +113,7 @@ fn deprecated_is_accepted_on_every_decl_kind() {
 
         @deprecated \"Use Render instead.\"
         protocol Show
-          fn show(self) -> String
+          def show(self) -> String
         end
 
         @deprecated \"Use MAX instead.\"
@@ -123,7 +123,7 @@ fn deprecated_is_accepted_on_every_decl_kind() {
         type Pet = Old
 
         @deprecated \"Use add instead.\"
-        fn old_add(a: Int, b: Int) -> Int
+        def old_add(a: Int, b: Int) -> Int
           a + b
         end
         ";
@@ -134,7 +134,7 @@ fn deprecated_is_accepted_on_every_decl_kind() {
 fn message_is_stamped_on_the_registry_entry() {
     let source = "
         @deprecated \"Use add instead.\"
-        fn old_add(a: Int, b: Int) -> Int
+        def old_add(a: Int, b: Int) -> Int
           a + b
         end
         ";
@@ -150,7 +150,7 @@ fn multiline_message_is_trimmed() {
         @deprecated \"\"\"
         Use `add` instead.
         \"\"\"
-        fn old_add(a: Int, b: Int) -> Int
+        def old_add(a: Int, b: Int) -> Int
           a + b
         end
 
@@ -167,7 +167,7 @@ fn call_to_deprecated_function_warns() {
     let warnings = script_warnings(
         "
         @deprecated \"Use add instead.\"
-        fn old_add(a: Int, b: Int) -> Int
+        def old_add(a: Int, b: Int) -> Int
           a + b
         end
 
@@ -186,7 +186,7 @@ fn deprecated_type_in_signature_position_warns() {
           x: Int
         end
 
-        fn read(o: Old) -> Int
+        def read(o: Old) -> Int
           o.x
         end
         ",
@@ -258,7 +258,7 @@ fn static_call_on_deprecated_type_warns() {
         struct Old
           x: Int
 
-          fn origin() -> Old
+          def origin() -> Old
             Old{x: 0}
           end
         end
@@ -277,7 +277,7 @@ fn call_to_deprecated_method_warns() {
           x: Int
 
           @deprecated \"Use shift instead.\"
-          fn legacy(self) -> Int
+          def legacy(self) -> Int
             self.x
           end
         end
@@ -303,7 +303,7 @@ fn deprecated_type_alias_use_warns() {
         @deprecated \"Use Cat directly.\"
         type Pet = Cat
 
-        fn feed(pet: Pet) -> Pet
+        def feed(pet: Pet) -> Pet
           pet
         end
         ",
@@ -317,10 +317,10 @@ fn deprecated_protocol_bound_warns() {
         "
         @deprecated \"Use Render instead.\"
         protocol Show
-          fn show(self) -> String
+          def show(self) -> String
         end
 
-        fn describe<T: Show>(value: T) -> String
+        def describe<T: Show>(value: T) -> String
           value.show()
         end
         ",
@@ -338,10 +338,10 @@ fn deprecated_parameterized_bound_argument_warns() {
         end
 
         protocol Source<T>
-          fn first(self) -> T
+          def first(self) -> T
         end
 
-        fn describe<E: Source<OldItem>>(value: E) -> Int
+        def describe<E: Source<OldItem>>(value: E) -> Int
           0
         end
         ",
@@ -370,7 +370,7 @@ fn cross_package_use_warns() {
                 PACKAGE,
                 "app.koja",
                 "
-                fn read(o: Lib.Old) -> Int
+                def read(o: Lib.Old) -> Int
                   o.x
                 end
                 ",
@@ -391,16 +391,16 @@ fn cross_package_use_warns() {
 fn deprecated_function_body_does_not_warn() {
     let source = "
         @deprecated \"Use modern instead.\"
-        fn ancient() -> Int
+        def ancient() -> Int
           legacy()
         end
 
         @deprecated \"Use modern instead.\"
-        fn legacy() -> Int
+        def legacy() -> Int
           1
         end
 
-        fn modern() -> Int
+        def modern() -> Int
           2
         end
         ";
@@ -418,7 +418,7 @@ fn deprecated_struct_members_do_not_warn() {
         struct Old
           x: Int
 
-          fn origin() -> Old
+          def origin() -> Old
             Old{x: 0}
           end
         end
@@ -459,7 +459,7 @@ fn read_of_nested_constant_warns_for_the_deprecated_owner() {
           const ZERO = Old{x: 0}
         end
 
-        fn origin() -> Int
+        def origin() -> Int
           Old.ZERO.x
         end
         ";
@@ -479,7 +479,7 @@ fn extend_on_deprecated_target_does_not_warn() {
         end
 
         extend Old
-          fn double(self) -> Int
+          def double(self) -> Int
             Old{x: self.x * 2}.x
           end
         end
@@ -495,7 +495,7 @@ fn extend_on_deprecated_target_does_not_warn() {
 fn impl_on_deprecated_target_does_not_warn() {
     let source = "
         protocol Show
-          fn show(self) -> String
+          def show(self) -> String
         end
 
         @deprecated \"Use New instead.\"
@@ -504,7 +504,7 @@ fn impl_on_deprecated_target_does_not_warn() {
         end
 
         impl Show for Old
-          fn show(self) -> String
+          def show(self) -> String
             \"old\"
           end
         end
@@ -546,7 +546,7 @@ fn test_blocks_do_not_warn() {
 fn warnings_carry_the_owning_file_path() {
     let source = "
         @deprecated \"Use new_add instead.\"
-        fn old_add(a: Int, b: Int) -> Int
+        def old_add(a: Int, b: Int) -> Int
           a + b
         end
 
@@ -582,7 +582,7 @@ fn cross_package_warnings_carry_the_using_file_path() {
                 PACKAGE,
                 "app.koja",
                 "
-                fn read(o: Lib.Old) -> Int
+                def read(o: Lib.Old) -> Int
                   o.x
                 end
                 ",
@@ -606,7 +606,7 @@ fn cross_package_warnings_carry_the_using_file_path() {
 fn error_diagnostics_carry_the_owning_file_path() {
     let source = "
         @deprecated
-        fn old_add(a: Int, b: Int) -> Int
+        def old_add(a: Int, b: Int) -> Int
           a + b
         end
         ";

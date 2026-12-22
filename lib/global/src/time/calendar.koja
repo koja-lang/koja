@@ -42,9 +42,9 @@ struct Date
   out of range.
   """
   protocol Format
-    fn format_date(self, value: Date) -> String
+    def format_date(self, value: Date) -> String
 
-    fn parse_date(self, text: String) -> Date ! Date.Error
+    def parse_date(self, text: String) -> Date ! Date.Error
   end
 
   @doc """
@@ -55,14 +55,14 @@ struct Date
   @doc """
   Combines this date with a time of day.
   """
-  fn at(self, time: Time) -> LocalDateTime
+  def at(self, time: Time) -> LocalDateTime
     LocalDateTime{date: self, time: time}
   end
 
   @doc """
   Returns the day of the week.
   """
-  fn day_of_week(self) -> Weekday
+  def day_of_week(self) -> Weekday
     match floor_mod(self.to_epoch_days() + 3, 7)
       0 -> Weekday.Monday
       1 -> Weekday.Tuesday
@@ -78,7 +78,7 @@ struct Date
   Returns the day of the year, 1 for January 1 and 365 or 366 for
   December 31.
   """
-  fn day_of_year(self) -> Int
+  def day_of_year(self) -> Int
     first = Date{day: 1, month: 1, year: self.year}
     self.to_epoch_days() - first.to_epoch_days() + 1
   end
@@ -86,7 +86,7 @@ struct Date
   @doc """
   Returns the number of days in this date's month.
   """
-  fn days_in_month(self) -> Int
+  def days_in_month(self) -> Int
     Date.last_day(self.year, self.month)
   end
 
@@ -94,7 +94,7 @@ struct Date
   Returns the date `days` after 1970-01-01. Negative values reach
   before the epoch. Traps when the year leaves 0..9999.
   """
-  fn from_epoch_days(days: Int) -> Date
+  def from_epoch_days(days: Int) -> Date
     z = days + DAYS_TO_EPOCH
     era = (z >= 0 ? z : z - DAYS_PER_ERA + 1) / DAYS_PER_ERA
     doe = z - era * DAYS_PER_ERA
@@ -110,7 +110,7 @@ struct Date
   @doc """
   Returns `true` when this date falls in a leap year.
   """
-  fn leap_year?(self) -> Bool
+  def leap_year?(self) -> Bool
     Date.leap?(self.year)
   end
 
@@ -119,7 +119,7 @@ struct Date
   0..9999, a month outside 1..12, or a day past the end of the month,
   so February 30 and 2001-02-29 are both rejected.
   """
-  fn new(year: Int, month: Int, day: Int) -> Date ! Date.Error
+  def new(year: Int, month: Int, day: Int) -> Date ! Date.Error
     if year < 0 or year > MAX_YEAR
       fail Date.Error.InvalidYear(year)
     end
@@ -139,7 +139,7 @@ struct Date
   Reads a date from `text` through `format`, `ISO8601.Extended` by
   default.
   """
-  fn parse<F: Date.Format>(text: String, format: F = ISO8601.Extended)
+  def parse<F: Date.Format>(text: String, format: F = ISO8601.Extended)
     -> Date ! Date.Error
 
     try format.parse_date(text)
@@ -148,7 +148,7 @@ struct Date
   @doc """
   Returns the date `days` later. Negative values go back.
   """
-  fn plus_days(self, days: Int) -> Date
+  def plus_days(self, days: Int) -> Date
     Date.from_epoch_days(self.to_epoch_days() + days)
   end
 
@@ -158,7 +158,7 @@ struct Date
   January 31 plus one month is February 28 or 29. Negative values go
   back.
   """
-  fn plus_months(self, months: Int) -> Date
+  def plus_months(self, months: Int) -> Date
     total = self.year * 12 + self.month - 1 + months
     year = Date.checked_year(floor_div(total, 12))
     month = floor_mod(total, 12) + 1
@@ -170,7 +170,7 @@ struct Date
   Returns the date `years` later, clamping February 29 to February 28
   in a non-leap year. Negative values go back.
   """
-  fn plus_years(self, years: Int) -> Date
+  def plus_years(self, years: Int) -> Date
     self.plus_months(years * 12)
   end
 
@@ -178,7 +178,7 @@ struct Date
   Returns the number of days from 1970-01-01 to this date. Negative
   before the epoch.
   """
-  fn to_epoch_days(self) -> Int
+  def to_epoch_days(self) -> Int
     y = self.month <= 2 ? self.year - 1 : self.year
     era = (y >= 0 ? y : y - 399) / 400
     yoe = y - era * 400
@@ -191,11 +191,11 @@ struct Date
   @doc """
   Renders this date through `format`, `ISO8601.Extended` by default.
   """
-  fn to_string<F: Date.Format>(self, format: F = ISO8601.Extended) -> String
+  def to_string<F: Date.Format>(self, format: F = ISO8601.Extended) -> String
     format.format_date(self)
   end
 
-  priv fn checked_year(year: Int) -> Int
+  priv def checked_year(year: Int) -> Int
     if year < 0 or year > MAX_YEAR
       Kernel.panic("Date year #{year} is outside 0..#{MAX_YEAR}")
     end
@@ -203,7 +203,7 @@ struct Date
     year
   end
 
-  priv fn last_day(year: Int, month: Int) -> Int
+  priv def last_day(year: Int, month: Int) -> Int
     match month
       2 -> Date.leap?(year) ? 29 : 28
       4 | 6 | 9 | 11 -> 30
@@ -211,7 +211,7 @@ struct Date
     end
   end
 
-  priv fn leap?(year: Int) -> Bool
+  priv def leap?(year: Int) -> Bool
     year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
   end
 end
@@ -248,9 +248,9 @@ struct Time
   Reads and writes a `Time` as text. See `Date.Format`.
   """
   protocol Format
-    fn format_time(self, value: Time) -> String
+    def format_time(self, value: Time) -> String
 
-    fn parse_time(self, text: String) -> Time ! Time.Error
+    def parse_time(self, text: String) -> Time ! Time.Error
   end
 
   @doc """
@@ -263,7 +263,7 @@ struct Time
   wraps at 24 hours, so 25 hours is 01:00:00 and a negative duration
   counts back from midnight. Nanoseconds truncate to microseconds.
   """
-  fn after_midnight(duration: Duration) -> Time
+  def after_midnight(duration: Duration) -> Time
     total = floor_mod(duration.to_microseconds(), MICROSECONDS_PER_DAY)
     Time{
       hour: total / MICROSECONDS_PER_HOUR,
@@ -278,7 +278,7 @@ struct Time
   outside 0..23, a minute or second outside 0..59, or a microsecond
   outside 0..999999.
   """
-  fn new(hour: Int, minute: Int, second: Int, microsecond: Int = 0)
+  def new(hour: Int, minute: Int, second: Int, microsecond: Int = 0)
     -> Time ! Time.Error
 
     if hour < 0 or hour > 23
@@ -304,7 +304,7 @@ struct Time
   Reads a time of day from `text` through `format`, `ISO8601.Extended`
   by default.
   """
-  fn parse<F: Time.Format>(text: String, format: F = ISO8601.Extended)
+  def parse<F: Time.Format>(text: String, format: F = ISO8601.Extended)
     -> Time ! Time.Error
 
     try format.parse_time(text)
@@ -313,7 +313,7 @@ struct Time
   @doc """
   Returns the time since midnight, in microseconds.
   """
-  fn since_midnight(self) -> Duration
+  def since_midnight(self) -> Duration
     total = self.hour * MICROSECONDS_PER_HOUR +
       self.minute * MICROSECONDS_PER_MINUTE +
       self.second * MICROSECONDS_PER_SECOND + self.microsecond
@@ -323,7 +323,7 @@ struct Time
   @doc """
   Renders this time through `format`, `ISO8601.Extended` by default.
   """
-  fn to_string<F: Time.Format>(self, format: F = ISO8601.Extended) -> String
+  def to_string<F: Time.Format>(self, format: F = ISO8601.Extended) -> String
     format.format_time(self)
   end
 end
@@ -350,9 +350,9 @@ struct LocalDateTime
   Reads and writes a `LocalDateTime` as text. See `Date.Format`.
   """
   protocol Format
-    fn format_local_date_time(self, value: LocalDateTime) -> String
+    def format_local_date_time(self, value: LocalDateTime) -> String
 
-    fn parse_local_date_time(self, text: String)
+    def parse_local_date_time(self, text: String)
       -> LocalDateTime ! LocalDateTime.Error
   end
 
@@ -368,7 +368,7 @@ struct LocalDateTime
   Two instants is an overlap, one is the common case, and none is a
   gap.
   """
-  fn in_zone(self, zone: TimeZone) -> TimeZone.Resolution
+  def in_zone(self, zone: TimeZone) -> TimeZone.Resolution
     local = self.date.to_epoch_days() * MICROSECONDS_PER_DAY +
       self.time.since_midnight().to_microseconds()
     day_before = zone.offset_at(
@@ -411,7 +411,7 @@ struct LocalDateTime
   Reads a value from `text` through `format`, `ISO8601.Extended` by
   default.
   """
-  fn parse<F: LocalDateTime.Format>(text: String, format: F = ISO8601.Extended)
+  def parse<F: LocalDateTime.Format>(text: String, format: F = ISO8601.Extended)
     -> LocalDateTime ! LocalDateTime.Error
 
     try format.parse_local_date_time(text)
@@ -420,21 +420,21 @@ struct LocalDateTime
   @doc """
   Returns the same time of day `days` later. See `Date.plus_days`.
   """
-  fn plus_days(self, days: Int) -> LocalDateTime
+  def plus_days(self, days: Int) -> LocalDateTime
     LocalDateTime{date: self.date.plus_days(days), time: self.time}
   end
 
   @doc """
   Returns the same time of day `months` later. See `Date.plus_months`.
   """
-  fn plus_months(self, months: Int) -> LocalDateTime
+  def plus_months(self, months: Int) -> LocalDateTime
     LocalDateTime{date: self.date.plus_months(months), time: self.time}
   end
 
   @doc """
   Renders this value through `format`, `ISO8601.Extended` by default.
   """
-  fn to_string<F: LocalDateTime.Format>(self, format: F = ISO8601.Extended)
+  def to_string<F: LocalDateTime.Format>(self, format: F = ISO8601.Extended)
     -> String
 
     format.format_local_date_time(self)
@@ -442,20 +442,20 @@ struct LocalDateTime
 
   # The instant that reads as `local` when `offset` is in force, if
   # the zone really has that offset at that instant.
-  priv fn candidate(local: Int, offset: TimeZone.Offset, zone: TimeZone)
+  priv def candidate(local: Int, offset: TimeZone.Offset, zone: TimeZone)
     -> Option<DateTime>
 
     value = LocalDateTime.instant(local, offset, zone)
     value.offset() == offset ? Option.Some(value) : Option.None
   end
 
-  priv fn earlier(a: DateTime, b: DateTime) -> DateTime
+  priv def earlier(a: DateTime, b: DateTime) -> DateTime
     a.since(b).to_microseconds() < 0 ? a : b
   end
 
   # `local` microseconds on a clock `offset` from UTC, as an instant in
   # `zone`.
-  priv fn instant(local: Int, offset: TimeZone.Offset, zone: TimeZone)
+  priv def instant(local: Int, offset: TimeZone.Offset, zone: TimeZone)
     -> DateTime
 
     utc = local - offset.seconds * MICROSECONDS_PER_SECOND
@@ -465,7 +465,7 @@ struct LocalDateTime
     }
   end
 
-  priv fn later(a: DateTime, b: DateTime) -> DateTime
+  priv def later(a: DateTime, b: DateTime) -> DateTime
     a.since(b).to_microseconds() < 0 ? b : a
   end
 end
@@ -486,7 +486,7 @@ enum Weekday
   @doc """
   Returns the ISO 8601 number, 1 for Monday through 7 for Sunday.
   """
-  fn iso_number(self) -> Int
+  def iso_number(self) -> Int
     match self
       Weekday.Monday -> 1
       Weekday.Tuesday -> 2
@@ -502,13 +502,13 @@ end
 # Division that rounds toward negative infinity, so `-7 / 2` is `-4`.
 # `Int` division truncates toward zero, which is wrong for a day count
 # or a microsecond count before the epoch.
-priv fn floor_div(a: Int, b: Int) -> Int
+priv def floor_div(a: Int, b: Int) -> Int
   q = a / b
   a % b != 0 and (a < 0) != (b < 0) ? q - 1 : q
 end
 
 # The remainder that pairs with `floor_div`, always in `0..b - 1` for
 # a positive `b`.
-priv fn floor_mod(a: Int, b: Int) -> Int
+priv def floor_mod(a: Int, b: Int) -> Int
   a - floor_div(a, b) * b
 end

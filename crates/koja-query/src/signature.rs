@@ -105,7 +105,7 @@ fn build_function(
 /// Split a `-> T ! E` return back into its two clauses. Lift stores
 /// it as `Result<T, E>` with `declared_fallible` set, so the hover
 /// spells it the way the author did. A unit return is dropped, which
-/// is how the formatter prints `fn f()`.
+/// is how the formatter prints `def f()`.
 fn return_tail(
     signature: &FunctionSignature,
     registry: &GlobalRegistry,

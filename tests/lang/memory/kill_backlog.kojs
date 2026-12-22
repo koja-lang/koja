@@ -9,7 +9,7 @@ alias Process.StopReason
 
 struct Rt
   @extern "C"
-  fn koja_rt_live_blocks -> Int64
+  def koja_rt_live_blocks -> Int64
 end
 
 struct Sink
@@ -17,17 +17,17 @@ struct Sink
 end
 
 impl Process<Int, String, Int> for Sink
-  fn start(config: Int) -> Result<Self, StopReason>
+  def start(config: Int) -> Result<Self, StopReason>
     Result.Ok(Sink{seen: 0})
   end
 
-  fn handle(self, msg: String, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: String, from: Option<ReplyTo<Int>>) -> Step<Self>
     ReplyTo.reply(from, msg.length())
     Step.Continue(Sink{seen: self.seen + 1})
   end
 end
 
-fn kill_with_backlog
+def kill_with_backlog
   r = spawn Sink.start(0)
   j = 0
 

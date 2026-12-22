@@ -120,7 +120,7 @@ struct LineInfo
   raw: String
 end
 
-fn render(line: String) -> String
+def render(line: String) -> String
   result = ""
 
   for c in line

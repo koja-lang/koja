@@ -1,13 +1,13 @@
 priv struct Encoder
-  fn encode(value: Value) -> String
+  def encode(value: Value) -> String
     Encoder.encode_value(value)
   end
 
-  fn encode_pretty(value: Value) -> String
+  def encode_pretty(value: Value) -> String
     Encoder.encode_value_pretty(value, 0)
   end
 
-  priv fn encode_value(value: Value) -> String
+  priv def encode_value(value: Value) -> String
     match value
       _null: Null -> "null"
       flag: Bool -> flag ? "true" : "false"
@@ -21,7 +21,7 @@ priv struct Encoder
   # Escapes with whole-string replace passes instead of a per-character
   # loop, so cost stays linear in the string length. Backslash goes
   # first because later passes introduce new backslashes.
-  priv fn encode_string(s: String) -> String
+  priv def encode_string(s: String) -> String
     escaped =
       s.replace("\\", "\\\\")
       .replace("\"", "\\\"")
@@ -32,7 +32,7 @@ priv struct Encoder
     "\"" <> escaped <> "\""
   end
 
-  priv fn encode_array(items: List<Value>) -> String
+  priv def encode_array(items: List<Value>) -> String
     if items.empty?()
       return "[]"
     end
@@ -52,7 +52,7 @@ priv struct Encoder
     out <> "]"
   end
 
-  priv fn encode_object(entries: List<(String, Value)>) -> String
+  priv def encode_object(entries: List<(String, Value)>) -> String
     if entries.empty?()
       return "{}"
     end
@@ -74,7 +74,7 @@ priv struct Encoder
     out <> "}"
   end
 
-  priv fn encode_value_pretty(value: Value, indent: Int) -> String
+  priv def encode_value_pretty(value: Value, indent: Int) -> String
     match value
       _null: Null ->
         "null"
@@ -100,7 +100,7 @@ priv struct Encoder
     end
   end
 
-  priv fn make_indent(level: Int) -> String
+  priv def make_indent(level: Int) -> String
     result = ""
     i = 0
 
@@ -112,7 +112,7 @@ priv struct Encoder
     result
   end
 
-  priv fn encode_array_pretty(items: List<Value>, indent: Int) -> String
+  priv def encode_array_pretty(items: List<Value>, indent: Int) -> String
     if items.empty?()
       return "[]"
     end
@@ -134,7 +134,7 @@ priv struct Encoder
     out <> "\n" <> Encoder.make_indent(indent) <> "]"
   end
 
-  priv fn encode_object_pretty(entries: List<(String, Value)>, indent: Int)
+  priv def encode_object_pretty(entries: List<(String, Value)>, indent: Int)
     -> String
 
     if entries.empty?()

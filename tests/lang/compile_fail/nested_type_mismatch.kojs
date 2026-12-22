@@ -1,4 +1,4 @@
-fn describe(error: IO.Error) -> String
+def describe(error: IO.Error) -> String
   "io"
 end
 

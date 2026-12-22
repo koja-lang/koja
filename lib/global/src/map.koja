@@ -10,7 +10,7 @@ impl Enumeration<(K, V), Int> for Map<K, V>
   @doc """
   Returns the opaque cursor for the first map entry.
   """
-  fn cursor(self) -> Int
+  def cursor(self) -> Int
     0
   end
 
@@ -19,14 +19,14 @@ impl Enumeration<(K, V), Int> for Map<K, V>
   Iteration order is unspecified.
   """
   @intrinsic
-  fn next(self, cursor: Int) -> Option<((K, V), Int)>
+  def next(self, cursor: Int) -> Option<((K, V), Int)>
 end
 
 impl Equality for Map<K: Equality, V: Equality>
   @doc """
   Returns `true` if both maps contain equal values for the same keys.
   """
-  fn equals?(self, other: Self) -> Bool
+  def equals?(self, other: Self) -> Bool
     if self.length() != other.length()
       return false
     end
@@ -52,44 +52,44 @@ extend Map<K, V>
   Returns `true` if the map contains no entries.
   """
   @intrinsic
-  fn empty?(self) -> Bool
+  def empty?(self) -> Bool
 
   @doc """
   Returns `Option.Some(value)` if the key exists, or `Option.None` otherwise.
   """
   @intrinsic
-  fn get(self, key: K) -> Option<V>
+  def get(self, key: K) -> Option<V>
 
   @doc """
   Returns `true` if the map contains the given key.
   """
   @intrinsic
-  fn has?(self, key: K) -> Bool
+  def has?(self, key: K) -> Bool
 
   @doc """
   Returns the number of entries in the map.
   """
   @intrinsic
-  fn length(self) -> Int
+  def length(self) -> Int
 
   @doc """
   Creates a new empty map with an initial capacity of 8.
   """
   @intrinsic
-  fn new -> Map<K, V>
+  def new -> Map<K, V>
 
   @doc """
   Inserts or updates the given key-value pair and returns the updated map.
   """
   @intrinsic
-  fn put(self, key: K, value: V) -> Map<K, V>
+  def put(self, key: K, value: V) -> Map<K, V>
 
   @doc """
   Removes the entry for the given key and returns the updated map.
   If the key is not present, the map is returned unchanged.
   """
   @intrinsic
-  fn remove(self, key: K) -> Map<K, V>
+  def remove(self, key: K) -> Map<K, V>
 end
 
 @doc """
@@ -102,7 +102,7 @@ protocol MapLiteral<K, V>
   Builds `Self` from the key-value pairs of a map literal, in written
   order.
   """
-  fn from_entries(entries: List<(K, V)>) -> Self
+  def from_entries(entries: List<(K, V)>) -> Self
 end
 
 impl MapLiteral<K, V> for Map<K, V>
@@ -110,7 +110,7 @@ impl MapLiteral<K, V> for Map<K, V>
   Builds a map from the entries. Later entries replace earlier values
   with equal keys.
   """
-  fn from_entries(entries: List<(K, V)>) -> Self
+  def from_entries(entries: List<(K, V)>) -> Self
     map: Map<K, V> = Map.new()
 
     for (key, value) in entries

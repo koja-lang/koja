@@ -22,7 +22,7 @@ fn has_tail_call_to(function: &IRFunction, suffix: &str) -> bool {
 fn try_forwarded_self_call_gains_tail_terminator_without_cloning_the_accumulator() {
     let program = lower(
         "
-        fn build(n: Int, acc: List<Int>) -> List<Int> ! String
+        def build(n: Int, acc: List<Int>) -> List<Int> ! String
           if n == 0
             return acc
           end
@@ -63,7 +63,7 @@ fn try_forwarded_self_call_gains_tail_terminator_without_cloning_the_accumulator
 fn self_tail_call_gains_tail_terminator_and_yield_check() {
     let program = lower(
         "
-        fn countdown(n: Int) -> Int
+        def countdown(n: Int) -> Int
           if n == 0
             0
           else

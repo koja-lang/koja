@@ -12,21 +12,21 @@ struct DotsReporter
   skips: List<String> = []
   style: Style
 
-  fn new(options: Options) -> DotsReporter
+  def new(options: Options) -> DotsReporter
     DotsReporter{color: options.color, style: options.style}
   end
 end
 
 impl Reporter for DotsReporter
-  fn started(self, plan: Plan) -> Self
+  def started(self, plan: Plan) -> Self
     self
   end
 
-  fn spec_started(self, spec: Spec) -> Self
+  def spec_started(self, spec: Spec) -> Self
     self
   end
 
-  fn spec_finished(self, spec: Spec, outcome: Outcome) -> Self
+  def spec_finished(self, spec: Spec, outcome: Outcome) -> Self
     if self.style == Style.Pretty
       palette = Palette{color: self.color}
 
@@ -45,7 +45,7 @@ impl Reporter for DotsReporter
     self
   end
 
-  fn finished(self, summary: Summary) -> Self
+  def finished(self, summary: Summary) -> Self
     if self.style == Style.Pretty and summary.total() > 0
       IO.puts("")
     end

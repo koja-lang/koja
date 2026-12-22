@@ -10,12 +10,12 @@ alias Process.StopReason
 
 struct Rt
   @extern "C"
-  fn koja_rt_live_blocks -> Int64
+  def koja_rt_live_blocks -> Int64
 end
 
 struct Libc
   @extern "C"
-  fn usleep(usec: UInt32) -> Int32
+  def usleep(usec: UInt32) -> Int32
 end
 
 struct EchoConfig
@@ -28,17 +28,17 @@ struct Echo
 end
 
 impl Process<EchoConfig, Int, Int> for Echo
-  fn start(config: EchoConfig) -> Result<Self, StopReason>
+  def start(config: EchoConfig) -> Result<Self, StopReason>
     Result.Ok(Echo{name: config.name})
   end
 
-  fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
     ReplyTo.reply(from, msg + 1)
     Step.Continue(self)
   end
 end
 
-fn spawn_once
+def spawn_once
   r = spawn Echo.start(
     EchoConfig{name: "n" <> "ame", tags: ["a" <> "b", "c" <> "d"]},
   )

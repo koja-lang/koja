@@ -14,7 +14,7 @@ fn autoimport_typechecks_with_user_main() {
     sources.push(SourceFile {
         package: "TestApp".to_string(),
         path: PathBuf::from("main.koja"),
-        source: "fn main\n  1\nend\n".to_string(),
+        source: "def main\n  1\nend\n".to_string(),
     });
 
     let parsed = parse_program(sources, ParseMode::File);

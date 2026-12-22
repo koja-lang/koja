@@ -54,7 +54,7 @@ enum Event
   Left(String)
 end
 
-fn describe(event: Event) -> String
+def describe(event: Event) -> String
   match event
     Event.Joined(user) -> "#{user.name} joined"
     Event.Left(name) -> "#{name} left"
@@ -86,7 +86,7 @@ copy.name.print() # "production"
 ### Binary Pattern Matching
 
 ```koja
-fn describe_packet(packet: Binary) -> String
+def describe_packet(packet: Binary) -> String
   match packet
     <<tag::8, length::16, payload: Binary>> ->
       "tag #{tag}: #{length} bytes (#{payload.byte_size()} available)"
@@ -112,11 +112,11 @@ end
 struct Counter: Process<Int, CounterMsg, Int>
   value: Int
 
-  fn start(initial: Int) -> Self ! StopReason
+  def start(initial: Int) -> Self ! StopReason
     Counter{value: initial}
   end
 
-  fn handle(self, msg: CounterMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: CounterMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
     match msg
       CounterMsg.Add(amount) ->
         next = self.value + amount

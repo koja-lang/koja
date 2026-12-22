@@ -8,7 +8,7 @@ struct Plan
   @doc """
   How many specs the run will execute.
   """
-  fn total(self) -> Int
+  def total(self) -> Int
     self.specs.length()
   end
 end

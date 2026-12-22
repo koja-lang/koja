@@ -1,5 +1,5 @@
 protocol Show
-  fn show(self) -> String
+  def show(self) -> String
 end
 
 struct Box<T>
@@ -7,7 +7,7 @@ struct Box<T>
 end
 
 impl Show for Box<T>
-  fn show(self) -> String
+  def show(self) -> String
     42
   end
 end

@@ -28,7 +28,7 @@ fn struct_literal_field_pattern_lowers_to_and_chained_test_blocks() {
           y: Int
         end
 
-        fn classify(p: Point) -> Int
+        def classify(p: Point) -> Int
           match p
             Point{x: 5, y: 6} -> 1
             _ -> 0
@@ -56,7 +56,7 @@ fn struct_partial_field_pattern_emits_only_one_field_test_no_follow_on() {
           y: Int
         end
 
-        fn classify(p: Point) -> Int
+        def classify(p: Point) -> Int
           match p
             Point{x: 5} -> 1
             _ -> 0
@@ -86,7 +86,7 @@ fn nested_enum_payload_literal_orders_tag_check_before_payload_projection() {
     // tag compare (`icmp eq i8`) and the AND-field follow-on
     // block name to confirm the ordering.
     let source = "
-        fn classify(op: Option<Int>) -> Int
+        def classify(op: Option<Int>) -> Int
           match op
             Option.Some(5) -> 1
             _ -> 0
@@ -114,7 +114,7 @@ fn nested_struct_inside_enum_chains_payload_extraction_then_field_test() {
           y: Int
         end
 
-        fn classify(op: Option<Point>) -> Int
+        def classify(op: Option<Point>) -> Int
           match op
             Option.Some(Point{x: 5}) -> 1
             _ -> 0
@@ -143,7 +143,7 @@ fn nested_struct_binding_chain_extracts_through_payload_then_field_in_body() {
           y: Int
         end
 
-        fn classify(op: Option<Point>) -> Int
+        def classify(op: Option<Point>) -> Int
           match op
             Option.Some(Point{x: xb, y: yb}) -> xb + yb
             Option.None -> 0

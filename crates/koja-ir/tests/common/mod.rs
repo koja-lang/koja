@@ -17,7 +17,7 @@
 //!   [`lower_script_source_in`] are happy-path lowering shorthands.
 //!   Program-shaped fixtures get the synthetic [`TEST_ENTRY_NAME`]
 //!   Process state appended so `lower_program` always has a valid
-//!   Process entry. Fixture functions (`fn main` and friends) lower
+//!   Process entry. Fixture functions (`def main` and friends) lower
 //!   as plain package helpers alongside it.
 //! - [`lower_program_err`] drives `lower_program` to its error arm
 //!   and unwraps the [`LowerError`].
@@ -61,11 +61,11 @@ struct TestEntry
 end
 
 impl Process<(), (), ()> for TestEntry
-  fn start(config: ()) -> Result<Self, Process.StopReason>
+  def start(config: ()) -> Result<Self, Process.StopReason>
     Result.Ok(TestEntry{})
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
     Process.Step.Continue(self)
   end
 end

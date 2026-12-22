@@ -12,11 +12,11 @@ priv enum LogProbeMsg
 end
 
 priv struct LogProbe: Process<(), LogProbeMsg, Int>
-  fn start(config: ()) -> Self ! Process.StopReason
+  def start(config: ()) -> Self ! Process.StopReason
     LogProbe{}
   end
 
-  fn handle(self, msg: LogProbeMsg, from: Option<ReplyTo<Int>>)
+  def handle(self, msg: LogProbeMsg, from: Option<ReplyTo<Int>>)
     -> Process.Step<Self>
 
     match msg
@@ -29,7 +29,7 @@ priv struct LogProbe: Process<(), LogProbeMsg, Int>
 end
 
 # The attribute at `key` rendered as text, or `""` when absent.
-priv fn value_of(attributes: Map<String, Log.Attribute>, key: String) -> String
+priv def value_of(attributes: Map<String, Log.Attribute>, key: String) -> String
   match attributes.get(key)
     Option.Some(attribute) -> attribute.to_string()
     Option.None -> ""
@@ -37,7 +37,7 @@ priv fn value_of(attributes: Map<String, Log.Attribute>, key: String) -> String
 end
 
 # The record at `index`, which the test expects to be there.
-priv fn record_at(records: List<Log.Record>, index: Int)
+priv def record_at(records: List<Log.Record>, index: Int)
   -> Result<Log.Record, String>
 
   records.get(index).or_err("expected a record at #{index}")

@@ -37,7 +37,7 @@ enum IO.Error
   # because `File` calls it to route a code between `File.Error` and
   # `IO.Error`. Not for callers to use.
   @doc false
-  fn from_code(code: Int) -> Option<IOError>
+  def from_code(code: Int) -> Option<IOError>
     # Mirrors `error_kind_code` in `crates/koja-runtime-posix/src/util.rs`.
 
     match code
@@ -54,14 +54,14 @@ enum IO.Error
   # returns. Public only because `IO.Descriptor` and `TLSSession` call
   # it. Not for callers to use.
   @doc false
-  fn from_failure(result: Int) -> IOError
+  def from_failure(result: Int) -> IOError
     IOError.from_code_or_unknown(-result)
   end
 
   @doc """
   Returns a human-readable description of the error.
   """
-  fn message(self) -> String
+  def message(self) -> String
     match self
       IOError.BrokenPipe -> "broken pipe"
       IOError.Closed -> "descriptor is closed"
@@ -72,7 +72,7 @@ enum IO.Error
     end
   end
 
-  priv fn from_code_or_unknown(code: Int) -> IOError
+  priv def from_code_or_unknown(code: Int) -> IOError
     # A code above `ERRNO_BASE` is the base plus the raw OS errno of an
     # unmapped cause. A code equal to the base is a failure with no errno.
 

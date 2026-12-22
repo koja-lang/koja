@@ -225,7 +225,7 @@ fn generic_fn_with_cond_in_body_substitutes_arm_body_resolutions() {
           value: T
         end
 
-        fn wrap<T>(value: T) -> Box<T>
+        def wrap<T>(value: T) -> Box<T>
           cond
             true -> Box{value: value}
             else -> Box{value: value}
@@ -417,7 +417,7 @@ fn static_call_on_generic_struct_registers_mono_method() {
         end
 
         extend Box<T>
-          fn make(v: T) -> Box<T>
+          def make(v: T) -> Box<T>
             Box{value: v}
           end
         end
@@ -465,7 +465,7 @@ fn receive_arm_typed_binding_substitutes_payload_type_during_mono() {
         end
 
         extend Wrap<R>
-          fn make(value: R) -> Pair<Wrap<R>, R>
+          def make(value: R) -> Pair<Wrap<R>, R>
             Pair{first: Wrap{x: value}, second: value}
           end
         end

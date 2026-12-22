@@ -24,7 +24,7 @@ fn bare_annotation_has_no_value() {
     let anns = first_function(
         "
         @experimental
-        fn run
+        def run
           1
         end
         ",
@@ -40,7 +40,7 @@ fn string_annotation_carries_payload() {
     let anns = first_function(
         "
         @doc \"increments by one\"
-        fn bump
+        def bump
           1
         end
         ",
@@ -61,7 +61,7 @@ fn multiline_string_annotation() {
           multi
           line
         \"\"\"
-        fn bump
+        def bump
           1
         end
         ",
@@ -75,7 +75,7 @@ fn false_annotation() {
     let anns = first_function(
         "
         @doc false
-        fn skip
+        def skip
           1
         end
         ",
@@ -91,7 +91,7 @@ fn stacked_annotations() {
         "
         @extern \"C\"
         @link \"argon2\"
-        fn argon2id_hash(t: UInt32) -> Int32
+        def argon2id_hash(t: UInt32) -> Int32
         ",
     )
     .annotations;
@@ -170,13 +170,13 @@ fn test_annotation_is_rejected_with_replacement_hint() {
         "
         struct StackTest
           @test \"push then pop\"
-          fn test_push_pop ! String
+          def test_push_pop ! String
             ()
           end
         end
 
         @test
-        fn top_level ! String
+        def top_level ! String
           ()
         end
         ",
@@ -216,7 +216,7 @@ fn test_annotation_is_dropped_and_the_function_parses_plain() {
         struct StackTest
           @doc \"documented\"
           @test \"push then pop\"
-          fn test_push_pop ! String
+          def test_push_pop ! String
             ()
           end
         end

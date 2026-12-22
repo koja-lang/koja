@@ -1,7 +1,7 @@
 //! IR-text snapshot tests for the auto-imported `Global.time`
 //! stdlib file. Pins the two halves of the slice's contract:
 //!
-//! - The two `@extern "C" priv fn` clock reads inside `Timestamp`
+//! - The two `@extern "C" priv def` clock reads inside `Timestamp`
 //!   and `Instant` land as bare `declare i64 @koja_time_...()` lines
 //!   so the linker resolves against `koja-runtime`'s exported C
 //!   symbols (`koja/crates/koja-runtime-posix/src/system.rs`).

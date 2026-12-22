@@ -3,7 +3,7 @@
 # not veto it. Runs on both backends.
 
 # The else arm returns.
-fn pick(flag: Bool, n: Int) -> String
+def pick(flag: Bool, n: Int) -> String
   if flag
     s = "item-" <> "#{n}"
   else
@@ -19,7 +19,7 @@ pick(true, 22).print()
 pick(false, 3).print()
 
 # The then arm returns.
-fn pick_else(flag: Bool, n: Int) -> String
+def pick_else(flag: Bool, n: Int) -> String
   if flag
     return "none"
   else
@@ -34,7 +34,7 @@ pick_else(false, 4).print()
 pick_else(true, 5).print()
 
 # One cond arm returns and each other arm assigns.
-fn size(n: Int) -> String
+def size(n: Int) -> String
   cond
     n > 10 -> return "big"
     n > 5 -> s = "mid-" <> "#{n}"
@@ -50,7 +50,7 @@ size(7).print()
 size(1).print()
 
 # The else arm panics.
-fn checked(n: Int) -> String
+def checked(n: Int) -> String
   if n > 0
     s = "pos-" <> "#{n}"
   else
@@ -64,7 +64,7 @@ end
 checked(6).print()
 
 # The then arm breaks out of the loop.
-fn joined(limit: Int) -> String
+def joined(limit: Int) -> String
   out = ""
   i = 0
 
@@ -86,7 +86,7 @@ end
 joined(3).print()
 
 # A List local, and a closure that captures the local after the join.
-fn total(flag: Bool, n: Int) -> Int
+def total(flag: Bool, n: Int) -> Int
   if flag
     items = [n, n + 1, n + 2]
   else

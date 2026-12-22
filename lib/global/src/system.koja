@@ -8,7 +8,7 @@ struct System
   @doc """
   Returns the current working directory as an absolute path.
   """
-  fn cwd -> String ! String
+  def cwd -> String ! String
     ptr = koja_cwd()
 
     if ptr.null?()
@@ -26,7 +26,7 @@ struct System
   if the variable is not set. Panics when the key contains U+0000 or
   the host value is not valid UTF-8.
   """
-  fn get_env(key: String) -> Option<String>
+  def get_env(key: String) -> Option<String>
     key_cs = cstring_or_panic(key, "System.get_env key")
     ptr = koja_get_env(key_cs.ptr)
     key_cs.free()
@@ -51,7 +51,7 @@ struct System
   @doc """
   Returns the system hostname.
   """
-  fn hostname -> String
+  def hostname -> String
     cs = koja_hostname().to_cstring()
     result = cs.to_string()
     cs.free()
@@ -62,7 +62,7 @@ struct System
   Sets the environment variable `key` to `value`. Panics when either
   argument contains U+0000.
   """
-  fn set_env(key: String, value: String)
+  def set_env(key: String, value: String)
     key_cs = cstring_or_panic(key, "System.set_env key")
     val_cs = cstring_or_panic(value, "System.set_env value")
     koja_set_env(key_cs.ptr, val_cs.ptr)
@@ -70,7 +70,7 @@ struct System
     val_cs.free()
   end
 
-  priv fn cstring_or_panic(value: String, label: String) -> CString
+  priv def cstring_or_panic(value: String, label: String) -> CString
     match value.to_cstring()
       Result.Err(_) -> Kernel.panic("#{label} cannot contain U+0000")
       Result.Ok(cstring) -> cstring
@@ -78,14 +78,14 @@ struct System
   end
 
   @extern "C"
-  priv fn koja_cwd -> CPtr<UInt8>
+  priv def koja_cwd -> CPtr<UInt8>
 
   @extern "C"
-  priv fn koja_get_env(key: CPtr<UInt8>) -> CPtr<UInt8>
+  priv def koja_get_env(key: CPtr<UInt8>) -> CPtr<UInt8>
 
   @extern "C"
-  priv fn koja_hostname -> CPtr<UInt8>
+  priv def koja_hostname -> CPtr<UInt8>
 
   @extern "C"
-  priv fn koja_set_env(key: CPtr<UInt8>, val: CPtr<UInt8>)
+  priv def koja_set_env(key: CPtr<UInt8>, val: CPtr<UInt8>)
 end

@@ -34,11 +34,11 @@ fn exit_signal_message_adds_delivery_arm() {
         end
 
         impl Process<App, Process.ExitSignal, ()> for App
-          fn start(config: App) -> Result<Self, StopReason>
+          def start(config: App) -> Result<Self, StopReason>
             Result.Ok(config)
           end
 
-          fn handle(self, msg: Process.ExitSignal, from: Option<ReplyTo<()>>) -> Step<Self>
+          def handle(self, msg: Process.ExitSignal, from: Option<ReplyTo<()>>) -> Step<Self>
             Step.Continue(self)
           end
         end
@@ -64,11 +64,11 @@ fn io_ready_union_message_adds_delivery_arm() {
         end
 
         impl Process<App, AppMsg | IOReady, ()> for App
-          fn start(config: App) -> Result<Self, StopReason>
+          def start(config: App) -> Result<Self, StopReason>
             Result.Ok(config)
           end
 
-          fn handle(self, msg: AppMsg | IOReady, from: Option<ReplyTo<()>>) -> Step<Self>
+          def handle(self, msg: AppMsg | IOReady, from: Option<ReplyTo<()>>) -> Step<Self>
             Step.Continue(self)
           end
         end

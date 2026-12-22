@@ -1,12 +1,12 @@
-//! Coverage for top-level `fn` declarations.
+//! Coverage for top-level `def` declarations.
 //!
 //! Pins:
 //! - bare fn with no params, no return type, no body
 //! - parameter parsing (typed param, default value, self receiver)
 //! - return-type parsing, including the `-> T ! E` error channel
 //! - body presence detection (empty body, normal body, bodyless for
-//!   `@extern` / `@intrinsic`, bodyless before a sibling `fn`)
-//! - visibility (`fn` is Public, `priv fn` is Private)
+//!   `@extern` / `@intrinsic`, bodyless before a sibling `def`)
+//! - visibility (`def` is Public, `priv def` is Private)
 
 use koja_ast::ast::{Function, ImplMember, Item, Param, TypeExpr, Visibility};
 
@@ -30,7 +30,7 @@ fn nth_function(source: &str, idx: usize) -> Function {
 fn bare_fn_no_params() {
     let f = first_function(
         "
-        fn run
+        def run
           42
         end
         ",
@@ -46,7 +46,7 @@ fn bare_fn_no_params() {
 fn fn_with_typed_params() {
     let f = first_function(
         "
-        fn add(a: Int, b: Int) -> Int
+        def add(a: Int, b: Int) -> Int
           a + b
         end
         ",
@@ -65,7 +65,7 @@ fn fn_with_typed_params() {
 fn fn_with_default_param() {
     let f = first_function(
         "
-        fn greet(name: String = \"world\") -> String
+        def greet(name: String = \"world\") -> String
           name
         end
         ",
@@ -80,7 +80,7 @@ fn fn_with_default_param() {
 fn required_param_after_default_is_rejected() {
     parse_failing_with(
         "
-        fn greet(greeting: String = \"hello\", name: String) -> String
+        def greet(greeting: String = \"hello\", name: String) -> String
           greeting <> name
         end
         ",
@@ -93,7 +93,7 @@ fn fn_with_self_borrow() {
     let block = first_extend(
         "
         extend Counter
-          fn value(self) -> Int
+          def value(self) -> Int
             self.value
           end
         end
@@ -113,7 +113,7 @@ fn fn_with_self_borrow() {
 fn fn_empty_body_is_some_with_no_statements() {
     let f = first_function(
         "
-        fn noop
+        def noop
         end
         ",
     );
@@ -125,7 +125,7 @@ fn fn_extern_has_no_body() {
     let f = first_function(
         "
         @extern \"C\"
-        fn libc_abs(n: Int32) -> Int32
+        def libc_abs(n: Int32) -> Int32
         ",
     );
     assert!(f.body.is_none());
@@ -137,7 +137,7 @@ fn fn_intrinsic_has_no_body() {
     let f = first_function(
         "
         @intrinsic \"List.len\"
-        fn list_len(items: List<Int>) -> Int
+        def list_len(items: List<Int>) -> Int
         ",
     );
     assert!(f.body.is_none());
@@ -147,7 +147,7 @@ fn fn_intrinsic_has_no_body() {
 fn priv_fn_is_private() {
     let f = first_function(
         "
-        priv fn helper
+        priv def helper
           1
         end
         ",
@@ -158,11 +158,11 @@ fn priv_fn_is_private() {
 #[test]
 fn fn_followed_by_fn_each_has_body() {
     let src = "
-        fn first
+        def first
           1
         end
 
-        fn second
+        def second
           2
         end
         ";
@@ -178,7 +178,7 @@ fn fn_followed_by_fn_each_has_body() {
 fn fn_without_bang_has_no_error_type() {
     let f = first_function(
         "
-        fn add(a: Int, b: Int) -> Int
+        def add(a: Int, b: Int) -> Int
           a + b
         end
         ",
@@ -190,7 +190,7 @@ fn fn_without_bang_has_no_error_type() {
 fn fn_with_error_type() {
     let f = first_function(
         "
-        fn read_config(path: String) -> Config ! String
+        def read_config(path: String) -> Config ! String
           parse(path)
         end
         ",
@@ -205,7 +205,7 @@ fn fn_with_error_type_on_continuation_line() {
     // continuation line.
     let f = first_function(
         "
-        fn read_config(path: String)
+        def read_config(path: String)
           -> Config
           ! String
 
@@ -222,7 +222,7 @@ fn fn_with_error_type_on_continuation_line() {
 fn fn_with_union_error_type() {
     let f = first_function(
         "
-        fn fetch(url: String) -> Limits ! SocketError | ParseError
+        def fetch(url: String) -> Limits ! SocketError | ParseError
           run(url)
         end
         ",
@@ -237,7 +237,7 @@ fn fn_with_union_error_type() {
 fn fn_with_unit_success_and_error_type() {
     let f = first_function(
         "
-        fn ping(host: String) -> () ! String
+        def ping(host: String) -> () ! String
           send(host)
         end
         ",
@@ -250,7 +250,7 @@ fn fn_with_unit_success_and_error_type() {
 fn fn_with_bare_error_type() {
     let f = first_function(
         "
-        fn ping(host: String) ! String
+        def ping(host: String) ! String
           send(host)
         end
         ",
@@ -263,7 +263,7 @@ fn fn_with_bare_error_type() {
 fn fn_without_params_with_bare_error_type() {
     let f = first_function(
         "
-        fn flush ! IOError
+        def flush ! IOError
           drain()
         end
         ",
@@ -276,7 +276,7 @@ fn fn_without_params_with_bare_error_type() {
 fn fn_with_type_parameters() {
     let f = first_function(
         "
-        fn identity<T>(x: T) -> T
+        def identity<T>(x: T) -> T
           x
         end
         ",

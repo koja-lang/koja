@@ -31,16 +31,16 @@ fn body_trailing(function: &Function) -> &Expr {
 
 #[test]
 fn bounded_method_call_resolves_protocol_return_type() {
-    // `fn show<T: Greeter>(value: T) -> String` calls `value.greet()`.
+    // `def show<T: Greeter>(value: T) -> String` calls `value.greet()`.
     // The receiver's type stays `TypeParam(show, 0)` until mono. The
     // call site's `expr.resolution` must be `String` (the protocol
     // method's return type), not `TypeParam` or `Unresolved`.
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
-        fn show<T: Greeter>(value: T) -> String
+        def show<T: Greeter>(value: T) -> String
           value.greet()
         end
         ";
@@ -77,7 +77,7 @@ fn bounded_method_call_with_no_bound_diagnoses() {
     // scope, greet is not on Debug) rather than the older
     // `no bounds declared` shape.
     let source = "
-        fn show<T>(value: T) -> String
+        def show<T>(value: T) -> String
           value.greet()
         end
         ";
@@ -92,10 +92,10 @@ fn bounded_method_call_with_unrelated_bound_diagnoses() {
     // than silently mapping to a wrong method.
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
-        fn show<T: Greeter>(value: T) -> String
+        def show<T: Greeter>(value: T) -> String
           value.unrelated_method()
         end
         ";
@@ -111,10 +111,10 @@ fn bounded_method_call_with_static_bound_method_diagnoses() {
     // diagnostic.
     let source = "
         protocol Maker
-          fn make() -> Int
+          def make() -> Int
         end
 
-        fn show<T: Maker>(value: T) -> Int
+        def show<T: Maker>(value: T) -> Int
           value.make()
         end
         ";
@@ -129,7 +129,7 @@ fn bounded_method_call_protocol_method_lifted_with_signature() {
     // `resolve_bounded_method_call` looks up via `collect_bound_providers`.
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
         ";
 

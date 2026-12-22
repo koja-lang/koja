@@ -7,10 +7,10 @@
 
 struct Rt
   @extern "C"
-  fn koja_rt_live_blocks -> Int64
+  def koja_rt_live_blocks -> Int64
 end
 
-fn multi_trip -> Int
+def multi_trip -> Int
   i = 0
 
   while i < 4
@@ -22,7 +22,7 @@ fn multi_trip -> Int
   s.length()
 end
 
-fn zero_trip -> Int
+def zero_trip -> Int
   i = 5
 
   while i < 3

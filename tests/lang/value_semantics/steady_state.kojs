@@ -7,7 +7,7 @@
 
 struct Rt
   @extern "C"
-  fn koja_rt_live_blocks -> Int64
+  def koja_rt_live_blocks -> Int64
 end
 
 struct Msg
@@ -20,19 +20,19 @@ enum Shape
   Named{label: String}
 end
 
-fn sink_string(s: String) -> Int
+def sink_string(s: String) -> Int
   s.length()
 end
 
-fn sink_int(n: Int) -> Int
+def sink_int(n: Int) -> Int
   n
 end
 
-fn make_msg(t: String) -> Msg
+def make_msg(t: String) -> Msg
   Msg{text: t, count: 1}
 end
 
-fn describe_shape(s: Shape) -> Int
+def describe_shape(s: Shape) -> Int
   match s
     Shape.Named{label: l} -> sink_string(l)
     Shape.Circle(n) -> sink_int(n)
@@ -41,7 +41,7 @@ end
 
 # Run `body` once to absorb any one-time lazy init, then loop it and
 # assert the live-block count is unchanged across the loop.
-fn check(label: String, body: (-> Unit))
+def check(label: String, body: (-> Unit))
   body()
   start = Rt.koja_rt_live_blocks()
 

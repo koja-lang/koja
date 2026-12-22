@@ -22,7 +22,7 @@ fn trait_impl_for_type() {
     let block = first_impl(
         "
         impl Show for Point
-          fn show(self) -> String
+          def show(self) -> String
             \"point\"
           end
         end
@@ -45,7 +45,7 @@ fn trait_impl_with_type_alias_member() {
         impl Counted for Counter
           type Snapshot = Int
 
-          fn snapshot(self) -> Snapshot
+          def snapshot(self) -> Snapshot
             self.value
           end
         end
@@ -61,7 +61,7 @@ fn trait_impl_with_generic_target() {
     let block = first_impl(
         "
         impl Show for Box<Int>
-          fn show(self) -> String
+          def show(self) -> String
             \"box\"
           end
         end
@@ -82,7 +82,7 @@ fn trait_impl_with_bounded_target_param() {
     let block = first_impl(
         "
         impl Equality for List<T: Equality>
-          fn equals?(self, other: List<T>) -> Bool
+          def equals?(self, other: List<T>) -> Bool
             true
           end
         end
@@ -105,7 +105,7 @@ fn trait_impl_with_multi_bound_target_param() {
     let block = first_impl(
         "
         impl Show for Pair<A: Debug & Hash, B>
-          fn show(self) -> String
+          def show(self) -> String
             \"pair\"
           end
         end
@@ -131,7 +131,7 @@ fn bound_on_non_param_target_arg_rejected() {
     parse_failing_with(
         "
         impl Show for Box<Outer.Inner: Debug>
-          fn show(self) -> String
+          def show(self) -> String
             \"box\"
           end
         end
@@ -161,7 +161,7 @@ fn bare_impl_emits_migration_diagnostic() {
     let result = parse_failing_with(
         "
         impl Point
-          fn origin() -> Point
+          def origin() -> Point
             Point { x: 0, y: 0 }
           end
         end

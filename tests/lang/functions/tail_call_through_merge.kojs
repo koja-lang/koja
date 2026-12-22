@@ -2,7 +2,7 @@ struct Counter
   n: Int
 
   @doc "Self-tail-call as the value of an `if` (no early return)."
-  fn via_if(self) -> Int
+  def via_if(self) -> Int
     if self.n <= 0
       0
     else
@@ -11,7 +11,7 @@ struct Counter
   end
 
   @doc "Self-tail-call as the value of a `match`."
-  fn via_match(self) -> Int
+  def via_match(self) -> Int
     match self.n
       0 -> 0
       _ -> Counter{n: self.n - 1}.via_match()

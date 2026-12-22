@@ -13,7 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The `def` keyword declares a function. `fn greet(name: String) -> String` becomes `def greet(name: String) -> String`, and a private function is `priv def`. The keyword applies to a package function, a method in a type body or in an `impl`, `extend`, or `builtin` block, a protocol method, and an `@extern` function. The `fn` spelling of a declaration still compiles, and `koja format` rewrites it. A diagnostic, a hover, signature help, and `koja doc` show `def`.
 - A function type puts the parameter types before the arrow, inside one pair of parentheses. `fn (Int, String) -> Bool` becomes `(Int, String -> Bool)` and `fn () -> Int` becomes `(-> Int)`. A tuple parameter keeps its own parentheses, as in `((Int, Bool) -> Int)`. The `fn (...)` spelling still compiles, and `koja format` rewrites it. A diagnostic, a hover, and `koja doc` show a function type in the new spelling.
+- `koja doc` labels a function `def`. The label shows on a function page, in a package index, in `search-index.json`, and in `koja doc search` output such as `# Global.List.append/2 (def)`. The anchor of a function on a type page is `#def-<name>-<arity>`, so a link to `#fn-append-2` becomes `#def-append-2`.
+- `def` is a reserved word. A variable, a parameter, a field, or a function with the name `def` needs a new name.
+- The editor outline shows a function by its parameters and return type, as in `(self, item: T) -> Stack<T>`, with no keyword.
 
 ## [0.21.4] - 2026-12-17
 

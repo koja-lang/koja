@@ -17,16 +17,16 @@ use common::{PACKAGE, assert_script_fails_with, typecheck_script as typecheck};
 fn happy_path_explicit_width_primitives_typechecks() {
     let source = "
         @extern \"C\"
-        fn cosf(x: Float32) -> Float32
+        def cosf(x: Float32) -> Float32
 
         @extern \"C\"
-        fn sleep(seconds: UInt32) -> Int32
+        def sleep(seconds: UInt32) -> Int32
 
         @extern \"C\"
-        fn unit_effect
+        def unit_effect
 
         @extern \"C\"
-        fn pure_bool(flag: Bool) -> Bool
+        def pure_bool(flag: Bool) -> Bool
         ";
 
     let checked = typecheck(&dedent(source));
@@ -52,13 +52,13 @@ fn happy_path_explicit_width_primitives_typechecks() {
 fn cptr_pointee_typechecks_for_any_t() {
     let source = "
         @extern \"C\"
-        fn malloc(size: UInt64) -> CPtr<UInt8>
+        def malloc(size: UInt64) -> CPtr<UInt8>
 
         @extern \"C\"
-        fn free(ptr: CPtr<UInt8>)
+        def free(ptr: CPtr<UInt8>)
 
         @extern \"C\"
-        fn opaque_handle(p: CPtr<Float32>) -> CPtr<Bool>
+        def opaque_handle(p: CPtr<Float32>) -> CPtr<Bool>
         ";
 
     let checked = typecheck(&dedent(source));
@@ -77,11 +77,11 @@ fn link_annotations_are_accepted_metadata() {
     let source = "
         @extern \"C\"
         @link \"m\"
-        fn cosf(x: Float32) -> Float32
+        def cosf(x: Float32) -> Float32
 
         @extern \"C\"
         @link \"crypto:SHA256_Init\"
-        fn sha256_init(ctx: CPtr<UInt8>) -> Int32
+        def sha256_init(ctx: CPtr<UInt8>) -> Int32
         ";
 
     let checked = typecheck(&dedent(source));
@@ -100,7 +100,7 @@ fn extern_with_intrinsic_is_mutex_rejected() {
     let source = "
         @extern \"C\"
         @intrinsic
-        fn cosf(x: Float32) -> Float32
+        def cosf(x: Float32) -> Float32
         ";
 
     assert_script_fails_with(
@@ -125,7 +125,7 @@ fn extern_with_self_receiver_is_rejected() {
 
         extend Handle
           @extern \"C\"
-          fn close(self) -> Int32
+          def close(self) -> Int32
         end
         ";
 
@@ -139,7 +139,7 @@ fn extern_with_self_receiver_is_rejected() {
 fn extern_with_inferred_int_param_is_rejected() {
     let source = "
         @extern \"C\"
-        fn read(fd: Int) -> Int32
+        def read(fd: Int) -> Int32
         ";
 
     assert_script_fails_with(
@@ -155,7 +155,7 @@ fn extern_with_inferred_int_param_is_rejected() {
 fn extern_with_string_param_is_rejected() {
     let source = "
         @extern \"C\"
-        fn label(name: String) -> Int32
+        def label(name: String) -> Int32
         ";
 
     assert_script_fails_with(
@@ -171,7 +171,7 @@ fn extern_with_string_param_is_rejected() {
 fn extern_with_inferred_float_return_is_rejected() {
     let source = "
         @extern \"C\"
-        fn pi -> Float
+        def pi -> Float
         ";
 
     assert_script_fails_with(
@@ -189,7 +189,7 @@ fn extern_with_user_struct_param_is_rejected() {
         end
 
         @extern \"C\"
-        fn length(v: Vec2) -> Float32
+        def length(v: Vec2) -> Float32
         ";
 
     assert_script_fails_with(

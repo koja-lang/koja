@@ -19,7 +19,7 @@ use common::{
 #[test]
 fn function_type_param_lifts_to_anonymous_function() {
     let source = "
-        fn apply(f: fn (Int) -> Int, x: Int) -> Int
+        def apply(f: fn (Int) -> Int, x: Int) -> Int
           x
         end
         ";
@@ -44,7 +44,7 @@ fn function_type_returning_function_type_nests() {
     // is annotation-only with an `@intrinsic` declaration.
     let source = "
         @intrinsic
-        fn make_pipeline -> fn (Int) -> fn (Int) -> Int
+        def make_pipeline -> fn (Int) -> fn (Int) -> Int
         ";
 
     let checked = typecheck(&dedent(source));
@@ -64,7 +64,7 @@ fn function_type_returning_function_type_nests() {
 
 #[test]
 fn dotted_type_in_signature_lifts_to_qualified_global() {
-    // `fn touch(crypto: Crypto.SHA256) -> Crypto.SHA256`, without
+    // `def touch(crypto: Crypto.SHA256) -> Crypto.SHA256`, without
     // an `alias` line. The lifter should walk the dotted path
     // through `resolve_path_to_global` and produce a
     // `Resolution::Global(Crypto.SHA256)` leaf for both the
@@ -72,7 +72,7 @@ fn dotted_type_in_signature_lifts_to_qualified_global() {
     // form (`alias Crypto.SHA256 as Hasher` then `: Hasher`)
     // produces today.
     let source = "
-        fn touch(crypto: Crypto.SHA256) -> Crypto.SHA256
+        def touch(crypto: Crypto.SHA256) -> Crypto.SHA256
           crypto
         end
         ";
@@ -93,7 +93,7 @@ fn function_type_in_generic_context_carries_type_params() {
     // substitutes them like any other generic site.
     let source = "
         @intrinsic
-        fn map<T, U>(value: T, f: fn (T) -> U) -> U
+        def map<T, U>(value: T, f: fn (T) -> U) -> U
         ";
 
     let checked = typecheck(&dedent(source));
@@ -122,7 +122,7 @@ fn function_type_in_generic_context_carries_type_params() {
 #[test]
 fn generic_function_body_passes_template_seal() {
     let source = "
-        fn identity<T>(value: T) -> T
+        def identity<T>(value: T) -> T
           value
         end
 

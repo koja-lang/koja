@@ -30,11 +30,11 @@ const VALUE: &str = "
     struct Number: FloatLiteral, IntLiteral
       text: String
 
-      fn from_float(value: Float) -> Number
+      def from_float(value: Float) -> Number
         Number{text: \"#{value}\"}
       end
 
-      fn from_int(value: Int) -> Number
+      def from_int(value: Int) -> Number
         Number{text: \"#{value}\"}
       end
     end
@@ -42,7 +42,7 @@ const VALUE: &str = "
     struct Array: ListLiteral<Value>
       items: List<Value>
 
-      fn from_list(items: List<Value>) -> Array
+      def from_list(items: List<Value>) -> Array
         Array{items: items}
       end
     end
@@ -50,7 +50,7 @@ const VALUE: &str = "
     struct Object: MapLiteral<String, Value>
       entries: List<(String, Value)>
 
-      fn from_entries(entries: List<(String, Value)>) -> Object
+      def from_entries(entries: List<(String, Value)>) -> Object
         Object{entries: entries}
       end
     end
@@ -122,7 +122,7 @@ fn nested_literals_resolve_member_by_member() {
 #[test]
 fn literal_argument_resolves_against_a_union_parameter() {
     let source = "
-        fn take(value: Value) -> Value
+        def take(value: Value) -> Value
           value
         end
 
@@ -140,7 +140,7 @@ fn two_conforming_members_are_ambiguous() {
         struct Meters: IntLiteral
           value: Int
 
-          fn from_int(value: Int) -> Meters
+          def from_int(value: Int) -> Meters
             Meters{value: value}
           end
         end
@@ -148,7 +148,7 @@ fn two_conforming_members_are_ambiguous() {
         struct Feet: IntLiteral
           value: Int
 
-          fn from_int(value: Int) -> Feet
+          def from_int(value: Int) -> Feet
             Feet{value: value}
           end
         end
@@ -182,7 +182,7 @@ fn default_type_member_wins_over_a_conforming_member() {
         struct Meters: IntLiteral
           value: Int
 
-          fn from_int(value: Int) -> Meters
+          def from_int(value: Int) -> Meters
             Meters{value: value}
           end
         end

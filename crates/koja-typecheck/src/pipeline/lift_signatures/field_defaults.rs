@@ -161,7 +161,7 @@ fn check_shape(expr: &mut Expr, rules: &ShapeRules, diagnostics: &mut Vec<Diagno
             key_ok && value_ok && ok
         }),
         // Resolve looks the target up in the declaring package and
-        // diagnoses an unknown name or a leaked `priv fn` there.
+        // diagnoses an unknown name or a leaked `priv def` there.
         ExprKind::NamedFunctionReference { path, .. } if rules.function_references => {
             mark_names(path, rules);
             true

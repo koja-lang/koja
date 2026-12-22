@@ -1,11 +1,11 @@
 struct Config
   value: Int
 
-  fn new(value: Int) -> Config
+  def new(value: Int) -> Config
     Config{value: value}
   end
 
-  fn describe(self) -> String
+  def describe(self) -> String
     "alpha value=#{self.value}"
   end
 end
@@ -15,7 +15,7 @@ enum Status
   Busy(Int)
   Err
 
-  fn describe(self) -> String
+  def describe(self) -> String
     match self
       Status.Ready -> "alpha.ready"
       Status.Busy(n) -> "alpha.busy(#{n})"

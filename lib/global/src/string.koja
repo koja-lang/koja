@@ -12,14 +12,14 @@ protocol StringLiteral
   Builds `Self` from a string literal. The compiler calls this when a
   literal such as `"text"` appears where `Self` is expected.
   """
-  fn from_string(value: String) -> Self
+  def from_string(value: String) -> Self
 end
 
 impl StringLiteral for String
   @doc """
   Returns the string unchanged.
   """
-  fn from_string(value: String) -> Self
+  def from_string(value: String) -> Self
     value
   end
 end
@@ -29,7 +29,7 @@ impl Equality for String
   Returns `true` if both strings have the same content.
   """
   @intrinsic
-  fn equals?(self, other: String) -> Bool
+  def equals?(self, other: String) -> Bool
 end
 
 impl Hash for String
@@ -37,14 +37,14 @@ impl Hash for String
   Returns a hash of the string content using FNV-1a.
   """
   @intrinsic
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 
 impl Enumeration<String, Int> for String
   @doc """
   Returns the UTF-8 byte cursor for the first character.
   """
-  fn cursor(self) -> Int
+  def cursor(self) -> Int
     0
   end
 
@@ -52,7 +52,7 @@ impl Enumeration<String, Int> for String
   Returns the character at the byte cursor and the next byte cursor.
   """
   @intrinsic
-  fn next(self, cursor: Int) -> Option<(String, Int)>
+  def next(self, cursor: Int) -> Option<(String, Int)>
 end
 
 extend String
@@ -60,7 +60,7 @@ extend String
   Returns the number of Unicode codepoints in the string.
   """
   @intrinsic
-  fn length(self) -> Int
+  def length(self) -> Int
 
   @doc """
   Returns the character at the codepoint index, or `None` if out of
@@ -68,13 +68,13 @@ extend String
   `Binary.at` when scanning large strings.
   """
   @intrinsic
-  fn get(self, index: Int) -> Option<String>
+  def get(self, index: Int) -> Option<String>
 
   @doc """
   Returns `true` if the string contains only ASCII alphabetic
   characters (a-z, A-Z).
   """
-  fn alpha?(self) -> Bool
+  def alpha?(self) -> Bool
     for c in self
       match c
         "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" |
@@ -99,7 +99,7 @@ extend String
   Returns the single-character string at `index`, or `None` if
   the index is out of bounds. Equivalent to `get`.
   """
-  fn at(self, index: Int) -> Option<String>
+  def at(self, index: Int) -> Option<String>
     self.get(index)
   end
 
@@ -107,12 +107,12 @@ extend String
   Returns the number of bytes in the string's UTF-8 encoding.
   """
   @intrinsic
-  fn byte_length(self) -> Int
+  def byte_length(self) -> Int
 
   @doc """
   Returns each Unicode codepoint as a single-character string in a list.
   """
-  fn codepoints(self) -> List<String>
+  def codepoints(self) -> List<String>
     result: List<String> = List.new()
 
     for c in self
@@ -125,14 +125,14 @@ extend String
   @doc """
   Returns `true` if the string contains `other` as a substring.
   """
-  fn contains?(self, other: String) -> Bool
+  def contains?(self, other: String) -> Bool
     self.find(other, 0).some?()
   end
 
   @doc """
   Returns `true` if the string contains only ASCII digit characters (0-9).
   """
-  fn digit?(self) -> Bool
+  def digit?(self) -> Bool
     for c in self
       match c
         "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" -> ()
@@ -146,7 +146,7 @@ extend String
   @doc """
   Returns a copy with ASCII uppercase letters converted to lowercase.
   """
-  fn downcase(self) -> String
+  def downcase(self) -> String
     result = ""
 
     for c in self
@@ -187,14 +187,14 @@ extend String
   @doc """
   Returns `true` if the string has zero length.
   """
-  fn empty?(self) -> Bool
+  def empty?(self) -> Bool
     self.length() == 0
   end
 
   @doc """
   Returns `true` if the string ends with `suffix`.
   """
-  fn ends_with?(self, suffix: String) -> Bool
+  def ends_with?(self, suffix: String) -> Bool
     suffix_bytes = suffix.byte_length()
     len = self.byte_length()
 
@@ -217,7 +217,7 @@ extend String
   two-character escape sequences. Used by `Debug.format` for `String`
   to produce round-trippable output.
   """
-  fn escape_debug(self) -> String
+  def escape_debug(self) -> String
     result = ""
 
     for c in self
@@ -240,21 +240,21 @@ extend String
   # match of a valid UTF-8 needle always lands on a codepoint
   # boundary. The public byte-offset search is `Binary.find`.
   @intrinsic
-  priv fn find(self, needle: String, from: Int) -> Option<Int>
+  priv def find(self, needle: String, from: Int) -> Option<Int>
 
   @doc """
   Returns each grapheme cluster as a string in a list. Currently
   equivalent to `codepoints()` -- true grapheme segmentation is
   deferred until the runtime embeds Unicode segmentation tables.
   """
-  fn graphemes(self) -> List<String>
+  def graphemes(self) -> List<String>
     self.codepoints()
   end
 
   @doc """
   Joins a list of strings with `separator` between each element.
   """
-  fn join(parts: List<String>, separator: String) -> String
+  def join(parts: List<String>, separator: String) -> String
     result = ""
     i = 0
     len = parts.length()
@@ -275,7 +275,7 @@ extend String
   Replaces all occurrences of `old` with `new`. Returns the string
   unchanged if `old` is empty.
   """
-  fn replace(self, old: String, new: String) -> String
+  def replace(self, old: String, new: String) -> String
     if old.empty?()
       return self
     end
@@ -303,7 +303,7 @@ extend String
   @doc """
   Returns a copy with the codepoints in reverse order.
   """
-  fn reverse(self) -> String
+  def reverse(self) -> String
     result = ""
     i = self.length() - 1
 
@@ -322,21 +322,21 @@ extend String
   codepoint indices from the start of the string.
   """
   @intrinsic
-  fn slice(self, range: Range) -> String
+  def slice(self, range: Range) -> String
 
   # Copy of the byte range `[start, stop)`. Endpoints clamp to the
   # byte length and must land on codepoint boundaries, which offsets
   # from `find` and `byte_length` always do. Package-private for the
   # same reason as `find`.
   @intrinsic
-  priv fn slice_bytes(self, start: Int, stop: Int) -> String
+  priv def slice_bytes(self, start: Int, stop: Int) -> String
 
   @doc """
   Splits the string on each occurrence of `separator` and returns
   the parts as a list. An empty separator splits into individual
   characters.
   """
-  fn split(self, separator: String) -> List<String>
+  def split(self, separator: String) -> List<String>
     result: List<String> = List.new()
 
     if separator.empty?()
@@ -369,7 +369,7 @@ extend String
   @doc """
   Returns `true` if the string starts with `prefix`.
   """
-  fn starts_with?(self, prefix: String) -> Bool
+  def starts_with?(self, prefix: String) -> Bool
     prefix_bytes = prefix.byte_length()
 
     cond
@@ -389,33 +389,33 @@ extend String
   every valid UTF-8 string is also a valid byte sequence.
   """
   @intrinsic
-  fn to_binary(self) -> Binary
+  def to_binary(self) -> Binary
 
   @doc """
   Parses the string as a 64-bit floating-point number. See `Float.parse`.
   """
-  fn to_float(self) -> Float ! NumericConversionError
+  def to_float(self) -> Float ! NumericConversionError
     try Float.parse(self)
   end
 
   @doc """
   Parses the string as a 64-bit signed integer. See `Int.parse`.
   """
-  fn to_int(self) -> Int ! NumericConversionError
+  def to_int(self) -> Int ! NumericConversionError
     try Int.parse(self)
   end
 
   @doc """
   Returns a copy with leading and trailing whitespace removed.
   """
-  fn trim(self) -> String
+  def trim(self) -> String
     self.trim_start().trim_end()
   end
 
   @doc """
   Returns a copy with trailing whitespace removed.
   """
-  fn trim_end(self) -> String
+  def trim_end(self) -> String
     len = self.length()
     i = len - 1
 
@@ -434,7 +434,7 @@ extend String
   @doc """
   Returns a copy with leading whitespace removed.
   """
-  fn trim_start(self) -> String
+  def trim_start(self) -> String
     i = 0
     len = self.length()
 
@@ -453,7 +453,7 @@ extend String
   @doc """
   Returns a copy with ASCII lowercase letters converted to uppercase.
   """
-  fn upcase(self) -> String
+  def upcase(self) -> String
     result = ""
 
     for c in self
@@ -494,7 +494,7 @@ extend String
   @doc """
   Returns `true` if the string contains only whitespace characters.
   """
-  fn whitespace?(self) -> Bool
+  def whitespace?(self) -> Bool
     for c in self
       match c
         " " | "\n" | "\r" | "\t" -> ()
@@ -511,5 +511,5 @@ extend String
   must call `free()` on a successful result.
   """
   @intrinsic
-  fn to_cstring(self) -> CString ! CString.ConversionError
+  def to_cstring(self) -> CString ! CString.ConversionError
 end

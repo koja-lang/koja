@@ -325,7 +325,7 @@ fn inline_static_method_registers_under_qualified_identifier() {
           x: Int
           y: Int
 
-          fn origin -> Point
+          def origin -> Point
             Point{x: 0, y: 0}
           end
         end
@@ -346,7 +346,7 @@ fn impl_block_static_method_registers_under_qualified_identifier() {
         end
 
         extend Point
-          fn origin -> Point
+          def origin -> Point
             Point{x: 0, y: 0}
           end
         end
@@ -366,7 +366,7 @@ fn impl_block_before_struct_in_file_still_registers_methods() {
     // rule "all top-level decls visible everywhere".
     let source = "
         extend Point
-          fn origin -> Point
+          def origin -> Point
             Point{x: 0, y: 0}
           end
         end
@@ -388,13 +388,13 @@ fn inline_and_impl_static_method_with_same_name_collide() {
         struct Point
           x: Int
 
-          fn origin -> Int
+          def origin -> Int
             0
           end
         end
 
         extend Point
-          fn origin -> Int
+          def origin -> Int
             1
           end
         end
@@ -410,7 +410,7 @@ fn static_method_call_resolves_to_method_return_type() {
           x: Int
           y: Int
 
-          fn origin -> Point
+          def origin -> Point
             Point{x: 0, y: 0}
           end
         end
@@ -441,7 +441,7 @@ fn static_method_with_args_validates_arity_and_types() {
         struct Point
           x: Int
 
-          fn make(initial: Int, _scale: Int) -> Int
+          def make(initial: Int, _scale: Int) -> Int
             42
           end
         end
@@ -460,7 +460,7 @@ fn static_method_call_arity_mismatch_diagnoses() {
         struct Point
           x: Int
 
-          fn make(initial: Int, _scale: Int) -> Int
+          def make(initial: Int, _scale: Int) -> Int
             42
           end
         end
@@ -486,7 +486,7 @@ fn static_method_call_arg_type_mismatch_diagnoses() {
         struct Point
           x: Int
 
-          fn make(value: Int) -> Int
+          def make(value: Int) -> Int
             42
           end
         end
@@ -528,7 +528,7 @@ fn instance_method_in_struct_body_lifts_with_dispatch_instance() {
         struct Point
           x: Int
 
-          fn distance(self) -> Int
+          def distance(self) -> Int
             self.x
           end
         end
@@ -555,7 +555,7 @@ fn instance_method_in_impl_block_lifts_with_dispatch_instance() {
         end
 
         extend Point
-          fn distance(self) -> Int
+          def distance(self) -> Int
             self.x
           end
         end
@@ -578,7 +578,7 @@ fn static_method_self_return_type_resolves_to_enclosing_struct() {
         struct Point
           x: Int
 
-          fn origin -> Self
+          def origin -> Self
             Point{x: 0}
           end
         end
@@ -629,7 +629,7 @@ fn instance_method_call_resolves_to_method_return_type() {
           x: Int
           y: Int
 
-          fn first(self) -> Int
+          def first(self) -> Int
             self.x
           end
         end
@@ -656,7 +656,7 @@ fn instance_method_called_as_static_diagnoses() {
         struct Point
           x: Int
 
-          fn distance(self) -> Int
+          def distance(self) -> Int
             self.x
           end
         end
@@ -674,7 +674,7 @@ fn static_method_called_on_instance_diagnoses() {
           x: Int
           y: Int
 
-          fn origin -> Point
+          def origin -> Point
             Point{x: 0, y: 0}
           end
         end
@@ -691,7 +691,7 @@ fn instance_method_with_args_validates_explicit_args() {
         struct Point
           x: Int
 
-          fn shifted(self, by: Int) -> Int
+          def shifted(self, by: Int) -> Int
             self.x
           end
         end
@@ -722,7 +722,7 @@ fn instance_method_with_args_validates_explicit_args() {
 fn impl_with_extra_trait_args_diagnoses_arity() {
     let source = "
         protocol Greeter
-          fn greet(self) -> Int
+          def greet(self) -> Int
         end
 
         struct Point
@@ -730,7 +730,7 @@ fn impl_with_extra_trait_args_diagnoses_arity() {
         end
 
         impl Greeter<String> for Point
-          fn greet(self) -> Int
+          def greet(self) -> Int
             0
           end
         end
@@ -745,7 +745,7 @@ fn generic_protocol_impl_with_concrete_args_succeeds() {
     // (no `Eq`, `Ord`, etc.).
     let source = "
         protocol Match<T>
-          fn matches(self, other: T) -> Bool
+          def matches(self, other: T) -> Bool
         end
 
         struct User
@@ -753,7 +753,7 @@ fn generic_protocol_impl_with_concrete_args_succeeds() {
         end
 
         impl Match<String> for User
-          fn matches(self, other: String) -> Bool
+          def matches(self, other: String) -> Bool
             true
           end
         end
@@ -792,7 +792,7 @@ fn generic_protocol_impl_with_concrete_args_succeeds() {
 fn generic_protocol_impl_with_wrong_concrete_arg_diagnoses() {
     let source = "
         protocol Match<T>
-          fn matches(self, other: T) -> Bool
+          def matches(self, other: T) -> Bool
         end
 
         struct User
@@ -800,7 +800,7 @@ fn generic_protocol_impl_with_wrong_concrete_arg_diagnoses() {
         end
 
         impl Match<String> for User
-          fn matches(self, other: Int) -> Bool
+          def matches(self, other: Int) -> Bool
             true
           end
         end
@@ -820,7 +820,7 @@ fn generic_target_impl_anchors_self_at_receiver_id() {
     // `impl Render for Bag<T>`: the impl block's free type-param
     // `T` aliases the receiver struct's slot-0 anchor. This pins:
     //   - `self: Bag<T>` resolves to `Bag<TypeParam(Bag, 0)>`,
-    //     identical to an inline `fn render(self)` on `struct Bag<T>`,
+    //     identical to an inline `def render(self)` on `struct Bag<T>`,
     //   - methods register at `[Bag, render]` regardless of the
     //     `<T>` decoration on the target head,
     //   - call-site inference substitutes via the receiver's
@@ -830,7 +830,7 @@ fn generic_target_impl_anchors_self_at_receiver_id() {
     // a future stdlib auto-import would bring in.
     let source = "
         protocol Render
-          fn render(self) -> Int
+          def render(self) -> Int
         end
 
         struct Bag<T>
@@ -838,7 +838,7 @@ fn generic_target_impl_anchors_self_at_receiver_id() {
         end
 
         impl Render for Bag<T>
-          fn render(self) -> Int
+          def render(self) -> Int
             0
           end
         end
@@ -899,7 +899,7 @@ fn generic_target_impl_method_call_resolves_concrete_receiver() {
     // owner, not just the struct owner.
     let source = "
         protocol Render
-          fn render(self) -> Int
+          def render(self) -> Int
         end
 
         struct Bag<T>
@@ -907,12 +907,12 @@ fn generic_target_impl_method_call_resolves_concrete_receiver() {
         end
 
         impl Render for Bag<T>
-          fn render(self) -> Int
+          def render(self) -> Int
             0
           end
         end
 
-        fn use_bag()
+        def use_bag()
           Bag{item: 1}.render()
         end
         ";
@@ -930,7 +930,7 @@ fn generic_target_impl_method_returning_free_param_substitutes() {
     // seal panics.
     let source = "
         protocol Pick<T>
-          fn pick(self) -> T
+          def pick(self) -> T
         end
 
         struct Bag<T>
@@ -938,12 +938,12 @@ fn generic_target_impl_method_returning_free_param_substitutes() {
         end
 
         impl Pick<T> for Bag<T>
-          fn pick(self) -> T
+          def pick(self) -> T
             self.item
           end
         end
 
-        fn use_bag() -> Int
+        def use_bag() -> Int
           Bag{item: 1}.pick()
         end
         ";
@@ -959,7 +959,7 @@ fn trait_impl_on_concrete_target_args_dispatches_only_for_matching_receiver() {
     // than dispatching incorrectly.
     let source = "
         protocol Render
-          fn render(self) -> Int
+          def render(self) -> Int
         end
 
         struct Bag<T>
@@ -967,12 +967,12 @@ fn trait_impl_on_concrete_target_args_dispatches_only_for_matching_receiver() {
         end
 
         impl Render for Bag<Int>
-          fn render(self) -> Int
+          def render(self) -> Int
             0
           end
         end
 
-        fn use_int_bag() -> Int
+        def use_int_bag() -> Int
           Bag{item: 1}.render()
         end
         ";
@@ -984,7 +984,7 @@ fn trait_impl_on_concrete_target_args_dispatches_only_for_matching_receiver() {
 fn trait_impl_on_concrete_target_args_diagnoses_mismatched_receiver() {
     let source = "
         protocol Render
-          fn render(self) -> Int
+          def render(self) -> Int
         end
 
         struct Bag<T>
@@ -992,12 +992,12 @@ fn trait_impl_on_concrete_target_args_diagnoses_mismatched_receiver() {
         end
 
         impl Render for Bag<Int>
-          fn render(self) -> Int
+          def render(self) -> Int
             0
           end
         end
 
-        fn use_string_bag()
+        def use_string_bag()
           Bag{item: \"x\"}.render()
         end
         ";
@@ -1014,7 +1014,7 @@ fn general_and_specialized_trait_impls_collide_on_shared_method_name() {
     // regardless of whether the targets are general or specialized.
     let source = "
         protocol Render
-          fn render(self) -> Int
+          def render(self) -> Int
         end
 
         struct Bag<T>
@@ -1022,13 +1022,13 @@ fn general_and_specialized_trait_impls_collide_on_shared_method_name() {
         end
 
         impl Render for Bag<T>
-          fn render(self) -> Int
+          def render(self) -> Int
             0
           end
         end
 
         impl Render for Bag<Int>
-          fn render(self) -> Int
+          def render(self) -> Int
             1
           end
         end
@@ -1056,7 +1056,7 @@ fn impl_with_type_alias_member_diagnoses_feature_gap() {
 fn impl_on_unknown_type_diagnoses() {
     let source = "
         extend Vector
-          fn zero -> Int
+          def zero -> Int
             0
           end
         end

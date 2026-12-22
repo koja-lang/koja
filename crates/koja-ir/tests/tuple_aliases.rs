@@ -12,11 +12,11 @@ fn tuple_aliases_lower_across_methods_patterns_elements_and_generics() {
         type NamedPair = Pair
         type Coordinates = (Int, Int)
 
-        fn make(label: Label) -> Pair
+        def make(label: Label) -> Pair
           (1, label)
         end
 
-        fn render<T: Debug>(value: T) -> String
+        def render<T: Debug>(value: T) -> String
           value.format()
         end
 

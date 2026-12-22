@@ -37,7 +37,7 @@ test "an ordering failure renders both operands"
   assert [1, 2].length() > 5
 end
 
-priv fn parse(text: String) -> Int ! String
+priv def parse(text: String) -> Int ! String
   match text.to_int()
     Result.Ok(value) -> value
     Result.Err(_) -> fail "not a number: #{text}"

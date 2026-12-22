@@ -46,7 +46,7 @@ struct Request.Parser
   @doc """
   Adds bytes that arrived from the stream.
   """
-  fn feed(self, bytes: Binary) -> Request.Parser
+  def feed(self, bytes: Binary) -> Request.Parser
     self.state = self.state.feed(bytes)
     self
   end
@@ -54,7 +54,7 @@ struct Request.Parser
   @doc """
   Creates a parser at the start of a stream.
   """
-  fn new(options: Parser.Options = Parser.Options{}) -> Request.Parser
+  def new(options: Parser.Options = Parser.Options{}) -> Request.Parser
     Request.Parser{state: Parser.State.new(options)}
   end
 
@@ -78,7 +78,9 @@ struct Request.Parser
   that `Method` does not name fails with `UnsupportedMethod`. After a
   failure, do not use the parser again.
   """
-  fn next(self) -> (Request.Parser, Option<Request.Parser.Event>) ! Parser.Error
+  def next(self)
+    -> (Request.Parser, Option<Request.Parser.Event>) ! Parser.Error
+
     match self.state.phase
       Parser.Phase.Ending ->
         self.state.phase = Parser.Phase.Head
@@ -118,13 +120,13 @@ struct Request.Parser
   Returns the bytes that the parser has not read. An owner that gives
   the connection to another protocol passes them on.
   """
-  fn rest(self) -> Binary
+  def rest(self) -> Binary
     self.state.buffer
   end
 
   # Reads `host` or `host:port`, which is the form of a `Host` header
   # and of a `CONNECT` target.
-  priv fn parse_authority(text: String) -> URI ! Parser.Error
+  priv def parse_authority(text: String) -> URI ! Parser.Error
     parsed = URI.parse("//" <> text)
       rescue _ -> fail Parser.Error.Malformed("invalid host")
 
@@ -138,7 +140,7 @@ struct Request.Parser
     parsed
   end
 
-  priv fn path_uri(path: String, query: Option<String>) -> URI
+  priv def path_uri(path: String, query: Option<String>) -> URI
     URI{
       fragment: Option.None,
       host: Option.None,
@@ -150,7 +152,7 @@ struct Request.Parser
     }
   end
 
-  priv fn present?(text: Option<String>) -> Bool
+  priv def present?(text: Option<String>) -> Bool
     match text
       Option.Some(value) -> not value.empty?()
       Option.None -> false
@@ -159,7 +161,7 @@ struct Request.Parser
 
   # Builds the request from the lines of its head, and enters the
   # phase that reads its body. `state` holds the bytes after the head.
-  priv fn read_head(state: Parser.State, lines: List<String>)
+  priv def read_head(state: Parser.State, lines: List<String>)
     -> (Request, Parser.State) ! Parser.Error
 
     parts = lines.get(0).unwrap().split(" ")
@@ -197,7 +199,7 @@ struct Request.Parser
 
   # Builds the `uri` of a request from its target and its `Host`
   # header.
-  priv fn request_uri(
+  priv def request_uri(
     method: Method,
     target: String,
     headers: Headers,
@@ -247,7 +249,7 @@ struct Request.Parser
 
   # Splits a request target at its first `?` into the text before the
   # query and the query.
-  priv fn split_query(target: String) -> (String, Option<String>)
+  priv def split_query(target: String) -> (String, Option<String>)
     parts = target.split("?")
     location = parts.get(0).unwrap()
 
@@ -266,7 +268,7 @@ struct Request.Parser
   # as it arrived, because clients send characters there that a URI
   # does not allow, such as the brackets of `tag[]=a`. The code that
   # decodes the query decides what they mean.
-  priv fn target_uri(method: Method, target: String) -> URI ! Parser.Error
+  priv def target_uri(method: Method, target: String) -> URI ! Parser.Error
     if target == "*"
       if method != Method.Options
         fail Parser.Error.Malformed("invalid request target")

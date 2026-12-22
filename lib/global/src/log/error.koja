@@ -16,7 +16,7 @@ enum Log.Error
   @doc """
   Returns a human-readable description of the error.
   """
-  fn message(self) -> String
+  def message(self) -> String
     match self
       Log.Error.Closed -> "log handler is closed"
       Log.Error.Failed(cause) -> cause

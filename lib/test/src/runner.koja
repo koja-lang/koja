@@ -17,17 +17,20 @@ struct Runner<R: Reporter>:
   plan: Plan
   reporter: R
 
-  fn start(config: Runner<R>) -> Self ! Process.StopReason
+  def start(config: Runner<R>) -> Self ! Process.StopReason
     config
   end
 
-  fn handle(self, msg: SpecDone | Process.ExitSignal, from: Option<ReplyTo<()>>)
-    -> Process.Step<Self>
+  def handle(
+    self,
+    msg: SpecDone | Process.ExitSignal,
+    from: Option<ReplyTo<()>>,
+  ) -> Process.Step<Self>
 
     Process.Step.Continue(self)
   end
 
-  fn run(self) -> Process.StopReason
+  def run(self) -> Process.StopReason
     reporter = self.reporter.started(self.plan)
     summary = Summary{}
 
@@ -42,7 +45,7 @@ struct Runner<R: Reporter>:
     summary.ok?() ? Process.StopReason.Normal : Process.StopReason.Shutdown
   end
 
-  priv fn run_spec(self, spec: Spec) -> Outcome
+  priv def run_spec(self, spec: Spec) -> Outcome
     me: Ref<SpecDone | Process.ExitSignal, ()> = Ref.self_ref()
     started = Instant.now()
     child = spawn SpecProcess.start(SpecProcess{body: spec.run, runner: me})
@@ -85,7 +88,7 @@ struct Runner<R: Reporter>:
   # `SpecDone` from a spec that raced its deadline is dropped here.
   # If the signal takes more than five seconds the child is killed,
   # and after five more the runner gives up on it.
-  priv fn await_exit(self, child: Ref<(), ()>)
+  priv def await_exit(self, child: Ref<(), ()>)
     attempts = 0
 
     loop
@@ -113,7 +116,7 @@ struct Runner<R: Reporter>:
     end
   end
 
-  priv fn crash_reason(self, reason: Process.ExitReason) -> String
+  priv def crash_reason(self, reason: Process.ExitReason) -> String
     match reason
       Process.ExitReason.Crashed(info) ->
         info.backtrace.empty?()

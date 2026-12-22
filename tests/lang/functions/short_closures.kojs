@@ -1,22 +1,22 @@
 # short_closures
 
-fn apply(x: Int, f: (Int -> Int)) -> Int
+def apply(x: Int, f: (Int -> Int)) -> Int
   f(x)
 end
 
-fn apply_str(s: String, f: (String -> String)) -> String
+def apply_str(s: String, f: (String -> String)) -> String
   f(s)
 end
 
-fn run(f: (-> Int)) -> Int
+def run(f: (-> Int)) -> Int
   f()
 end
 
-fn apply3(a: Int, b: Int, c: Int, f: (Int, Int, Int -> Int)) -> Int
+def apply3(a: Int, b: Int, c: Int, f: (Int, Int, Int -> Int)) -> Int
   f(a, b, c)
 end
 
-fn pick<T>(x: T, f: (T -> T)) -> T
+def pick<T>(x: T, f: (T -> T)) -> T
   f(x)
 end
 
@@ -85,7 +85,7 @@ mixed.print()
 # captures of the enclosing function. This covers match-arm bindings,
 # for-loop patterns, and assignments nested in if blocks.
 
-fn run_it(body: (-> Int)) -> Int
+def run_it(body: (-> Int)) -> Int
   body()
 end
 

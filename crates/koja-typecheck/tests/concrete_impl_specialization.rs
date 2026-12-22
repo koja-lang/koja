@@ -30,7 +30,7 @@ use common::{assert_script_fails_with, typecheck_script as typecheck};
 
 #[test]
 fn inherent_impl_on_concrete_generic_target_succeeds() {
-    // `impl Bag<Int> { fn render(self) -> Int end }` registers a
+    // `impl Bag<Int> { def render(self) -> Int end }` registers a
     // `Bag.render` whose `self` types as `Bag<Int>` only. Calls on
     // `Bag<Int>` succeed.
     let source = "
@@ -39,12 +39,12 @@ fn inherent_impl_on_concrete_generic_target_succeeds() {
         end
 
         extend Bag<Int>
-          fn render(self) -> Int
+          def render(self) -> Int
             self.item
           end
         end
 
-        fn use_bag() -> Int
+        def use_bag() -> Int
           Bag{item: 1}.render()
         end
         ";
@@ -54,7 +54,7 @@ fn inherent_impl_on_concrete_generic_target_succeeds() {
 
 #[test]
 fn inherent_impl_on_concrete_generic_diagnoses_mismatched_receiver() {
-    // `impl Bag<Int> { fn render(...) end }` does not extend
+    // `impl Bag<Int> { def render(...) end }` does not extend
     // `Bag<String>`. Calling `.render()` on a `Bag<String>` fails.
     let source = "
         struct Bag<T>
@@ -62,12 +62,12 @@ fn inherent_impl_on_concrete_generic_diagnoses_mismatched_receiver() {
         end
 
         extend Bag<Int>
-          fn render(self) -> Int
+          def render(self) -> Int
             self.item
           end
         end
 
-        fn use_bag()
+        def use_bag()
           Bag{item: \"x\"}.render()
         end
         ";
@@ -78,8 +78,8 @@ fn inherent_impl_on_concrete_generic_diagnoses_mismatched_receiver() {
 #[test]
 fn disjoint_method_names_on_specialized_and_generic_targets_coexist() {
     // The "extend"-style model is permissive about *non-overlapping*
-    // methods: `impl Bag<Int> { fn render }` and
-    // `impl Bag<T> { fn snapshot }` define different methods, so
+    // methods: `impl Bag<Int> { def render }` and
+    // `impl Bag<T> { def snapshot }` define different methods, so
     // both register cleanly.
     let source = "
         struct Bag<T>
@@ -87,18 +87,18 @@ fn disjoint_method_names_on_specialized_and_generic_targets_coexist() {
         end
 
         extend Bag<T>
-          fn snapshot(self) -> Bag<T>
+          def snapshot(self) -> Bag<T>
             self
           end
         end
 
         extend Bag<Int>
-          fn render(self) -> Int
+          def render(self) -> Int
             self.item
           end
         end
 
-        fn use_bag() -> Int
+        def use_bag() -> Int
           Bag{item: 1}.render()
         end
         ";
@@ -108,7 +108,7 @@ fn disjoint_method_names_on_specialized_and_generic_targets_coexist() {
 
 #[test]
 fn duplicate_inherent_method_across_impls_diagnoses() {
-    // `impl Bag<Int> { fn render }` and `impl Bag<T> { fn render }`
+    // `impl Bag<Int> { def render }` and `impl Bag<T> { def render }`
     // both register `[Bag, render]`. The registry rejects the
     // second insertion (collision keyed by target head + method
     // name).
@@ -118,13 +118,13 @@ fn duplicate_inherent_method_across_impls_diagnoses() {
         end
 
         extend Bag<T>
-          fn render(self) -> Int
+          def render(self) -> Int
             0
           end
         end
 
         extend Bag<Int>
-          fn render(self) -> Int
+          def render(self) -> Int
             self.item
           end
         end
@@ -144,7 +144,7 @@ fn distinct_concrete_specializations_share_method_name_diagnose_collision() {
     // note.
     let source = "
         protocol Render
-          fn render(self) -> Int
+          def render(self) -> Int
         end
 
         struct Bag<T>
@@ -152,13 +152,13 @@ fn distinct_concrete_specializations_share_method_name_diagnose_collision() {
         end
 
         impl Render for Bag<Int>
-          fn render(self) -> Int
+          def render(self) -> Int
             0
           end
         end
 
         impl Render for Bag<String>
-          fn render(self) -> Int
+          def render(self) -> Int
             1
           end
         end
@@ -174,7 +174,7 @@ fn trait_impl_on_concrete_specialization_satisfies_call_site_bounds() {
     // accepting `T: Render` accepts `Bag<Int>`.
     let source = "
         protocol Render
-          fn render(self) -> Int
+          def render(self) -> Int
         end
 
         struct Bag<T>
@@ -182,12 +182,12 @@ fn trait_impl_on_concrete_specialization_satisfies_call_site_bounds() {
         end
 
         impl Render for Bag<Int>
-          fn render(self) -> Int
+          def render(self) -> Int
             self.item
           end
         end
 
-        fn show<T: Render>(value: T) -> Int
+        def show<T: Render>(value: T) -> Int
           value.render()
         end
 

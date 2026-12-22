@@ -116,7 +116,7 @@ fn match_binding_stamps_local_id() {
 #[test]
 fn match_with_diverging_arms_resolves_to_else_type() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           match 1
             1 -> return 10
             _ -> 20
@@ -226,7 +226,7 @@ fn match_guarded_enum_arm_does_not_count_as_coverage() {
           Green
         end
 
-        fn pick(c: Color) -> Int
+        def pick(c: Color) -> Int
           match c
             Color.Red when 1 > 0 -> 1
             Color.Green -> 2
@@ -256,7 +256,7 @@ fn match_unit_only_enum_no_catch_all_resolves() {
           Green
         end
 
-        fn pick(c: Color) -> Int
+        def pick(c: Color) -> Int
           match c
             Color.Red -> 1
             Color.Green -> 2
@@ -278,7 +278,7 @@ fn match_enum_missing_variant_diagnoses() {
           Blue
         end
 
-        fn pick(c: Color) -> Int
+        def pick(c: Color) -> Int
           match c
             Color.Red -> 1
             Color.Green -> 2
@@ -296,7 +296,7 @@ fn match_enum_tuple_binding_stamps_local_id() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Box.Some(x) -> x
             Box.None -> 0
@@ -331,7 +331,7 @@ fn match_enum_tuple_arity_mismatch_diagnoses() {
           None
         end
 
-        fn first(b: Box) -> Int
+        def first(b: Box) -> Int
           match b
             Box.Pair(x) -> x
             Box.None -> 0
@@ -362,7 +362,7 @@ fn match_or_of_enum_units_resolves() {
           Reload
         end
 
-        fn classify(e: Lifecycle) -> Int
+        def classify(e: Lifecycle) -> Int
           match e
             Lifecycle.Shutdown | Lifecycle.Interrupt -> 0
             Lifecycle.Reload -> 1
@@ -509,7 +509,7 @@ fn match_struct_partial_omitted_fields_match_anything() {
           y: Int
         end
 
-        fn classify(p: Point) -> Int
+        def classify(p: Point) -> Int
           match p
             Point{x: 5} -> 1
             Point{y: 9} -> 2
@@ -534,7 +534,7 @@ fn match_nested_struct_inside_enum_tuple_resolves() {
           y: Int
         end
 
-        fn label(op: Option<Point>) -> Int
+        def label(op: Option<Point>) -> Int
           match op
             Option.Some(Point{x: 5}) -> 1
             Option.Some(Point{x: x, y: y}) -> x + y
@@ -559,7 +559,7 @@ fn match_enum_tuple_literal_payload_resolves() {
           Number(Int)
         end
 
-        fn classify(t: TokenKind) -> Int
+        def classify(t: TokenKind) -> Int
           match t
             TokenKind.Ident(\"and\") -> 1
             TokenKind.Ident(_n) -> 2
@@ -577,7 +577,7 @@ fn match_enum_tuple_literal_payload_resolves() {
 #[test]
 fn match_enum_tuple_with_literal_payload_requires_full_variant_coverage() {
     let source = "
-        fn classify(op: Option<Int>) -> Int
+        def classify(op: Option<Int>) -> Int
           match op
             Option.Some(5) -> 1
             Option.None -> 0
@@ -597,7 +597,7 @@ fn match_enum_struct_with_literal_field_requires_full_variant_coverage() {
           Circle{r: Int}
         end
 
-        fn classify(s: Shape) -> Int
+        def classify(s: Shape) -> Int
           match s
             Shape.Rect{w: 1, h: 2} -> 10
             Shape.Circle{r: r} -> r
@@ -617,7 +617,7 @@ fn match_nested_enum_payload_requires_full_outer_variant_coverage() {
           Green
         end
 
-        fn classify(op: Option<Color>) -> Int
+        def classify(op: Option<Color>) -> Int
           match op
             Option.Some(Color.Red) -> 1
             Option.None -> 0
@@ -632,7 +632,7 @@ fn match_nested_enum_payload_requires_full_outer_variant_coverage() {
 #[test]
 fn match_guarded_full_payload_does_not_exhaust_outer_variant() {
     let source = "
-        fn classify(op: Option<Int>) -> Int
+        def classify(op: Option<Int>) -> Int
           match op
             Option.Some(value) when value > 0 -> value
             Option.None -> 0
@@ -656,7 +656,7 @@ fn match_some_with_distinct_enum_payloads_does_not_warn_unreachable() {
           Green
         end
 
-        fn classify(op: Option<Color>) -> Int
+        def classify(op: Option<Color>) -> Int
           match op
             Option.Some(Color.Red) -> 1
             Option.Some(Color.Green) -> 2
@@ -678,7 +678,7 @@ fn match_some_with_distinct_enum_payloads_does_not_warn_unreachable() {
 #[test]
 fn match_some_binding_then_none_exhausts_without_catch_all() {
     let source = "
-        fn classify(op: Option<Int>) -> Int
+        def classify(op: Option<Int>) -> Int
           match op
             Option.Some(_) -> 1
             Option.None -> 0
@@ -706,7 +706,7 @@ fn match_some_binding_then_narrow_some_warns_unreachable() {
           Green
         end
 
-        fn classify(op: Option<Color>) -> Int
+        def classify(op: Option<Color>) -> Int
           match op
             Option.Some(x) -> 1
             Option.Some(Color.Red) -> 2
@@ -731,7 +731,7 @@ fn match_distinct_some_literal_payloads_require_full_variant_coverage() {
     // `Some(1)` and `Some(2)` narrow on disjoint primitive
     // literals but do not cover every possible `Some`.
     let source = "
-        fn classify(op: Option<Int>) -> Int
+        def classify(op: Option<Int>) -> Int
           match op
             Option.Some(1) -> 1
             Option.Some(2) -> 2
@@ -750,7 +750,7 @@ fn match_enum_tuple_with_bindings_only_still_covers_variant() {
     // Some, since bindings are catch-alls. The match is exhaustive
     // without an extra catch-all arm.
     let source = "
-        fn classify(op: Option<Int>) -> Int
+        def classify(op: Option<Int>) -> Int
           match op
             Option.Some(x) -> x
             Option.None -> 0
@@ -797,7 +797,7 @@ fn match_enum_struct_destructure_binds_resolve() {
           Circle{r: Int}
         end
 
-        fn area(s: Shape) -> Int
+        def area(s: Shape) -> Int
           match s
             Shape.Rect{w: w, h: h} -> w * h
             Shape.Circle{r: r} -> r * r
@@ -887,7 +887,7 @@ fn match_duplicate_enum_variant_arm_warns_unreachable() {
           Green
         end
 
-        fn pick(c: Color) -> Int
+        def pick(c: Color) -> Int
           match c
             Color.Red -> 1
             Color.Red -> 11
@@ -955,7 +955,7 @@ fn match_missing_variant_diagnostic_carries_hint() {
           Blue
         end
 
-        fn pick(c: Color) -> Int
+        def pick(c: Color) -> Int
           match c
             Color.Red -> 1
             Color.Green -> 2
@@ -1039,7 +1039,7 @@ fn match_constructor_unit_resolves() {
           None
         end
 
-        fn pick(b: Box) -> Int
+        def pick(b: Box) -> Int
           match b
             None -> 0
             Box.Some(x) -> x
@@ -1068,7 +1068,7 @@ fn match_constructor_tuple_resolves_and_binds() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Some(x) -> x
             None -> 0
@@ -1106,7 +1106,7 @@ fn match_constructor_unknown_variant_diagnoses() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Foo(x) -> x
             _ -> 0
@@ -1126,7 +1126,7 @@ fn match_constructor_arity_mismatch_diagnoses() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Some(x, y) -> x + y
             _ -> 0
@@ -1146,7 +1146,7 @@ fn match_constructor_struct_variant_diagnoses() {
           Circle(Int)
         end
 
-        fn area(s: Shape) -> Int
+        def area(s: Shape) -> Int
           match s
             Rect(w) -> w
             _ -> 0
@@ -1177,7 +1177,7 @@ fn match_constructor_unit_variant_with_payload_diagnoses() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             None(x) -> x
             _ -> 0
@@ -1363,7 +1363,7 @@ fn match_nested_enum_payload_arms_combine_into_outer_coverage() {
           Green
         end
 
-        fn classify(op: Option<Color>) -> Int
+        def classify(op: Option<Color>) -> Int
           match op
             Option.Some(Color.Red) -> 1
             Option.Some(Color.Green) -> 2
@@ -1386,7 +1386,7 @@ fn match_nested_result_error_split_by_payload_is_exhaustive() {
           ProcessDown
         end
 
-        fn classify(r: Result<Int, CallError>) -> Int
+        def classify(r: Result<Int, CallError>) -> Int
           match r
             Result.Ok(v) -> v
             Result.Err(CallError.Timeout) -> -1
@@ -1409,7 +1409,7 @@ fn match_nested_missing_case_reports_witness_pattern() {
           Green
         end
 
-        fn classify(op: Option<Color>) -> Int
+        def classify(op: Option<Color>) -> Int
           match op
             Option.Some(Color.Red) -> 1
             Option.None -> 0
@@ -1427,7 +1427,7 @@ fn match_nested_missing_case_reports_witness_pattern() {
 #[test]
 fn match_bool_tuple_arms_combine_without_catch_all() {
     let source = "
-        fn classify(flags: (Bool, Bool)) -> Int
+        def classify(flags: (Bool, Bool)) -> Int
           match flags
             (true, true) -> 3
             (true, false) -> 2
@@ -1445,7 +1445,7 @@ fn match_bool_tuple_arms_combine_without_catch_all() {
 #[test]
 fn match_tuple_missing_case_reports_positional_witness() {
     let source = "
-        fn classify(flags: (Bool, Bool)) -> Int
+        def classify(flags: (Bool, Bool)) -> Int
           match flags
             (true, _) -> 1
             (false, true) -> 2
@@ -1465,7 +1465,7 @@ fn match_struct_bool_fields_combine_and_report_named_witness() {
           b: Bool
         end
 
-        fn classify(f: Flags) -> Int
+        def classify(f: Flags) -> Int
           match f
             Flags{a: true} -> 1
             Flags{a: false, b: true} -> 2
@@ -1489,7 +1489,7 @@ fn match_or_pattern_alternatives_each_count_toward_coverage() {
           Blue
         end
 
-        fn classify(c: Color) -> Int
+        def classify(c: Color) -> Int
           match c
             Color.Red | Color.Green -> 1
             Color.Blue -> 2
@@ -1511,7 +1511,7 @@ fn match_nested_full_coverage_makes_later_payload_arm_unreachable() {
           Green
         end
 
-        fn classify(op: Option<Color>) -> Int
+        def classify(op: Option<Color>) -> Int
           match op
             Option.Some(Color.Red) -> 1
             Option.Some(Color.Green) -> 2
@@ -1540,7 +1540,7 @@ fn match_guarded_nested_arm_does_not_count_toward_coverage() {
           Green
         end
 
-        fn classify(op: Option<Color>) -> Int
+        def classify(op: Option<Color>) -> Int
           match op
             Option.Some(Color.Red) -> 1
             Option.Some(Color.Green) when 1 > 0 -> 2
@@ -1675,7 +1675,7 @@ fn match_many_missing_cases_lists_three_then_counts_the_rest() {
           Stars
         end
 
-        fn classify(s: Suit) -> Int
+        def classify(s: Suit) -> Int
           match s
             Suit.Clubs -> 1
           end

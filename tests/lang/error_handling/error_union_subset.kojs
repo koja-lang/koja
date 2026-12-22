@@ -14,7 +14,7 @@ enum AuthError
   Denied(String)
 end
 
-fn narrow(mode: Int) -> Int ! ParseError | NetError
+def narrow(mode: Int) -> Int ! ParseError | NetError
   if mode == 1
     fail ParseError.BadDigit("x")
   end
@@ -26,7 +26,7 @@ fn narrow(mode: Int) -> Int ! ParseError | NetError
   mode
 end
 
-fn wide_try(mode: Int) -> Int ! ParseError | NetError | AuthError
+def wide_try(mode: Int) -> Int ! ParseError | NetError | AuthError
   if mode == 3
     fail AuthError.Denied("nope")
   end
@@ -34,11 +34,11 @@ fn wide_try(mode: Int) -> Int ! ParseError | NetError | AuthError
   try narrow(mode)
 end
 
-fn wide_rescue(mode: Int) -> Int ! ParseError | NetError | AuthError
+def wide_rescue(mode: Int) -> Int ! ParseError | NetError | AuthError
   narrow(mode) rescue e -> fail e
 end
 
-fn route(outcome: Result<Int, ParseError | NetError | AuthError>) -> String
+def route(outcome: Result<Int, ParseError | NetError | AuthError>) -> String
   match outcome
     Result.Ok(v) -> "ok #{v}"
     Result.Err(ParseError.BadDigit(s)) -> "parse #{s}"
@@ -57,7 +57,7 @@ IO.puts(route(wide_rescue(2)))
 # The same widening on a value, not an error: a `String | Int` flows
 # into a `String | Int | Bool` parameter and a typed binding sees the
 # member it started as.
-fn describe(value: String | Int | Bool) -> String
+def describe(value: String | Int | Bool) -> String
   match value
     s: String -> "string #{s}"
     i: Int -> "int #{i}"
@@ -65,7 +65,7 @@ fn describe(value: String | Int | Bool) -> String
   end
 end
 
-fn pick(flag: Bool) -> String | Int
+def pick(flag: Bool) -> String | Int
   if flag
     text: String | Int = "hello"
     return text

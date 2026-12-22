@@ -27,6 +27,6 @@ test "combined logical expressions"
   assert not (not true or false)
 end
 
-priv fn panic_bool -> Bool
+priv def panic_bool -> Bool
   Kernel.panic("short-circuited expression ran")
 end

@@ -87,22 +87,22 @@ struct Duration
     Seconds
   end
 
-  fn minus(self, other: Duration) -> Duration
-  fn new(value: Int, unit: Duration.Unit) -> Duration
-  fn plus(self, other: Duration) -> Duration
+  def minus(self, other: Duration) -> Duration
+  def new(value: Int, unit: Duration.Unit) -> Duration
+  def plus(self, other: Duration) -> Duration
 
-  fn to_hours(self) -> Int
-  fn to_microseconds(self) -> Int
-  fn to_milliseconds(self) -> Int
-  fn to_minutes(self) -> Int
-  fn to_nanoseconds(self) -> Int
-  fn to_seconds(self) -> Int
+  def to_hours(self) -> Int
+  def to_microseconds(self) -> Int
+  def to_milliseconds(self) -> Int
+  def to_minutes(self) -> Int
+  def to_nanoseconds(self) -> Int
+  def to_seconds(self) -> Int
 
-  fn zero?(self) -> Bool
+  def zero?(self) -> Bool
 end
 
 impl Equality for Duration
-  fn equals?(self, other: Duration) -> Bool
+  def equals?(self, other: Duration) -> Bool
 end
 ```
 
@@ -165,16 +165,16 @@ struct Instant
   nanoseconds: Int
 
   @doc "The current monotonic time."
-  fn now -> Instant
+  def now -> Instant
 
   @doc "Time since this instant."
-  fn elapsed(self) -> Duration
+  def elapsed(self) -> Duration
 
   @doc "Time from `earlier` to this instant. Zero if `earlier` is later."
-  fn since(self, earlier: Instant) -> Duration
+  def since(self, earlier: Instant) -> Duration
 
-  fn plus(self, d: Duration) -> Instant
-  fn minus(self, d: Duration) -> Instant
+  def plus(self, d: Duration) -> Instant
+  def minus(self, d: Duration) -> Instant
 end
 ```
 
@@ -226,11 +226,11 @@ smaller value after a CPU migration on some virtualized hosts.
 struct Timestamp
   since_epoch: Duration
 
-  fn minus(self, d: Duration) -> Timestamp
-  fn new(value: Int, unit: Duration.Unit) -> Timestamp
-  fn now -> Timestamp
-  fn plus(self, d: Duration) -> Timestamp
-  fn since(self, earlier: Timestamp) -> Duration
+  def minus(self, d: Duration) -> Timestamp
+  def new(value: Int, unit: Duration.Unit) -> Timestamp
+  def now -> Timestamp
+  def plus(self, d: Duration) -> Timestamp
+  def since(self, earlier: Timestamp) -> Duration
 end
 ```
 
@@ -301,10 +301,10 @@ Two externs replace one:
 
 ```koja
 @extern "C"
-priv fn koja_time_now_microseconds -> Int64
+priv def koja_time_now_microseconds -> Int64
 
 @extern "C"
-priv fn koja_time_monotonic_nanoseconds -> Int64
+priv def koja_time_monotonic_nanoseconds -> Int64
 ```
 
 `koja_time_now_millis` goes. The interpreter shims in

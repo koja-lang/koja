@@ -10,15 +10,15 @@ command, prints the result, and returns a `StopReason` whose
 struct App: Process<List<String>, (), String>
   args: List<String>
 
-  fn start(config: List<String>) -> Self ! StopReason
+  def start(config: List<String>) -> Self ! StopReason
     App{args: config}
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<String>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     match Cli.dispatch(self.args)
       Result.Ok(output) ->
         IO.puts(output)

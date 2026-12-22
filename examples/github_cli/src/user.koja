@@ -16,7 +16,7 @@ struct User
   name: String
   public_repos: Int
 
-  fn from_json(value: Value) -> User
+  def from_json(value: Value) -> User
     User{
       bio: Fields.text(value, "bio"),
       blog: Fields.text(value, "blog"),

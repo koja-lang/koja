@@ -44,8 +44,8 @@ seal                 assert AST and registry invariants
 The order is forced by data dependencies, not preference. Each pass is a
 single function (`pub(crate)`) called by `program::check_program`.
 
-Script-mode files (top-level expressions, no surrounding `fn`) keep their
-statements on `File.body`. There is no synthetic `fn main` wrapper:
+Script-mode files (top-level expressions, no surrounding `def`) keep their
+statements on `File.body`. There is no synthetic `def main` wrapper:
 `resolve` and `seal` walk `File.body` directly, and the IR layer's
 `lower_script` consumes that shape. Project-mode files leave `File.body` as
 `None`. Their work lives in `File.items[Function]`.

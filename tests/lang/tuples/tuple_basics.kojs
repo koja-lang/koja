@@ -40,7 +40,7 @@ IO.puts("value: #{nested}")
 IO.puts(nested.format())
 
 # Tuples returned from functions, consumed by destructuring.
-fn min_max(values: List<Int>) -> (Int, Int)
+def min_max(values: List<Int>) -> (Int, Int)
   lo = 999
   hi = -999
 

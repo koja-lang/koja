@@ -12,7 +12,7 @@ use crate::runtime::{declare_malloc_extern, declare_memset_extern};
 use super::INITIAL_CAPACITY;
 use super::util::call_malloc;
 
-/// `fn new() -> Self`: allocate the entries + states buffers and
+/// `def new() -> Self`: allocate the entries + states buffers and
 /// initialize state to `EMPTY`. Same shape for `Map.new` and
 /// `Set.new`, the only knob is `entry_size`.
 pub(crate) fn emit_new<'ctx>(ctx: &EmitContext<'ctx>, entry_size: u64) -> Result<(), LlvmError> {
@@ -46,7 +46,7 @@ pub(crate) fn emit_new<'ctx>(ctx: &EmitContext<'ctx>, entry_size: u64) -> Result
     ret(ctx, result.into())
 }
 
-/// `fn length(self) -> Int`: return the `length` field. Both
+/// `def length(self) -> Int`: return the `length` field. Both
 /// collections.
 pub(crate) fn emit_length<'ctx>(
     ctx: &EmitContext<'ctx>,
@@ -58,7 +58,7 @@ pub(crate) fn emit_length<'ctx>(
     ret(ctx, len.into())
 }
 
-/// `fn empty?(self) -> Bool`: check `length == 0`. Both
+/// `def empty?(self) -> Bool`: check `length == 0`. Both
 /// collections.
 pub(crate) fn emit_empty_q<'ctx>(
     ctx: &EmitContext<'ctx>,

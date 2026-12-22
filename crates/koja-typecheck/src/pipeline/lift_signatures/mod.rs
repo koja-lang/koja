@@ -113,7 +113,7 @@ pub(super) type ProtocolBodies =
 
 /// Whether a function being lifted may declare a `self` receiver
 /// and how to type it. `Receiver { receiver, self_override }`
-/// covers every shape that has a `self`: `fn` declared inside a
+/// covers every shape that has a `self`: `def` declared inside a
 /// `struct`/`enum` body, an inherent `impl` block, or a trait
 /// `impl P for T` block. The type-param scope always anchors at
 /// the receiver's id.

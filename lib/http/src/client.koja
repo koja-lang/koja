@@ -16,7 +16,7 @@ priv const READ_SIZE: Int = 8192
 Sends a DELETE request to the given URL. See `request` for the
 timeout and the errors.
 """
-fn delete(
+def delete(
   url: String,
   headers: Headers,
   timeout: Option<Duration> = Option.None,
@@ -29,7 +29,7 @@ end
 Sends a GET request to the given URL. See `request` for the timeout
 and the errors.
 """
-fn get(url: String, timeout: Option<Duration> = Option.None)
+def get(url: String, timeout: Option<Duration> = Option.None)
   -> Response ! Error | SocketError | IOError | TLSError
 
   try request(Method.Get, url, Headers.new(), "", timeout)
@@ -39,7 +39,7 @@ end
 Sends a HEAD request to the given URL. The response has no body. See
 `request` for the timeout and the errors.
 """
-fn head(url: String, timeout: Option<Duration> = Option.None)
+def head(url: String, timeout: Option<Duration> = Option.None)
   -> Response ! Error | SocketError | IOError | TLSError
 
   try request(Method.Head, url, Headers.new(), "", timeout)
@@ -49,7 +49,7 @@ end
 Sends an OPTIONS request to the given URL. See `request` for the
 timeout and the errors.
 """
-fn options(url: String, timeout: Option<Duration> = Option.None)
+def options(url: String, timeout: Option<Duration> = Option.None)
   -> Response ! Error | SocketError | IOError | TLSError
 
   try request(Method.Options, url, Headers.new(), "", timeout)
@@ -59,7 +59,7 @@ end
 Sends a PATCH request to the given URL with a body. See `request` for
 the timeout and the errors.
 """
-fn patch(
+def patch(
   url: String,
   body: Binary | String,
   headers: Headers,
@@ -73,7 +73,7 @@ end
 Sends a POST request to the given URL with a body. See `request` for
 the timeout and the errors.
 """
-fn post(
+def post(
   url: String,
   body: Binary | String,
   headers: Headers,
@@ -87,7 +87,7 @@ end
 Sends a PUT request to the given URL with a body. See `request` for
 the timeout and the errors.
 """
-fn put(
+def put(
   url: String,
   body: Binary | String,
   headers: Headers,
@@ -127,7 +127,7 @@ match HTTP.get("https://example.com")
 end
 ```
 """
-fn request(
+def request(
   method: Method,
   url: String,
   headers: Headers,
@@ -171,7 +171,7 @@ end
 
 # Fails when a response declares a body that is larger than the
 # limit, so the client rejects the body before its bytes arrive.
-priv fn check_declared_length(method: Method, response: Response) ! Error
+priv def check_declared_length(method: Method, response: Response) ! Error
   if bodiless?(method, response.status)
     return
   end
@@ -185,7 +185,7 @@ end
 
 # Closes a socket whose request is over. The request already has its
 # result, so a failed close changes nothing.
-priv fn discard(socket: TCPSocket)
+priv def discard(socket: TCPSocket)
   match socket.close()
     _ -> ()
   end
@@ -193,7 +193,7 @@ end
 
 # Runs one request on a new connection, and closes the connection in
 # every case.
-priv fn exchange(
+priv def exchange(
   plain: TCPSocket,
   host: String,
   secure: Bool,
@@ -217,7 +217,7 @@ priv fn exchange(
 end
 
 # Turns `TCP_NODELAY` on, then starts TLS when the URL asks for it.
-priv fn prepare(
+priv def prepare(
   plain: TCPSocket,
   host: String,
   secure: Bool,
@@ -238,7 +238,7 @@ end
 
 # Returns the time left before the deadline, for the next network
 # call. Fails with `Error.Timeout` when the deadline has passed.
-priv fn remaining(deadline: Option<Instant>) -> Option<Duration> ! Error
+priv def remaining(deadline: Option<Instant>) -> Option<Duration> ! Error
   match deadline
     Option.Some(limit) ->
       now = Instant.now()
@@ -256,7 +256,7 @@ end
 
 # Maps a connect that timed out to `Error.Timeout`, so a caller sees
 # one timeout for the whole request.
-priv fn socket_cause(e: SocketError) -> Error | SocketError
+priv def socket_cause(e: SocketError) -> Error | SocketError
   if e == SocketError.TimedOut
     return Error.Timeout
   end
@@ -266,7 +266,7 @@ end
 
 # Maps a read, a write, or a handshake that timed out to
 # `Error.Timeout`, so a caller sees one timeout for the whole request.
-priv fn stream_cause(e: IOError | TLSError) -> Error | IOError | TLSError
+priv def stream_cause(e: IOError | TLSError) -> Error | IOError | TLSError
   match e
     io_error: IOError ->
       if io_error == IOError.TimedOut
@@ -283,8 +283,11 @@ end
 # Writes the request, then reads the response through a parser until
 # the response is complete. Joins the pieces of the body, and fails
 # when the body passes the limit.
-priv fn transfer(socket: TCPSocket, message: Request, deadline: Option<Instant>)
-  -> Response ! Error | IOError | TLSError
+priv def transfer(
+  socket: TCPSocket,
+  message: Request,
+  deadline: Option<Instant>,
+) -> Response ! Error | IOError | TLSError
 
   limit = try remaining(deadline)
 
@@ -331,7 +334,7 @@ priv fn transfer(socket: TCPSocket, message: Request, deadline: Option<Instant>)
   received
 end
 
-priv fn uri_error_message(error: URIError, url: String) -> String
+priv def uri_error_message(error: URIError, url: String) -> String
   match error
     URIError.InvalidPercentEncoding(part) ->
       "invalid percent encoding '#{part}' in URL: #{url}"

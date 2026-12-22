@@ -54,12 +54,12 @@ fn method_on_nested_struct_dispatches() {
         end
 
         extend Outer.Inner
-          fn doubled(self) -> Int
+          def doubled(self) -> Int
             self.x * 2
           end
         end
 
-        fn main() -> Int
+        def main() -> Int
           Outer.Inner{x: 21}.doubled()
         end
         ",
@@ -103,12 +103,12 @@ fn deeply_nested_struct_formats_and_dispatches() {
         end
 
         extend A.B.C
-          fn tripled(self) -> Int
+          def tripled(self) -> Int
             self.x * 3
           end
         end
 
-        fn main() -> Int
+        def main() -> Int
           A.B.C{x: 14}.tripled()
         end
         ",
@@ -124,7 +124,7 @@ fn nested_protocols_in_both_spellings_dispatch() {
           day: Int
 
           protocol Format
-            fn format_date(self, date: Date) -> String
+            def format_date(self, date: Date) -> String
           end
         end
 
@@ -133,7 +133,7 @@ fn nested_protocols_in_both_spellings_dispatch() {
         end
 
         protocol Clock.Format
-          fn format_clock(self, clock: Clock) -> String
+          def format_clock(self, clock: Clock) -> String
         end
 
         enum ISO8601
@@ -141,22 +141,22 @@ fn nested_protocols_in_both_spellings_dispatch() {
         end
 
         impl Date.Format for ISO8601
-          fn format_date(self, date: Date) -> String
+          def format_date(self, date: Date) -> String
             \"day #{date.day}\"
           end
         end
 
         impl Clock.Format for ISO8601
-          fn format_clock(self, clock: Clock) -> String
+          def format_clock(self, clock: Clock) -> String
             \"hour #{clock.hour}\"
           end
         end
 
-        fn render<F: Date.Format>(date: Date, formatter: F) -> String
+        def render<F: Date.Format>(date: Date, formatter: F) -> String
           formatter.format_date(date)
         end
 
-        fn render_clock<F: Clock.Format>(clock: Clock, formatter: F) -> String
+        def render_clock<F: Clock.Format>(clock: Clock, formatter: F) -> String
           formatter.format_clock(clock)
         end
 

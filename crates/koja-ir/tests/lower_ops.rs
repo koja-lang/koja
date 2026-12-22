@@ -287,7 +287,7 @@ fn float_arithmetic_lowers_with_float64_operand_type() {
 
 #[test]
 fn call_arg_uint8_coerces_literal_to_const_uint8() {
-    let script = lower("fn take(x: UInt8) -> Unit\n  ()\nend\n\ntake(255)\n");
+    let script = lower("def take(x: UInt8) -> Unit\n  ()\nend\n\ntake(255)\n");
     let block = sole_block(&script);
     assert!(
         block.instructions.iter().any(|i| matches!(
@@ -335,7 +335,7 @@ fn struct_field_int8_coerces_literal_to_const_int8() {
 
 #[test]
 fn return_type_uint16_coerces_literal_to_const_uint16() {
-    let script = lower("fn answer -> UInt16\n  65_535\nend\n\nanswer()\n");
+    let script = lower("def answer -> UInt16\n  65_535\nend\n\nanswer()\n");
     let answer = script_function(&script, "answer");
     let block = entry_block(&answer.blocks);
     assert!(
@@ -353,7 +353,7 @@ fn return_type_uint16_coerces_literal_to_const_uint16() {
 
 #[test]
 fn return_type_float32_coerces_literal_to_const_float32() {
-    let script = lower("fn half -> Float32\n  0.5\nend\n\nhalf()\n");
+    let script = lower("def half -> Float32\n  0.5\nend\n\nhalf()\n");
     let half = script_function(&script, "half");
     let block = entry_block(&half.blocks);
     assert!(
@@ -371,7 +371,7 @@ fn return_type_float32_coerces_literal_to_const_float32() {
 
 #[test]
 fn tuple_literal_element_coerces_before_tuple_init() {
-    let script = lower("fn sample -> (UInt8, String)\n  (255, \"narrow\")\nend\n\nsample()\n");
+    let script = lower("def sample -> (UInt8, String)\n  (255, \"narrow\")\nend\n\nsample()\n");
     let sample = script_function(&script, "sample");
     let block = entry_block(&sample.blocks);
     assert!(

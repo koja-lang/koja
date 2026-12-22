@@ -8,46 +8,46 @@ builtin Set<T: Hash & Equality>
   Returns `true` if the set contains no elements.
   """
   @intrinsic
-  fn empty?(self) -> Bool
+  def empty?(self) -> Bool
 
   @doc """
   Returns `true` if the set contains the given item.
   """
   @intrinsic
-  fn has?(self, item: T) -> Bool
+  def has?(self, item: T) -> Bool
 
   @doc """
   Adds the given item to the set and returns the updated set.
   If the item is already present, the set is returned unchanged.
   """
   @intrinsic
-  fn insert(self, item: T) -> Set<T>
+  def insert(self, item: T) -> Set<T>
 
   @doc """
   Returns the number of elements in the set.
   """
   @intrinsic
-  fn length(self) -> Int
+  def length(self) -> Int
 
   @doc """
   Creates a new empty set with an initial capacity of 8.
   """
   @intrinsic
-  fn new -> Set<T>
+  def new -> Set<T>
 
   @doc """
   Removes the given item from the set and returns the updated set.
   If the item is not present, the set is returned unchanged.
   """
   @intrinsic
-  fn remove(self, item: T) -> Set<T>
+  def remove(self, item: T) -> Set<T>
 end
 
 impl Enumeration<T, Int> for Set<T>
   @doc """
   Returns the opaque cursor for the first set element.
   """
-  fn cursor(self) -> Int
+  def cursor(self) -> Int
     0
   end
 
@@ -56,14 +56,14 @@ impl Enumeration<T, Int> for Set<T>
   Iteration order is unspecified.
   """
   @intrinsic
-  fn next(self, cursor: Int) -> Option<(T, Int)>
+  def next(self, cursor: Int) -> Option<(T, Int)>
 end
 
 impl Equality for Set<T: Equality>
   @doc """
   Returns `true` if both sets contain the same elements.
   """
-  fn equals?(self, other: Self) -> Bool
+  def equals?(self, other: Self) -> Bool
     if self.length() != other.length()
       return false
     end
@@ -84,5 +84,5 @@ impl ListLiteral<T> for Set<T>
   naturally deduplicating.
   """
   @intrinsic
-  fn from_list(list: List<T>) -> Self
+  def from_list(list: List<T>) -> Self
 end

@@ -14,14 +14,14 @@ struct Summary
   @doc """
   `true` when nothing failed, crashed, or timed out.
   """
-  fn ok?(self) -> Bool
+  def ok?(self) -> Bool
     self.failed == 0 and self.crashed == 0 and self.timed_out == 0
   end
 
   @doc """
   Returns the summary with `outcome` counted.
   """
-  fn record(self, outcome: Outcome) -> Summary
+  def record(self, outcome: Outcome) -> Summary
     self.elapsed = self.elapsed.plus(outcome.elapsed())
 
     match outcome
@@ -38,7 +38,7 @@ struct Summary
   @doc """
   How many specs ran, whatever their outcome.
   """
-  fn total(self) -> Int
+  def total(self) -> Int
     self.passed + self.failed + self.skipped + self.crashed + self.timed_out
   end
 end

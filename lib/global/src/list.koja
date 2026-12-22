@@ -9,7 +9,7 @@ impl Enumeration<T, Int> for List<T>
   @doc """
   Returns the cursor for the first list element.
   """
-  fn cursor(self) -> Int
+  def cursor(self) -> Int
     0
   end
 
@@ -17,7 +17,7 @@ impl Enumeration<T, Int> for List<T>
   Returns the element at the cursor and the next cursor.
   """
   @intrinsic
-  fn next(self, cursor: Int) -> Option<(T, Int)>
+  def next(self, cursor: Int) -> Option<(T, Int)>
 end
 
 extend List<T>
@@ -25,19 +25,19 @@ extend List<T>
   Returns the number of elements in the list.
   """
   @intrinsic
-  fn length(self) -> Int
+  def length(self) -> Int
 
   @doc """
   Returns the element at the given index, or `None` if out of bounds.
   """
   @intrinsic
-  fn get(self, index: Int) -> Option<T>
+  def get(self, index: Int) -> Option<T>
 
   @doc """
   Returns `true` if `f` returns `true` for every element.
   Returns `true` for an empty list.
   """
-  fn all?(self, f: (T -> Bool)) -> Bool
+  def all?(self, f: (T -> Bool)) -> Bool
     result = true
 
     for item in self
@@ -52,7 +52,7 @@ extend List<T>
   @doc """
   Returns `true` if `f` returns `true` for at least one element.
   """
-  fn any?(self, f: (T -> Bool)) -> Bool
+  def any?(self, f: (T -> Bool)) -> Bool
     result = false
 
     for item in self
@@ -68,25 +68,25 @@ extend List<T>
   Appends an element to the end of the list and returns the updated list.
   """
   @intrinsic
-  fn append(self, item: T) -> List<T>
+  def append(self, item: T) -> List<T>
 
   @doc """
   Appends all elements of `other` to the end of this list and returns the
   combined list.
   """
   @intrinsic
-  fn concat(self, other: List<T>) -> List<T>
+  def concat(self, other: List<T>) -> List<T>
 
   @doc """
   Returns `true` if the list contains no elements.
   """
   @intrinsic
-  fn empty?(self) -> Bool
+  def empty?(self) -> Bool
 
   @doc """
   Returns a new list containing only the elements for which `f` returns `true`.
   """
-  fn filter(self, f: (T -> Bool)) -> List<T>
+  def filter(self, f: (T -> Bool)) -> List<T>
     result: List<T> = List.new()
 
     for item in self
@@ -101,7 +101,7 @@ extend List<T>
   @doc """
   Returns the first element for which `f` returns `true`, or `None`.
   """
-  fn find(self, f: (T -> Bool)) -> Option<T>
+  def find(self, f: (T -> Bool)) -> Option<T>
     for item in self
       if f(item)
         return Option.Some(item)
@@ -114,14 +114,14 @@ extend List<T>
   @doc """
   Returns the first element, or `None` if the list is empty.
   """
-  fn first(self) -> Option<T>
+  def first(self) -> Option<T>
     self.get(0)
   end
 
   @doc """
   Returns the last element, or `None` if the list is empty.
   """
-  fn last(self) -> Option<T>
+  def last(self) -> Option<T>
     self.get(self.length() - 1)
   end
 
@@ -129,7 +129,7 @@ extend List<T>
   Returns a new list with `f` applied to each element. The closure may
   return a different type, producing a `List<U>` from a `List<T>`.
   """
-  fn map<U>(self, f: (T -> U)) -> List<U>
+  def map<U>(self, f: (T -> U)) -> List<U>
     result: List<U> = List.new()
 
     for item in self
@@ -143,20 +143,20 @@ extend List<T>
   Creates a new empty list.
   """
   @intrinsic
-  fn new -> List<T>
+  def new -> List<T>
 
   @doc """
   Removes the last element. Returns a tuple of the removed element (or `None`
   if empty) and the remaining list.
   """
   @intrinsic
-  fn pop(self) -> (Option<T>, List<T>)
+  def pop(self) -> (Option<T>, List<T>)
 
   @doc """
   Reduces the list to a single value by applying `f` to the accumulator
   and each element. `initial` is the starting accumulator value.
   """
-  fn reduce<U>(self, initial: U, f: (U, T -> U)) -> U
+  def reduce<U>(self, initial: U, f: (U, T -> U)) -> U
     acc = initial
 
     for item in self
@@ -171,12 +171,12 @@ extend List<T>
   Out-of-bounds indices are a no-op (returns the list unchanged).
   """
   @intrinsic
-  fn replace_at(self, index: Int, value: T) -> List<T>
+  def replace_at(self, index: Int, value: T) -> List<T>
 
   @doc """
   Returns a new list with the elements in reverse order.
   """
-  fn reverse(self) -> List<T>
+  def reverse(self) -> List<T>
     result: List<T> = List.new()
     i = self.length() - 1
 
@@ -197,7 +197,7 @@ extend List<T>
   Clamps to bounds -- never panics.
   """
   @intrinsic
-  fn slice(self, start: Int, count: Int) -> List<T>
+  def slice(self, start: Int, count: Int) -> List<T>
 end
 
 impl Equality for List<T: Equality>
@@ -205,7 +205,7 @@ impl Equality for List<T: Equality>
   Compares element by element. Two lists are equal when they have
   the same length and the elements at each index are equal.
   """
-  fn equals?(self, other: List<T>) -> Bool
+  def equals?(self, other: List<T>) -> Bool
     if self.length() != other.length()
       return false
     end
@@ -234,7 +234,7 @@ protocol ListLiteral<T>
   @doc """
   Builds `Self` from the elements of a list literal, in written order.
   """
-  fn from_list(list: List<T>) -> Self
+  def from_list(list: List<T>) -> Self
 end
 
 impl ListLiteral<T> for List<T>
@@ -242,5 +242,5 @@ impl ListLiteral<T> for List<T>
   Returns the list unchanged. `List<T>` is the default type for list literals.
   """
   @intrinsic
-  fn from_list(list: List<T>) -> Self
+  def from_list(list: List<T>) -> Self
 end

@@ -6,14 +6,14 @@ use common::*;
 fn short_closure_inline() {
     assert_fmt_script(
         "
-        fn apply(f: fn(Int) -> Int, x: Int) -> Int
+        def apply(f: fn(Int) -> Int, x: Int) -> Int
           f(x)
         end
 
         apply(x -> x * 2, 5)
         ",
         "
-        fn apply(f: (Int -> Int), x: Int) -> Int
+        def apply(f: (Int -> Int), x: Int) -> Int
           f(x)
         end
 
@@ -26,14 +26,14 @@ fn short_closure_inline() {
 fn zero_param_short_closure_round_trips() {
     assert_fmt_script(
         "
-        fn run(f: fn () -> Int) -> Int
+        def run(f: fn () -> Int) -> Int
           f()
         end
 
         run((  ) -> 42)
         ",
         "
-        fn run(f: (-> Int)) -> Int
+        def run(f: (-> Int)) -> Int
           f()
         end
 
@@ -161,12 +161,12 @@ fn sole_short_closure_arg_does_not_explode() {
     // hugged on one line rather than exploding the arg list.
     assert_fmt(
         r#"
-        fn f(opt: Option<Int>) -> Option<Int>
+        def f(opt: Option<Int>) -> Option<Int>
           some_extremely_long_receiver_variable_name_here.map(value -> value_plus_something)
         end
         "#,
         r#"
-        fn f(opt: Option<Int>) -> Option<Int>
+        def f(opt: Option<Int>) -> Option<Int>
           some_extremely_long_receiver_variable_name_here.map(value -> value_plus_something)
         end
         "#,
@@ -179,12 +179,12 @@ fn sole_block_closure_arg_hugs_and_breaks_internally() {
     // closure body, with `end)` closing both the closure and the call.
     assert_fmt(
         r#"
-        fn f(nums: List<Int>) -> List<Int>
+        def f(nums: List<Int>) -> List<Int>
           nums.map(fn (n: Int) -> Int compute_a_doubled_display_value_for_each_number(n) end)
         end
         "#,
         r#"
-        fn f(nums: List<Int>) -> List<Int>
+        def f(nums: List<Int>) -> List<Int>
           nums.map(fn (n: Int) -> Int
             compute_a_doubled_display_value_for_each_number(n)
           end)

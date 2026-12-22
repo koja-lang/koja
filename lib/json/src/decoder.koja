@@ -25,7 +25,7 @@ priv struct Decoder
   input: Binary
   size: Int
 
-  fn decode(input: String) -> Value ! String
+  def decode(input: String) -> Value ! String
     bytes = input.to_binary()
     d = Decoder{input: bytes, size: bytes.byte_size()}
 
@@ -39,7 +39,7 @@ priv struct Decoder
     value
   end
 
-  priv fn parse_value_at(self, pos: Int) -> (Value, Int) ! String
+  priv def parse_value_at(self, pos: Int) -> (Value, Int) ! String
     if pos >= self.size
       fail "unexpected end of input at position #{pos}"
     end
@@ -58,7 +58,7 @@ priv struct Decoder
     end
   end
 
-  priv fn parse_null(self, pos: Int) -> (Value, Int) ! String
+  priv def parse_null(self, pos: Int) -> (Value, Int) ! String
     if pos + 4 > self.size or self.text(pos, pos + 3) != "null"
       fail "expected 'null' at position #{pos}"
     end
@@ -66,7 +66,7 @@ priv struct Decoder
     (NULL, pos + 4)
   end
 
-  priv fn parse_bool(self, pos: Int) -> (Value, Int) ! String
+  priv def parse_bool(self, pos: Int) -> (Value, Int) ! String
     if pos + 4 <= self.size and self.text(pos, pos + 3) == "true"
       return (true, pos + 4)
     end
@@ -81,7 +81,7 @@ priv struct Decoder
   # Checks the number against the JSON grammar and keeps its text. The
   # caller picks the numeric type later, through `Number.to_int` or
   # `Number.to_float`.
-  priv fn parse_number(self, pos: Int) -> (Value, Int) ! String
+  priv def parse_number(self, pos: Int) -> (Value, Int) ! String
     i = pos
 
     if self.peek?(i, BYTE_MINUS)
@@ -121,7 +121,7 @@ priv struct Decoder
     (Number{text: self.text(pos, i - 1)}, i)
   end
 
-  priv fn consume_digits(self, start: Int) -> Int
+  priv def consume_digits(self, start: Int) -> Int
     i = start
 
     while i < self.size
@@ -135,12 +135,12 @@ priv struct Decoder
     i
   end
 
-  priv fn parse_string(self, pos: Int) -> (Value, Int) ! String
+  priv def parse_string(self, pos: Int) -> (Value, Int) ! String
     (string, next_pos) = try self.parse_raw_string(pos)
     (string, next_pos)
   end
 
-  priv fn parse_raw_string(self, pos: Int) -> (String, Int) ! String
+  priv def parse_raw_string(self, pos: Int) -> (String, Int) ! String
     if not self.peek?(pos, BYTE_QUOTE)
       fail "expected '\"' at position #{pos}"
     end
@@ -151,7 +151,7 @@ priv struct Decoder
   # Fast path for string contents. Scan for the closing quote and cut
   # the value out as one slice. Falls over to `scan_escaped` at the
   # first backslash.
-  priv fn scan_string(self, start: Int, open: Int) -> (String, Int) ! String
+  priv def scan_string(self, start: Int, open: Int) -> (String, Int) ! String
     i = start
 
     while i < self.size
@@ -174,7 +174,7 @@ priv struct Decoder
   # Slow path for strings containing escapes. Accumulate the slices
   # between escapes plus each unescaped character. `start` tracks the
   # beginning of the pending unflushed segment.
-  priv fn scan_escaped(self, seg_start: Int, pos: Int, open: Int, acc: String)
+  priv def scan_escaped(self, seg_start: Int, pos: Int, open: Int, acc: String)
     -> (String, Int) ! String
 
     start = seg_start
@@ -220,7 +220,7 @@ priv struct Decoder
     fail "unterminated string starting at position #{open}"
   end
 
-  priv fn parse_array(self, pos: Int) -> (Value, Int) ! String
+  priv def parse_array(self, pos: Int) -> (Value, Int) ! String
     i = self.skip_ws(pos + 1)
     items: List<Value> = List.new()
 
@@ -233,7 +233,7 @@ priv struct Decoder
 
   # One element per call. Recurses past each ',' with the elements
   # parsed so far and returns at ']'.
-  priv fn parse_array_elements(
+  priv def parse_array_elements(
     self,
     items: List<Value>,
     pos: Int,
@@ -262,7 +262,7 @@ priv struct Decoder
     try self.parse_array_elements(items, i + 1, arr_start)
   end
 
-  priv fn parse_object(self, pos: Int) -> (Value, Int) ! String
+  priv def parse_object(self, pos: Int) -> (Value, Int) ! String
     i = self.skip_ws(pos + 1)
     entries: List<(String, Value)> = List.new()
 
@@ -274,7 +274,7 @@ priv struct Decoder
   end
 
   # One entry per call, same recursion shape as parse_array_elements.
-  priv fn parse_object_entries(
+  priv def parse_object_entries(
     self,
     entries: List<(String, Value)>,
     pos: Int,
@@ -316,23 +316,23 @@ priv struct Decoder
   end
 
   # The byte at `pos`. Callers guarantee `pos` is in bounds.
-  priv fn byte(self, pos: Int) -> Int
+  priv def byte(self, pos: Int) -> Int
     self.input.at(pos).unwrap()
   end
 
-  priv fn digit?(b: Int) -> Bool
+  priv def digit?(b: Int) -> Bool
     b >= BYTE_ZERO and b <= BYTE_NINE
   end
 
-  priv fn digit_at?(self, pos: Int) -> Bool
+  priv def digit_at?(self, pos: Int) -> Bool
     pos >= 0 and pos < self.size and Decoder.digit?(self.byte(pos))
   end
 
-  priv fn peek?(self, pos: Int, expected: Int) -> Bool
+  priv def peek?(self, pos: Int, expected: Int) -> Bool
     pos >= 0 and pos < self.size and self.byte(pos) == expected
   end
 
-  priv fn skip_ws(self, pos: Int) -> Int
+  priv def skip_ws(self, pos: Int) -> Int
     i = pos
 
     while i < self.size
@@ -353,14 +353,14 @@ priv struct Decoder
   # The inclusive byte range `[start, stop]` as a String. The input
   # bytes come from a String and every cut point is an ASCII byte, so
   # the slice is always valid UTF-8.
-  priv fn text(self, start: Int, stop: Int) -> String
+  priv def text(self, start: Int, stop: Int) -> String
     match self.input.slice(Range{start: start, stop: stop}).to_string()
       Result.Ok(s) -> s
       Result.Err(_) -> ""
     end
   end
 
-  priv fn unescape(b: Int) -> Option<String>
+  priv def unescape(b: Int) -> Option<String>
     match b
       34 -> Option.Some("\"")
       47 -> Option.Some("/")

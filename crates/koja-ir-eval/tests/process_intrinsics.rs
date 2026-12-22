@@ -32,11 +32,11 @@ const BANK: &str = "
     end
 
     impl Process<Int, Int, Int> for Bank
-      fn start(config: Int) -> Result<Bank, Process.StopReason>
+      def start(config: Int) -> Result<Bank, Process.StopReason>
         Result.Ok(Bank{balance: config})
       end
 
-      fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Process.Step<Bank>
+      def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Process.Step<Bank>
         total = self.balance + msg
         ReplyTo.reply(from, total)
         Process.Step.Continue(Bank{balance: total})
@@ -50,11 +50,11 @@ const MUTE: &str = "
     end
 
     impl Process<Int, Int, Int> for Mute
-      fn start(config: Int) -> Result<Mute, Process.StopReason>
+      def start(config: Int) -> Result<Mute, Process.StopReason>
         Result.Ok(Mute{})
       end
 
-      fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Process.Step<Mute>
+      def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Process.Step<Mute>
         Process.Step.Continue(self)
       end
     end
@@ -69,15 +69,15 @@ fn cast_then_call_round_trips_through_spawned_process() {
         end
 
         impl Process<(), (), ()> for App
-          fn start(config: ()) -> Result<App, Process.StopReason>
+          def start(config: ()) -> Result<App, Process.StopReason>
             Result.Ok(App{{}})
           end
 
-          fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<App>
+          def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<App>
             Process.Step.Continue(self)
           end
 
-          fn run(self) -> Process.StopReason
+          def run(self) -> Process.StopReason
             bank = spawn Bank.start(0)
             bank.cast(10)
             bank.cast(5)
@@ -111,11 +111,11 @@ const LOGGER: &str = "
     end
 
     impl Process<(), Int, Int> for Logger
-      fn start(config: ()) -> Result<Logger, Process.StopReason>
+      def start(config: ()) -> Result<Logger, Process.StopReason>
         Result.Ok(Logger{})
       end
 
-      fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Process.Step<Logger>
+      def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Process.Step<Logger>
         Log.debug(\"from the child\", [\"n\": Log.Attribute.from(msg)])
         ReplyTo.reply(from, msg)
         Process.Step.Continue(self)
@@ -132,15 +132,15 @@ fn spawn_clones_the_log_configuration_into_the_child() {
         end
 
         impl Process<(), (), ()> for App
-          fn start(config: ()) -> Result<App, Process.StopReason>
+          def start(config: ()) -> Result<App, Process.StopReason>
             Result.Ok(App{{}})
           end
 
-          fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<App>
+          def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<App>
             Process.Step.Continue(self)
           end
 
-          fn run(self) -> Process.StopReason
+          def run(self) -> Process.StopReason
             early = spawn Logger.start(())
             capture = Log.Capture.start()
             Log.configure(Log.Config{{handlers: [capture.handler()], level: Log.Level.Debug}})
@@ -178,15 +178,15 @@ fn call_to_silent_process_times_out() {
         end
 
         impl Process<(), (), ()> for App
-          fn start(config: ()) -> Result<App, Process.StopReason>
+          def start(config: ()) -> Result<App, Process.StopReason>
             Result.Ok(App{{}})
           end
 
-          fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<App>
+          def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<App>
             Process.Step.Continue(self)
           end
 
-          fn run(self) -> Process.StopReason
+          def run(self) -> Process.StopReason
             worker = spawn Mute.start(0)
             result = worker.call(1, 25)
             match result
@@ -217,15 +217,15 @@ fn call_to_dead_process_reports_process_down() {
         end
 
         impl Process<(), (), ()> for App
-          fn start(config: ()) -> Result<App, Process.StopReason>
+          def start(config: ()) -> Result<App, Process.StopReason>
             Result.Ok(App{{}})
           end
 
-          fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<App>
+          def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<App>
             Process.Step.Continue(self)
           end
 
-          fn run(self) -> Process.StopReason
+          def run(self) -> Process.StopReason
             worker = spawn Mute.start(0)
             worker.kill()
             result = worker.call(1, 5000)
@@ -261,15 +261,15 @@ fn send_after_delivers_a_delayed_business_message() {
         end
 
         impl Process<(), Int, ()> for App
-          fn start(config: ()) -> Result<App, Process.StopReason>
+          def start(config: ()) -> Result<App, Process.StopReason>
             Result.Ok(App{})
           end
 
-          fn handle(self, msg: Int, from: Option<ReplyTo<()>>) -> Process.Step<App>
+          def handle(self, msg: Int, from: Option<ReplyTo<()>>) -> Process.Step<App>
             Process.Step.Continue(self)
           end
 
-          fn run(self) -> Process.StopReason
+          def run(self) -> Process.StopReason
             me: Ref<Int, ()> = Ref.self_ref()
             me.send_after(42, 1)
             receive

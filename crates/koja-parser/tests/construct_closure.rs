@@ -13,7 +13,7 @@ use common::{assert_hint_contains, first_function_expr, parse_failing_with};
 fn empty_closure_no_params() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           c = fn() -> Int
             42
           end
@@ -38,7 +38,7 @@ fn empty_closure_no_params() {
 fn closure_with_typed_params() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           add = fn(a: Int, b: Int) -> Int
             a + b
           end
@@ -66,7 +66,7 @@ fn closure_with_typed_params() {
 fn closure_with_inferred_params() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           c = fn(x, y)
             x + y
           end
@@ -97,7 +97,7 @@ fn closure_with_inferred_params() {
 fn closure_with_destructured_param_is_diagnosed() {
     let result = parse_failing_with(
         "
-        fn run
+        def run
           c = fn((a, b))
             a + b
           end
@@ -112,7 +112,7 @@ fn closure_with_destructured_param_is_diagnosed() {
 fn closure_without_return_type() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           c = fn(x)
             x
           end

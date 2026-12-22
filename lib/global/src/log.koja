@@ -39,34 +39,34 @@ struct Log
   Installs `config` on the calling process. Processes spawned after
   this call inherit it.
   """
-  fn configure(config: Log.Config)
+  def configure(config: Log.Config)
     LogRuntime.configure(config, rank(config.level))
   end
 
-  fn debug(message: String, attributes: Map<String, Log.Attribute> = [:])
+  def debug(message: String, attributes: Map<String, Log.Attribute> = [:])
     emit(Log.Level.Debug, message, attributes)
   end
 
-  fn error(message: String, attributes: Map<String, Log.Attribute> = [:])
+  def error(message: String, attributes: Map<String, Log.Attribute> = [:])
     emit(Log.Level.Error, message, attributes)
   end
 
-  fn info(message: String, attributes: Map<String, Log.Attribute> = [:])
+  def info(message: String, attributes: Map<String, Log.Attribute> = [:])
     emit(Log.Level.Info, message, attributes)
   end
 
-  fn trace(message: String, attributes: Map<String, Log.Attribute> = [:])
+  def trace(message: String, attributes: Map<String, Log.Attribute> = [:])
     emit(Log.Level.Trace, message, attributes)
   end
 
-  fn warn(message: String, attributes: Map<String, Log.Attribute> = [:])
+  def warn(message: String, attributes: Map<String, Log.Attribute> = [:])
     emit(Log.Level.Warn, message, attributes)
   end
 
   @doc """
   A logger whose records all carry `attributes`.
   """
-  fn with(attributes: Map<String, Log.Attribute>) -> Log.Logger
+  def with(attributes: Map<String, Log.Attribute>) -> Log.Logger
     Log.Logger{attributes: attributes}
   end
 end
@@ -81,23 +81,23 @@ the same as the static functions on `Log`.
 struct Log.Logger
   attributes: Map<String, Log.Attribute>
 
-  fn debug(self, message: String, attributes: Map<String, Log.Attribute> = [:])
+  def debug(self, message: String, attributes: Map<String, Log.Attribute> = [:])
     emit(Log.Level.Debug, message, merge(self.attributes, attributes))
   end
 
-  fn error(self, message: String, attributes: Map<String, Log.Attribute> = [:])
+  def error(self, message: String, attributes: Map<String, Log.Attribute> = [:])
     emit(Log.Level.Error, message, merge(self.attributes, attributes))
   end
 
-  fn info(self, message: String, attributes: Map<String, Log.Attribute> = [:])
+  def info(self, message: String, attributes: Map<String, Log.Attribute> = [:])
     emit(Log.Level.Info, message, merge(self.attributes, attributes))
   end
 
-  fn trace(self, message: String, attributes: Map<String, Log.Attribute> = [:])
+  def trace(self, message: String, attributes: Map<String, Log.Attribute> = [:])
     emit(Log.Level.Trace, message, merge(self.attributes, attributes))
   end
 
-  fn warn(self, message: String, attributes: Map<String, Log.Attribute> = [:])
+  def warn(self, message: String, attributes: Map<String, Log.Attribute> = [:])
     emit(Log.Level.Warn, message, merge(self.attributes, attributes))
   end
 
@@ -105,7 +105,7 @@ struct Log.Logger
   A logger that also carries `attributes`. A key already bound is
   replaced.
   """
-  fn with(self, attributes: Map<String, Log.Attribute>) -> Log.Logger
+  def with(self, attributes: Map<String, Log.Attribute>) -> Log.Logger
     Log.Logger{attributes: merge(self.attributes, attributes)}
   end
 end
@@ -114,7 +114,7 @@ end
 # `trace` costs nothing more. An enabled record copies the
 # configuration out of the slot and runs each handler here.
 @experimental
-priv fn emit(
+priv def emit(
   level: Log.Level,
   message: String,
   attributes: Map<String, Log.Attribute>,
@@ -150,7 +150,7 @@ end
 # of the `Warn` records that follow, one per failure, which go to the
 # handlers that succeeded.
 @experimental
-priv fn dispatch(
+priv def dispatch(
   handlers: List<(Log.Record -> ! Log.Error)>,
   record: Log.Record,
 )
@@ -186,7 +186,7 @@ end
 
 # `over` wins where both maps hold a key.
 @experimental
-priv fn merge(
+priv def merge(
   base: Map<String, Log.Attribute>,
   over: Map<String, Log.Attribute>,
 ) -> Map<String, Log.Attribute>
@@ -209,17 +209,17 @@ end
 @experimental
 priv struct LogRuntime
   @intrinsic
-  fn config -> Option<Log.Config>
+  def config -> Option<Log.Config>
 
   @intrinsic
-  fn configure(config: Log.Config, level: Int)
+  def configure(config: Log.Config, level: Int)
 
   @intrinsic
-  fn enter -> Bool
+  def enter -> Bool
 
   @intrinsic
-  fn leave
+  def leave
 
   @intrinsic
-  fn level -> Int
+  def level -> Int
 end

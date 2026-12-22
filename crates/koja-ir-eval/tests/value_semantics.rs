@@ -27,7 +27,7 @@ fn list_assignment_is_a_copy_not_an_alias() {
 #[test]
 fn list_is_unchanged_after_a_helper_mutates_its_own_binding() {
     let source = "
-        fn grow(xs: List<Int>) -> List<Int>
+        def grow(xs: List<Int>) -> List<Int>
           xs.append(99)
         end
 
@@ -75,7 +75,7 @@ fn alias_taken_before_a_tail_consumed_append_keeps_its_value() {
     // `ys` is still read after the append, so the twin must copy
     // rather than mutate the shared list.
     let source = "
-        fn build(n: Int, acc: List<Int>, seen: Int) -> Int
+        def build(n: Int, acc: List<Int>, seen: Int) -> Int
           if n == 0
             return seen
           end

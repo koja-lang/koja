@@ -14,7 +14,7 @@ pub(crate) const ERROR_IDENT: &str = "<error>";
 /// Selects the top-level grammar accepted by the parser.
 ///
 /// `ParseMode::File` (default) parses today's `.koja` compilation-unit
-/// grammar: only declarations (`fn`, `struct`, `enum`, `protocol`,
+/// grammar: only declarations (`def`, `struct`, `enum`, `protocol`,
 /// `impl`, `const`, ...) at the top level. `File.body` is always
 /// `None` in this mode.
 ///
@@ -22,7 +22,7 @@ pub(crate) const ERROR_IDENT: &str = "<error>";
 /// expressions, assignments, etc.) interleaved with declarations.
 /// Statements collect into `File.body = Some(...)` and stay there
 /// through typecheck. Downstream passes (`koja-ir::lower_script`)
-/// consume the body directly. There is no synthetic `fn main` wrapper.
+/// consume the body directly. There is no synthetic `def main` wrapper.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ParseMode {
     #[default]
@@ -415,7 +415,7 @@ impl Parser {
         }
 
         // Script-mode body is only `Some` when there's actually
-        // something to hoist. An empty `body` (`fn main; ... end`
+        // something to hoist. An empty `body` (`def main; ... end`
         // parsed in script mode) collapses to `None` so downstream
         // passes can tell "items-only script" apart from "script with
         // top-level statements" purely by the body shape.

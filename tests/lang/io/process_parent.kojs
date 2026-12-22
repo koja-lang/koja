@@ -16,14 +16,14 @@ struct Worker
 end
 
 impl Process<Worker, WorkerMsg, Int> for Worker
-  fn start(config: Worker) -> Result<Self, StopReason>
+  def start(config: Worker) -> Result<Self, StopReason>
     match Process.parent()
       Option.Some(parent_pid) -> Result.Ok(config)
       Option.None -> Result.Err(StopReason.Shutdown)
     end
   end
 
-  fn handle(self, msg: WorkerMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: WorkerMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
     Step.Continue(self)
   end
 end
@@ -42,13 +42,13 @@ struct Parent
 end
 
 impl Process<ParentConfig, ParentMsg, Pid> for Parent
-  fn start(config: ParentConfig) -> Result<Self, StopReason>
+  def start(config: ParentConfig) -> Result<Self, StopReason>
     "#{config.label}: started".print()
     worker = spawn Worker.start(Worker{})
     Result.Ok(Parent{worker: worker.pid()})
   end
 
-  fn handle(self, msg: ParentMsg, from: Option<ReplyTo<Pid>>) -> Step<Self>
+  def handle(self, msg: ParentMsg, from: Option<ReplyTo<Pid>>) -> Step<Self>
     match msg
       ParentMsg.GetWorker ->
         ReplyTo.reply(from, self.worker)
@@ -75,12 +75,12 @@ struct Watcher
 end
 
 impl Process<WatcherConfig, ExitSignal | Ready, Int> for Watcher
-  fn start(config: WatcherConfig) -> Result<Self, StopReason>
+  def start(config: WatcherConfig) -> Result<Self, StopReason>
     Process.monitor(config.target)
     Result.Ok(Watcher{label: config.label})
   end
 
-  fn handle(self, msg: ExitSignal | Ready, from: Option<ReplyTo<Int>>)
+  def handle(self, msg: ExitSignal | Ready, from: Option<ReplyTo<Int>>)
     -> Step<Self>
 
     match msg
@@ -102,7 +102,7 @@ impl Process<WatcherConfig, ExitSignal | Ready, Int> for Watcher
   end
 end
 
-fn observe_cascade(
+def observe_cascade(
   label: String,
   parent: Ref<ParentMsg, Pid>,
   stop_normally: Bool,

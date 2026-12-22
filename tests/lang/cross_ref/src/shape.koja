@@ -2,7 +2,7 @@ struct Shape
   origin: Point
   label: String
 
-  fn describe(self) -> String
+  def describe(self) -> String
     "#{self.label} at (#{self.origin.x}, #{self.origin.y})"
   end
 end

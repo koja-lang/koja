@@ -16,7 +16,7 @@ use common::{
 #[test]
 fn positive_int_literal_fits_call_arg_uint8() {
     let source = "
-        fn take(x: UInt8) -> Unit
+        def take(x: UInt8) -> Unit
           ()
         end
 
@@ -28,7 +28,7 @@ fn positive_int_literal_fits_call_arg_uint8() {
 #[test]
 fn negative_int_literal_fits_call_arg_int8() {
     let source = "
-        fn take(x: Int8) -> Unit
+        def take(x: Int8) -> Unit
           ()
         end
 
@@ -40,7 +40,7 @@ fn negative_int_literal_fits_call_arg_int8() {
 #[test]
 fn negative_int_literal_into_uint8_diagnoses_out_of_range() {
     let source = "
-        fn take(x: UInt8) -> Unit
+        def take(x: UInt8) -> Unit
           ()
         end
 
@@ -52,7 +52,7 @@ fn negative_int_literal_into_uint8_diagnoses_out_of_range() {
 #[test]
 fn hex_int_literal_fits_call_arg_uint8() {
     let source = "
-        fn take(x: UInt8) -> Unit
+        def take(x: UInt8) -> Unit
           ()
         end
 
@@ -64,7 +64,7 @@ fn hex_int_literal_fits_call_arg_uint8() {
 #[test]
 fn decimal_overflow_into_int8_diagnoses_out_of_range() {
     let source = "
-        fn take(x: Int8) -> Unit
+        def take(x: Int8) -> Unit
           ()
         end
 
@@ -124,7 +124,7 @@ fn enum_tuple_payload_int16_rejects_overflow_literal() {
 #[test]
 fn return_type_int8_accepts_fitting_literal() {
     let source = "
-        fn answer -> Int8
+        def answer -> Int8
           42
         end
         ";
@@ -134,7 +134,7 @@ fn return_type_int8_accepts_fitting_literal() {
 #[test]
 fn return_type_int8_rejects_overflow_literal() {
     let source = "
-        fn answer -> Int8
+        def answer -> Int8
           200
         end
         ";
@@ -164,7 +164,7 @@ fn const_initializer_uint8_rejects_negative_literal() {
 #[test]
 fn alias_int_accepts_negative_literal() {
     let source = "
-        fn take(x: Int) -> Unit
+        def take(x: Int) -> Unit
           ()
         end
 
@@ -176,7 +176,7 @@ fn alias_int_accepts_negative_literal() {
 #[test]
 fn alias_float_accepts_arbitrary_value() {
     let source = "
-        fn take(x: Float) -> Unit
+        def take(x: Float) -> Unit
           ()
         end
 
@@ -188,7 +188,7 @@ fn alias_float_accepts_arbitrary_value() {
 #[test]
 fn float32_accepts_round_trip_safe_literal() {
     let source = "
-        fn take(x: Float32) -> Unit
+        def take(x: Float32) -> Unit
           ()
         end
 
@@ -200,7 +200,7 @@ fn float32_accepts_round_trip_safe_literal() {
 #[test]
 fn float32_rejects_non_representable_literal() {
     let source = "
-        fn take(x: Float32) -> Unit
+        def take(x: Float32) -> Unit
           ()
         end
 
@@ -212,7 +212,7 @@ fn float32_rejects_non_representable_literal() {
 #[test]
 fn non_numeric_source_keeps_strict_type_mismatch() {
     let source = "
-        fn take(x: Int8) -> Unit
+        def take(x: Int8) -> Unit
           ()
         end
 
@@ -224,7 +224,7 @@ fn non_numeric_source_keeps_strict_type_mismatch() {
 #[test]
 fn pattern_literal_uint8_fits_subject_uint8() {
     let source = "
-        fn classify(x: UInt8) -> Int
+        def classify(x: UInt8) -> Int
           match x
             5 -> 1
             _ -> 0
@@ -240,7 +240,7 @@ fn pattern_literal_uint8_fits_subject_uint8() {
 #[test]
 fn pattern_literal_uint8_out_of_range_diagnoses() {
     let source = "
-        fn classify(x: UInt8) -> Int
+        def classify(x: UInt8) -> Int
           match x
             300 -> 1
             _ -> 0
@@ -256,7 +256,7 @@ fn pattern_literal_uint8_out_of_range_diagnoses() {
 #[test]
 fn pattern_literal_int8_negative_fits() {
     let source = "
-        fn classify(x: Int8) -> Int
+        def classify(x: Int8) -> Int
           match x
             -128 -> 1
             _ -> 0
@@ -272,7 +272,7 @@ fn pattern_literal_int8_negative_fits() {
 #[test]
 fn binary_eq_int8_with_int_literal_fits() {
     let source = "
-        fn check(x: Int8) -> Bool
+        def check(x: Int8) -> Bool
           x == 0
         end
 
@@ -285,7 +285,7 @@ fn binary_eq_int8_with_int_literal_fits() {
 #[test]
 fn binary_gte_int32_with_int_literal_fits() {
     let source = "
-        fn nonneg(fd: Int32) -> Bool
+        def nonneg(fd: Int32) -> Bool
           fd >= 0
         end
 
@@ -298,7 +298,7 @@ fn binary_gte_int32_with_int_literal_fits() {
 #[test]
 fn binary_eq_uint8_with_int_literal_out_of_range_diagnoses() {
     let source = "
-        fn check(x: UInt8) -> Bool
+        def check(x: UInt8) -> Bool
           x == 256
         end
 
@@ -319,7 +319,7 @@ fn binary_eq_uint8_with_int_literal_out_of_range_diagnoses() {
 #[test]
 fn binary_gt_float32_with_float_literal_fits() {
     let source = "
-        fn check(x: Float32) -> Bool
+        def check(x: Float32) -> Bool
           x > 1.5
         end
 
@@ -333,9 +333,9 @@ fn binary_gt_float32_with_float_literal_fits() {
 fn binary_gte_int64_with_int_literal_aliases() {
     let source = "
         @extern \"C\"
-        fn ext_returns_int64() -> Int64
+        def ext_returns_int64() -> Int64
 
-        fn check() -> Bool
+        def check() -> Bool
           result = ext_returns_int64()
           result >= 0
         end
@@ -352,9 +352,9 @@ fn result_ok_payload_int64_unifies_with_expected_int() {
     // though `T` was bound to `Int64` and the template says `Int`.
     let source = "
         @extern \"C\"
-        fn ext_returns_int64() -> Int64
+        def ext_returns_int64() -> Int64
 
-        fn write() -> Result<Int, String>
+        def write() -> Result<Int, String>
           result = ext_returns_int64()
           result >= 0 ? Result.Ok(result) : Result.Err(\"failed\")
         end
@@ -379,7 +379,7 @@ fn tuple_literal_elements_fit_contextual_numeric_widths() {
 #[test]
 fn tuple_literal_element_out_of_range_diagnoses() {
     let source = "
-        fn take(sample: (UInt8, String)) -> Unit
+        def take(sample: (UInt8, String)) -> Unit
           ()
         end
 

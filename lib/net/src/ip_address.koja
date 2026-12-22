@@ -47,7 +47,7 @@ struct IPAddress
   Parses a dotted-decimal IPv4 address or an IPv6 address. IPv6 input
   can use `::` compression and an embedded IPv4 suffix.
   """
-  fn parse(text: String) -> IPAddress ! IPAddress.ParseError
+  def parse(text: String) -> IPAddress ! IPAddress.ParseError
     text.contains?(":")
       ? IPAddress{
         bytes: try IPAddress.parse_v6(text),
@@ -62,7 +62,7 @@ struct IPAddress
   @doc """
   Constructs an IPv4 address from four octets.
   """
-  fn v4(a: UInt8, b: UInt8, c: UInt8, d: UInt8) -> IPAddress
+  def v4(a: UInt8, b: UInt8, c: UInt8, d: UInt8) -> IPAddress
     IPAddress{
       bytes: <<a: UInt8, b: UInt8, c: UInt8, d: UInt8>>,
       version: IPAddress.Version.V4,
@@ -75,14 +75,14 @@ struct IPAddress
   Panics if `bytes` has a length other than 4 or 16, which is only
   possible through direct struct construction.
   """
-  fn to_string(self) -> String
+  def to_string(self) -> String
     match self.version
       IPAddress.Version.V4 -> IPAddress.format_v4(self.bytes)
       IPAddress.Version.V6 -> IPAddress.format_v6(self.bytes)
     end
   end
 
-  priv fn format_hextet(value: Int) -> String
+  priv def format_hextet(value: Int) -> String
     hex = Base.encode16(<<value::16>>)
     start = 0
 
@@ -93,14 +93,14 @@ struct IPAddress
     hex.slice(Range{start: start, stop: HEXTET_DIGIT_COUNT - 1})
   end
 
-  priv fn format_v4(bytes: Binary) -> String
+  priv def format_v4(bytes: Binary) -> String
     match bytes
       <<a, b, c, d>> -> "#{a}.#{b}.#{c}.#{d}"
       _ -> Kernel.panic("invalid IPv4 byte length")
     end
   end
 
-  priv fn format_v6(bytes: Binary) -> String
+  priv def format_v6(bytes: Binary) -> String
     match bytes
       <<0::80, 0xFFFF::16, a, b, c, d>> ->
         "::ffff:" <> IPAddress.format_v4(<<a, b, c, d>>)
@@ -113,7 +113,7 @@ struct IPAddress
     end
   end
 
-  priv fn format_v6_groups(groups: List<Int>) -> String
+  priv def format_v6_groups(groups: List<Int>) -> String
     (zero_start, zero_length) = IPAddress.longest_zero_run(groups)
     out = ""
     i = 0
@@ -132,7 +132,7 @@ struct IPAddress
     out
   end
 
-  priv fn longest_zero_run(groups: List<Int>) -> (Int, Int)
+  priv def longest_zero_run(groups: List<Int>) -> (Int, Int)
     best_length = 0
     best_start = -1
     i = 0
@@ -159,7 +159,7 @@ struct IPAddress
     (best_start, best_length)
   end
 
-  priv fn parse_hextet(text: String, address: String)
+  priv def parse_hextet(text: String, address: String)
     -> Int ! IPAddress.ParseError
 
     size = text.length()
@@ -182,7 +182,7 @@ struct IPAddress
     end
   end
 
-  priv fn parse_v4(text: String, address: String)
+  priv def parse_v4(text: String, address: String)
     -> Binary ! IPAddress.ParseError
 
     parts = text.split(".")
@@ -201,7 +201,7 @@ struct IPAddress
     bytes
   end
 
-  priv fn parse_octet(text: String, address: String)
+  priv def parse_octet(text: String, address: String)
     -> UInt8 ! IPAddress.ParseError
 
     bytes = text.to_binary()
@@ -229,7 +229,7 @@ struct IPAddress
     value.to_uint8() rescue _ -> fail IPAddress.ParseError.Invalid(address)
   end
 
-  priv fn parse_v6(text: String) -> Binary ! IPAddress.ParseError
+  priv def parse_v6(text: String) -> Binary ! IPAddress.ParseError
     groups = try IPAddress.parse_v6_groups(text)
     bytes: Binary = <<>>
 
@@ -240,7 +240,7 @@ struct IPAddress
     bytes
   end
 
-  priv fn parse_v6_compressed(
+  priv def parse_v6_compressed(
     left_text: String,
     right_text: String,
     address: String,
@@ -265,7 +265,7 @@ struct IPAddress
     groups.concat(right)
   end
 
-  priv fn parse_v6_full(text: String) -> List<Int> ! IPAddress.ParseError
+  priv def parse_v6_full(text: String) -> List<Int> ! IPAddress.ParseError
     groups = try IPAddress.parse_v6_side(text, true, text)
 
     if groups.length() != IPV6_GROUP_COUNT
@@ -275,7 +275,7 @@ struct IPAddress
     groups
   end
 
-  priv fn parse_v6_groups(text: String) -> List<Int> ! IPAddress.ParseError
+  priv def parse_v6_groups(text: String) -> List<Int> ! IPAddress.ParseError
     compressed = text.split("::")
 
     match compressed.length()
@@ -290,7 +290,7 @@ struct IPAddress
     end
   end
 
-  priv fn parse_embedded_v4(text: String, allowed: Bool, address: String)
+  priv def parse_embedded_v4(text: String, allowed: Bool, address: String)
     -> List<Int> ! IPAddress.ParseError
 
     if not allowed
@@ -306,7 +306,7 @@ struct IPAddress
     end
   end
 
-  priv fn parse_v6_side(text: String, allow_ipv4: Bool, address: String)
+  priv def parse_v6_side(text: String, allow_ipv4: Bool, address: String)
     -> List<Int> ! IPAddress.ParseError
 
     if text.empty?()
@@ -335,7 +335,7 @@ struct IPAddress
   end
 end
 
-priv fn ip_address_from_bytes(bytes: Binary) -> IPAddress
+priv def ip_address_from_bytes(bytes: Binary) -> IPAddress
   byte_size = bytes.byte_size()
 
   version =

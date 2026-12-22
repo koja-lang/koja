@@ -45,7 +45,7 @@ fn union_outer_struct_emits_with_payload_buffer() {
           body: String
         end
 
-        fn take(item: Post | Comment) -> Int
+        def take(item: Post | Comment) -> Int
           match item
             _ -> 0
           end
@@ -75,7 +75,7 @@ fn union_outer_struct_emits_with_payload_buffer() {
 #[test]
 fn unit_tuple_union_payload_matches_llvm_tuple_size() {
     let source = "
-        fn take(value: ((), Int) | Bool) -> Int
+        def take(value: ((), Int) | Bool) -> Int
           match value
             pair: ((), Int) ->
               (_, number) = pair
@@ -119,7 +119,7 @@ fn union_wrap_emits_tag_store_then_payload_store() {
           y: Int
         end
 
-        fn take(item: A | B) -> Int
+        def take(item: A | B) -> Int
           match item
             _ -> 0
           end
@@ -157,7 +157,7 @@ fn typed_binding_arm_emits_tag_load_compare_branch_and_payload_load() {
           y: Int
         end
 
-        fn label(item: A | B) -> Int
+        def label(item: A | B) -> Int
           match item
             a: A -> a.x
             b: B -> b.y
@@ -206,7 +206,7 @@ fn struct_field_union_typechecks_and_emits() {
           pet: Cat | Dog
         end
 
-        fn name_of(h: Holder) -> Int
+        def name_of(h: Holder) -> Int
           match h.pet
             c: Cat -> 1
             d: Dog -> 2

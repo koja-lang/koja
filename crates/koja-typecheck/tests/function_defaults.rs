@@ -11,11 +11,11 @@ use common::{PACKAGE, assert_file_fails_with, test_file, typecheck_file};
 fn registers_top_level_overloads_by_exact_arity() {
     let checked = typecheck_file(&dedent(
         r#"
-        fn pick(x: Int) -> Int
+        def pick(x: Int) -> Int
           x
         end
 
-        fn pick(x: Int, y: Int) -> Int
+        def pick(x: Int, y: Int) -> Int
           x + y
         end
         "#,
@@ -32,11 +32,11 @@ fn rejects_same_arity_overloads_regardless_of_types() {
     assert_file_fails_with(
         &dedent(
             r#"
-            fn pick(x: Int) -> Int
+            def pick(x: Int) -> Int
               x
             end
 
-            fn pick<T>(x: T) -> T
+            def pick<T>(x: T) -> T
               x
             end
             "#,
@@ -49,11 +49,11 @@ fn rejects_same_arity_overloads_regardless_of_types() {
 fn expands_each_default_arity_and_resolves_calls() {
     let checked = typecheck_file(&dedent(
         r#"
-        fn sum(a: Int, b: Int = 2, c: Int = 3) -> Int
+        def sum(a: Int, b: Int = 2, c: Int = 3) -> Int
           a + b + c
         end
 
-        fn use -> Int
+        def use -> Int
           sum(1) + sum(1, 4) + sum(1, 4, 5)
         end
         "#,
@@ -101,7 +101,7 @@ fn expands_each_default_arity_and_resolves_calls() {
 fn fallible_defaults_expand_adapters() {
     let checked = typecheck_file(&dedent(
         r#"
-        fn pick(flag: Bool, fallback: Int = 7) -> Int ! String
+        def pick(flag: Bool, fallback: Int = 7) -> Int ! String
           if not flag
             fail "no pick"
           end
@@ -109,13 +109,13 @@ fn fallible_defaults_expand_adapters() {
           fallback
         end
 
-        fn ping(flag: Bool = true) ! String
+        def ping(flag: Bool = true) ! String
           if not flag
             fail "no ping"
           end
         end
 
-        fn use -> Int ! String
+        def use -> Int ! String
           try ping()
           try pick(true)
         end
@@ -145,11 +145,11 @@ fn method_arity_counts_self() {
         struct Box
           value: Int
 
-          fn get(self) -> Int
+          def get(self) -> Int
             self.value
           end
 
-          fn get(self, fallback: Int) -> Int
+          def get(self, fallback: Int) -> Int
             fallback
           end
         end
@@ -165,11 +165,11 @@ fn rejects_overlapping_default_ranges() {
     assert_file_fails_with(
         &dedent(
             r#"
-            fn pick(x: Int) -> Int
+            def pick(x: Int) -> Int
               x
             end
 
-            fn pick(x: Int, y: Int = 1) -> Int
+            def pick(x: Int, y: Int = 1) -> Int
               x + y
             end
             "#,
@@ -183,14 +183,14 @@ fn rejects_parameter_and_self_references_in_defaults() {
     assert_file_fails_with(
         &dedent(
             r#"
-            fn bad(a: Int, b: Int = a) -> Int
+            def bad(a: Int, b: Int = a) -> Int
               b
             end
 
             struct Box
               value: Int
 
-              fn bad(self, x: Int = self.value) -> Int
+              def bad(self, x: Int = self.value) -> Int
                 x
               end
             end
@@ -204,11 +204,11 @@ fn rejects_parameter_and_self_references_in_defaults() {
 fn allows_nested_closure_to_shadow_parameter_name() {
     typecheck_file(&dedent(
         r#"
-        fn apply(f: fn (Int) -> Int, x: Int = 1) -> Int
+        def apply(f: fn (Int) -> Int, x: Int = 1) -> Int
           f(x)
         end
 
-        fn wrapper(x: Int, f: fn (Int) -> Int = fn (x: Int) -> Int x end) -> Int
+        def wrapper(x: Int, f: fn (Int) -> Int = fn (x: Int) -> Int x end) -> Int
           apply(f)
         end
         "#,
@@ -219,13 +219,13 @@ fn allows_nested_closure_to_shadow_parameter_name() {
 fn generic_and_extern_defaults_register_adapters() {
     let checked = typecheck_file(&dedent(
         r#"
-        fn keep<T>(value: T, fallback: Option<T> = Option.None) -> T
+        def keep<T>(value: T, fallback: Option<T> = Option.None) -> T
           value
         end
 
         struct FFI
           @extern "C" @link "c"
-          fn abs(value: Int32 = 1) -> Int32
+          def abs(value: Int32 = 1) -> Int32
         end
         "#,
     ));
@@ -248,7 +248,7 @@ fn protocol_defaults_provide_lower_arities() {
     typecheck_file(&dedent(
         r#"
         protocol Greeter
-          fn greet(self, suffix: String = "!") -> String
+          def greet(self, suffix: String = "!") -> String
             suffix
           end
         end
@@ -256,7 +256,7 @@ fn protocol_defaults_provide_lower_arities() {
         struct Cat: Greeter
         end
 
-        fn use(cat: Cat) -> String
+        def use(cat: Cat) -> String
           cat.greet()
         end
         "#,
@@ -269,7 +269,7 @@ fn protocol_implementations_cannot_repeat_defaults() {
         &dedent(
             r#"
             protocol Greeter
-              fn greet(self, suffix: String = "!") -> String
+              def greet(self, suffix: String = "!") -> String
                 suffix
               end
             end
@@ -278,7 +278,7 @@ fn protocol_implementations_cannot_repeat_defaults() {
             end
 
             impl Greeter for Cat
-              fn greet(self, suffix: String = "?") -> String
+              def greet(self, suffix: String = "?") -> String
                 suffix
               end
             end
@@ -293,18 +293,18 @@ fn protocol_overloads_match_implementations_by_name_and_arity() {
     typecheck_file(&dedent(
         r#"
         protocol Convert
-          fn convert(self) -> Int
-          fn convert(self, base: Int) -> Int
+          def convert(self) -> Int
+          def convert(self, base: Int) -> Int
         end
 
         struct Number: Convert
           value: Int
 
-          fn convert(self) -> Int
+          def convert(self) -> Int
             self.value
           end
 
-          fn convert(self, base: Int) -> Int
+          def convert(self, base: Int) -> Int
             self.value + base
           end
         end
@@ -318,9 +318,9 @@ fn protocol_default_ranges_cannot_overlap_explicit_arities() {
         &dedent(
             r#"
             protocol Convert
-              fn convert(self) -> Int
+              def convert(self) -> Int
 
-              fn convert(self, base: Int = 10) -> Int
+              def convert(self, base: Int = 10) -> Int
                 base
               end
             end
@@ -336,7 +336,7 @@ fn adapters_do_not_inherit_doc_annotations() {
         r#"
         struct Example
           @doc "Checks a default."
-          fn check(value: Int = 1) -> Result<Bool, String>
+          def check(value: Int = 1) -> Result<Bool, String>
             Result.Ok(value == 1)
           end
         end
@@ -362,7 +362,7 @@ fn adapters_drop_type_params_only_the_default_mentions() {
     let checked = typecheck_file(&dedent(
         r#"
         protocol Reader
-          fn read(self, text: String) -> Int
+          def read(self, text: String) -> Int
         end
 
         enum Plain
@@ -370,16 +370,16 @@ fn adapters_drop_type_params_only_the_default_mentions() {
         end
 
         impl Reader for Plain
-          fn read(self, text: String) -> Int
+          def read(self, text: String) -> Int
             10
           end
         end
 
-        fn parse<F: Reader>(text: String, format: F = Plain.Decimal) -> Int
+        def parse<F: Reader>(text: String, format: F = Plain.Decimal) -> Int
           format.read(text)
         end
 
-        fn use -> Int
+        def use -> Int
           parse("x") + parse("x", Plain.Decimal)
         end
         "#,
@@ -413,23 +413,23 @@ fn adapters_keep_type_params_the_kept_signature_mentions() {
     let checked = typecheck_file(&dedent(
         r#"
         protocol Reader<T>
-          fn read(self, text: String) -> T
+          def read(self, text: String) -> T
         end
 
         struct IntReader
         end
 
         impl Reader<Int> for IntReader
-          fn read(self, text: String) -> Int
+          def read(self, text: String) -> Int
             10
           end
         end
 
-        fn parse<T, F: Reader<T>>(text: String, format: F, strict: Bool = false) -> T
+        def parse<T, F: Reader<T>>(text: String, format: F, strict: Bool = false) -> T
           format.read(text)
         end
 
-        fn use -> Int
+        def use -> Int
           parse("x", IntReader{})
         end
         "#,
@@ -460,7 +460,7 @@ fn adapters_keep_type_params_the_kept_signature_mentions() {
 fn match_bindings_shadow_parameter_names_in_defaults() {
     typecheck_file(&dedent(
         r#"
-        fn wrapper(
+        def wrapper(
           value: Int,
           callback: fn (Int) -> Int = fn (input: Int) -> Int
             match input

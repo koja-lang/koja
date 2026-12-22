@@ -7,7 +7,7 @@ struct Point
   y: Int
 end
 
-fn consume(p: Point) -> Int
+def consume(p: Point) -> Int
   p.x
 end
 

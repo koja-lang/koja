@@ -40,7 +40,7 @@ fn protocol_method<'a>(
 fn protocol_decl_registers_with_lifted_definition() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
         ";
 
@@ -57,7 +57,7 @@ fn protocol_decl_registers_with_lifted_definition() {
 fn protocol_static_method_lifts_with_static_dispatch() {
     let source = "
         protocol Maker
-          fn make() -> Int
+          def make() -> Int
         end
         ";
 
@@ -71,11 +71,11 @@ fn protocol_static_method_lifts_with_static_dispatch() {
 fn duplicate_protocol_decl_diagnoses() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         protocol Greeter
-          fn greet(self) -> Int
+          def greet(self) -> Int
         end
         ";
 
@@ -86,7 +86,7 @@ fn duplicate_protocol_decl_diagnoses() {
 fn generic_protocol_method_diagnoses_feature_gap() {
     let source = "
         protocol Greeter
-          fn greet<U>(self, u: U) -> U
+          def greet<U>(self, u: U) -> U
         end
         ";
 
@@ -98,7 +98,7 @@ fn protocol_annotation_diagnoses_feature_gap() {
     let source = "
         @inline
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
         ";
 

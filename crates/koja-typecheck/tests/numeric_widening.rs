@@ -22,7 +22,7 @@ use common::{assert_script_fails_with, typecheck_script as typecheck, typecheck_
 #[test]
 fn all_six_int_sources_widen_to_int_at_call_args() {
     let source = "
-        fn want_int(n: Int) -> Int
+        def want_int(n: Int) -> Int
           n
         end
 
@@ -45,7 +45,7 @@ fn all_six_int_sources_widen_to_int_at_call_args() {
 #[test]
 fn float32_widens_to_float_at_call_args() {
     let source = "
-        fn want_float(x: Float) -> Float
+        def want_float(x: Float) -> Float
           x
         end
 
@@ -84,7 +84,7 @@ fn sized_int_widens_into_enum_tuple_payload() {
 #[test]
 fn sized_int_widens_at_return_position() {
     let source = "
-        fn promote(x: Int32) -> Int
+        def promote(x: Int32) -> Int
           x
         end
 
@@ -117,7 +117,7 @@ fn float32_widens_at_annotated_binding() {
 #[test]
 fn int_does_not_narrow_to_int32() {
     let source = "
-        fn want32(n: Int32) -> Int32
+        def want32(n: Int32) -> Int32
           n
         end
 
@@ -130,7 +130,7 @@ fn int_does_not_narrow_to_int32() {
 #[test]
 fn uint64_does_not_widen_to_int() {
     let source = "
-        fn want_int(n: Int) -> Int
+        def want_int(n: Int) -> Int
           n
         end
 
@@ -143,7 +143,7 @@ fn uint64_does_not_widen_to_int() {
 #[test]
 fn int8_does_not_widen_sideways_to_int16() {
     let source = "
-        fn want16(n: Int16) -> Int16
+        def want16(n: Int16) -> Int16
           n
         end
 
@@ -156,7 +156,7 @@ fn int8_does_not_widen_sideways_to_int16() {
 #[test]
 fn uint8_does_not_widen_sideways_to_uint16() {
     let source = "
-        fn want16(n: UInt16) -> UInt16
+        def want16(n: UInt16) -> UInt16
           n
         end
 
@@ -169,7 +169,7 @@ fn uint8_does_not_widen_sideways_to_uint16() {
 #[test]
 fn uint32_does_not_cross_to_int32() {
     let source = "
-        fn want32(n: Int32) -> Int32
+        def want32(n: Int32) -> Int32
           n
         end
 
@@ -182,7 +182,7 @@ fn uint32_does_not_cross_to_int32() {
 #[test]
 fn float_does_not_narrow_to_float32() {
     let source = "
-        fn want32(x: Float32) -> Float32
+        def want32(x: Float32) -> Float32
           x
         end
 
@@ -220,11 +220,11 @@ fn generic_inference_binds_the_actual_sized_type() {
     // `identity(small)` infers `T = Int32` (no widen during
     // unification), so the result still flows into an `Int32` slot.
     let source = "
-        fn identity<T>(x: T) -> T
+        def identity<T>(x: T) -> T
           x
         end
 
-        fn want32(n: Int32) -> Int32
+        def want32(n: Int32) -> Int32
           n
         end
 
@@ -239,7 +239,7 @@ fn generic_inference_does_not_widen_to_unify() {
     // First arg binds `T = Int32`. The `Int` second arg must not
     // narrow (and `T` must not re-widen) to make the call fit.
     let source = "
-        fn same<T>(a: T, b: T) -> T
+        def same<T>(a: T, b: T) -> T
           a
         end
 
@@ -255,7 +255,7 @@ fn widening_does_not_chain_into_union_membership() {
     // `Int32` widens to `Int`, but not to `Int | String`. The
     // union arm only accepts exact members.
     let source = "
-        fn want_either(v: Int | String) -> Int
+        def want_either(v: Int | String) -> Int
           0
         end
 
@@ -272,11 +272,11 @@ fn tuple_literal_elements_widen_at_typed_slots() {
           pair: (Int, String)
         end
 
-        fn take(pair: (Int, String)) -> Unit
+        def take(pair: (Int, String)) -> Unit
           ()
         end
 
-        fn promote(number: Int32) -> (Int, String)
+        def promote(number: Int32) -> (Int, String)
           (number, \"return\")
         end
 

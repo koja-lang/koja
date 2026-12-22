@@ -2,7 +2,7 @@
 //!
 //! Pins the LLVM-side contract:
 //!
-//! - bare `@extern "C" fn cosf(x: Float32) -> Float32` declares
+//! - bare `@extern "C" def cosf(x: Float32) -> Float32` declares
 //!   `declare float @cosf(float)` (no body, the C runtime
 //!   provides the implementation at link time).
 //! - aliased `@extern "C" @link "m:cos"` declares the function
@@ -15,7 +15,7 @@
 //!   the IR call carries the internal symbol.
 //! - `CPtr<T>` lowers to an opaque LLVM `ptr` in both parameter
 //!   and return position with no marshaling shim, so an
-//!   `@extern "C" fn write(buf: CPtr<UInt8>, len: UInt64) ->
+//!   `@extern "C" def write(buf: CPtr<UInt8>, len: UInt64) ->
 //!   Int32` declaration matches the C ABI directly and call
 //!   sites pass `CPtr` SSA values straight through.
 
@@ -35,7 +35,7 @@ fn lower(source: &str) -> IRScript {
 fn bare_extern_c_emits_declare_under_bare_last_segment() {
     let source = "
         @extern \"C\"
-        fn cosf(x: Float32) -> Float32
+        def cosf(x: Float32) -> Float32
         ";
 
     let script = lower(&dedent(source));
@@ -54,7 +54,7 @@ fn link_only_lib_emits_declare_under_bare_last_segment() {
     let source = "
         @extern \"C\"
         @link \"m\"
-        fn cosf(x: Float32) -> Float32
+        def cosf(x: Float32) -> Float32
         ";
 
     let script = lower(&dedent(source));
@@ -71,7 +71,7 @@ fn aliased_link_emits_declare_under_link_name() {
     let source = "
         @extern \"C\"
         @link \"m:cos\"
-        fn cosf(x: Float32) -> Float32
+        def cosf(x: Float32) -> Float32
         ";
 
     let script = lower(&dedent(source));
@@ -89,9 +89,9 @@ fn call_site_resolves_through_aliased_link_name() {
     let source = "
         @extern \"C\"
         @link \"m:cos\"
-        fn cosf(x: Float32) -> Float32
+        def cosf(x: Float32) -> Float32
 
-        fn relay(x: Float32) -> Float32
+        def relay(x: Float32) -> Float32
           cosf(x)
         end
         ";
@@ -112,7 +112,7 @@ fn cptr_param_lowers_to_opaque_pointer() {
     let source = "
         @extern \"C\"
         @link \"c\"
-        fn malloc(size: UInt64) -> CPtr<UInt8>
+        def malloc(size: UInt64) -> CPtr<UInt8>
         ";
 
     let script = lower(&dedent(source));
@@ -130,7 +130,7 @@ fn extern_with_cptr_arg_declares_pointer_param() {
     let source = "
         @extern \"C\"
         @link \"ffi_helper\"
-        fn write_byte(buf: CPtr<UInt8>, value: UInt8) -> Int32
+        def write_byte(buf: CPtr<UInt8>, value: UInt8) -> Int32
         ";
 
     let script = lower(&dedent(source));
@@ -148,13 +148,13 @@ fn call_to_extern_passes_cptr_as_ptr_with_no_marshaling() {
     let source = "
         @extern \"C\"
         @link \"c\"
-        fn malloc(size: UInt64) -> CPtr<UInt8>
+        def malloc(size: UInt64) -> CPtr<UInt8>
 
         @extern \"C\"
         @link \"c\"
-        fn free(p: CPtr<UInt8>)
+        def free(p: CPtr<UInt8>)
 
-        fn alloc_and_drop(size: UInt64) -> Unit
+        def alloc_and_drop(size: UInt64) -> Unit
           buf = malloc(size)
           free(buf)
         end

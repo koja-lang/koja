@@ -37,7 +37,7 @@ end
 b.print()
 
 # A panicking arm diverges and does not veto the join.
-fn pick(ok: Bool) -> Int
+def pick(ok: Bool) -> Int
   if ok
     n = 7
   else

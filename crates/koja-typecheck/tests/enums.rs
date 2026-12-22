@@ -377,7 +377,7 @@ fn inline_static_method_on_enum_registers_under_qualified_identifier() {
           Red
           Blue
 
-          fn primary -> Color
+          def primary -> Color
             Color.Red
           end
         end
@@ -398,7 +398,7 @@ fn impl_block_on_enum_admits_static_methods() {
         end
 
         extend Color
-          fn primary -> Color
+          def primary -> Color
             Color.Red
           end
         end

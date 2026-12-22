@@ -3,7 +3,7 @@ struct Walker
 end
 
 extend Walker
-  fn doubled_sum(self) -> Int
+  def doubled_sum(self) -> Int
     # Regression: a `match` whose value is bound (forcing a real phi at
     # match_end) inside a `while` body, with one arm that `return`s and one
     # arm that yields a value. Earlier codegen mis-wired the merge phi's
@@ -26,7 +26,7 @@ extend Walker
     sum
   end
 
-  fn first_marker(self) -> Int
+  def first_marker(self) -> Int
     # Same shape with `loop` (infinite) -- the back-edge structure differs
     # from `while`, so exercise both.
 

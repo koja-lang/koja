@@ -67,7 +67,7 @@ impl DocConformance {
 
 impl DocFunction {
     pub fn anchor(&self) -> String {
-        format!("fn-{}", self.page_name())
+        format!("def-{}", self.page_name())
     }
 
     /// The arity-qualified `name/arity` label used in sidebars and
@@ -287,8 +287,8 @@ mod tests {
 
     #[test]
     fn highlights_keywords_types_and_strings() {
-        let html = highlight_koja("fn greet(name: String)\n  \"hi #{name}\" # welcome\nend");
-        assert!(html.contains("<span class=\"kw\">fn</span>"));
+        let html = highlight_koja("def greet(name: String)\n  \"hi #{name}\" # welcome\nend");
+        assert!(html.contains("<span class=\"kw\">def</span>"));
         assert!(html.contains("<span class=\"fn\">greet</span>"));
         assert!(html.contains("<span class=\"ty\">String</span>"));
         assert!(html.contains("<span class=\"st\">&quot;hi #{name}&quot;</span>"));
@@ -347,7 +347,7 @@ mod tests {
         let html = checkout_function().signature_html();
         assert_eq!(
             html,
-            "<span class=\"kw\">fn</span> <span class=\"fn\">checkout</span>\
+            "<span class=\"kw\">def</span> <span class=\"fn\">checkout</span>\
              (<span class=\"kw\">self</span>, timeout: <span class=\"ty\">Int32</span>) \
              -&gt; <span class=\"ty\">Conn</span> ! <span class=\"ty\">PoolError</span>"
         );
@@ -357,7 +357,7 @@ mod tests {
     fn signature_text_renders_plain_form() {
         assert_eq!(
             checkout_function().signature_text(),
-            "fn checkout(self, timeout: Int32) -> Conn ! PoolError"
+            "def checkout(self, timeout: Int32) -> Conn ! PoolError"
         );
     }
 }

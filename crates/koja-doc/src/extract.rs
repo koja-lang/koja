@@ -798,7 +798,7 @@ fn finalize_package(pkg: &mut DocPackage) {
             deprecated: f.deprecated.clone(),
             doc: f.doc.clone(),
             experimental: f.experimental.clone(),
-            kind: "fn".to_string(),
+            kind: "def".to_string(),
             href: f.page_name(),
             name: f.display_name(),
         });

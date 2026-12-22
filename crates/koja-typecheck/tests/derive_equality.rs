@@ -132,7 +132,7 @@ fn manual_impl_in_sibling_file_suppresses_synthesis() {
                 "equality.koja",
                 "
                 impl Equality for Custom
-                  fn equals?(self, other: Custom) -> Bool
+                  def equals?(self, other: Custom) -> Bool
                     self.value == other.value
                   end
                 end
@@ -284,11 +284,11 @@ fn equality_on_function_holding_types_resolves_to_bool() {
           hook: Option<fn (Int) -> Int>
         end
 
-        fn double(x: Int) -> Int
+        def double(x: Int) -> Int
           x * 2
         end
 
-        fn same(a: Holder, b: Holder) -> Bool
+        def same(a: Holder, b: Holder) -> Bool
           a == b
         end
 
@@ -304,7 +304,7 @@ fn equality_on_function_holding_types_resolves_to_bool() {
 fn conditional_protocol_method_is_unavailable_on_unmet_instantiation() {
     let source = "
         protocol Show
-          fn show(self) -> String
+          def show(self) -> String
         end
 
         struct Box<T>
@@ -312,7 +312,7 @@ fn conditional_protocol_method_is_unavailable_on_unmet_instantiation() {
         end
 
         impl Show for Box<T: Show>
-          fn show(self) -> String
+          def show(self) -> String
             self.value.show()
           end
         end

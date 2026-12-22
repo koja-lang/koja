@@ -4,7 +4,7 @@
 //! - bare extend on a named target
 //! - generic targets (`extend Box<Int>`)
 //! - dotted targets (`extend Net.TCPSocket`)
-//! - `priv fn` members
+//! - `priv def` members
 //! - inline `type Alias = TypeExpr` members
 
 use koja_ast::ast::{ImplMember, TypeExpr, Visibility, name_texts};
@@ -18,7 +18,7 @@ fn extend_block_parses() {
     let block = first_extend(
         "
         extend Point
-          fn origin() -> Point
+          def origin() -> Point
             Point { x: 0, y: 0 }
           end
         end
@@ -34,7 +34,7 @@ fn extend_with_priv_fn_parses() {
     let block = first_extend(
         "
         extend Counter
-          priv fn helper(self) -> Int
+          priv def helper(self) -> Int
             self.value
           end
         end
@@ -52,7 +52,7 @@ fn extend_with_generic_target() {
     let block = first_extend(
         "
         extend Box<Int>
-          fn unwrap(self) -> Int
+          def unwrap(self) -> Int
             self.inner
           end
         end
@@ -72,7 +72,7 @@ fn extend_with_dotted_target() {
     let block = first_extend(
         "
         extend Net.TCPSocket
-          fn read_line(self) -> String
+          def read_line(self) -> String
             \"line\"
           end
         end
@@ -93,7 +93,7 @@ fn extend_with_type_alias_member() {
         extend Counter
           type Snapshot = Int
 
-          fn snapshot(self) -> Snapshot
+          def snapshot(self) -> Snapshot
             self.value
           end
         end

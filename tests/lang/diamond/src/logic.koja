@@ -1,5 +1,5 @@
 struct Geometry
-  fn midpoint_distance(a: Point, b: Point) -> Int
+  def midpoint_distance(a: Point, b: Point) -> Int
     a.distance() + b.distance()
   end
 end

@@ -16,15 +16,15 @@ struct SpecProcess: Process<SpecProcess, (), ()>
   body: (-> ! Failure)
   runner: Ref<SpecDone | Process.ExitSignal, ()>
 
-  fn start(config: SpecProcess) -> Self ! Process.StopReason
+  def start(config: SpecProcess) -> Self ! Process.StopReason
     config
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
     Process.Step.Continue(self)
   end
 
-  fn run(self) -> Process.StopReason
+  def run(self) -> Process.StopReason
     result = self.body()
     self.runner.cast(SpecDone{result: result})
     Process.StopReason.Normal

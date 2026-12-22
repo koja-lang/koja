@@ -15,7 +15,7 @@ struct Spec
   @doc """
   The `file:line` key that names this spec in reporter output.
   """
-  fn id(self) -> String
+  def id(self) -> String
     "#{self.file}:#{self.line}"
   end
 end

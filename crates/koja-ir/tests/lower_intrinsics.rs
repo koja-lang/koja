@@ -78,7 +78,7 @@ fn intrinsic_call_lowers_to_normal_call_instruction() {
 #[test]
 fn regular_function_still_lowers_to_kind_regular_with_blocks() {
     let source = "
-        fn helper -> Int
+        def helper -> Int
           1
         end
 

@@ -1310,7 +1310,7 @@ fn synthesize_local_call_params(fn_params: &[ResolvedType]) -> Vec<ResolvedParam
 #[cfg(test)]
 mod tests {
     //! Unit coverage for [`callee_is_visible`], the pure half of the
-    //! `priv fn` enforcement. Integration coverage lives in
+    //! `priv def` enforcement. Integration coverage lives in
     //! `tests/visibility.rs`. The cases here pin the decision matrix
     //! at the smallest possible API surface, including the
     //! cross-package `PackagePrivate` rejection path.

@@ -1,8 +1,8 @@
 //! IR-lowering coverage for method-level type parameters
-//! (`fn map<U>(self, f: fn(T) -> U) -> Box<U>` etc.).
+//! (`def map<U>(self, f: fn(T) -> U) -> Box<U>` etc.).
 //!
 //! Methods on a generic type that *only* use the type's params
-//! (`fn first(self) -> T` on `Pair<T, U>`) are pinned by
+//! (`def first(self) -> T` on `Pair<T, U>`) are pinned by
 //! `generic_functions.rs`. This file pins the orthogonal case: a
 //! method that introduces its own type parameters on top of (or
 //! independent of) the receiver's. Symbol shape is
@@ -20,12 +20,12 @@ fn method_with_own_type_param_monomorphizes_with_receiver_and_method_args() {
         struct Box<T>
           value: T
 
-          fn map<U>(self, f: fn (T) -> U) -> Box<U>
+          def map<U>(self, f: fn (T) -> U) -> Box<U>
             Box{value: f(self.value)}
           end
         end
 
-        fn to_string(x: Int) -> String
+        def to_string(x: Int) -> String
           \"x\"
         end
 
@@ -56,16 +56,16 @@ fn distinct_method_args_mint_distinct_specializations() {
         struct Box<T>
           value: T
 
-          fn map<U>(self, f: fn (T) -> U) -> Box<U>
+          def map<U>(self, f: fn (T) -> U) -> Box<U>
             Box{value: f(self.value)}
           end
         end
 
-        fn to_string(x: Int) -> String
+        def to_string(x: Int) -> String
           \"x\"
         end
 
-        fn double(x: Int) -> Int
+        def double(x: Int) -> Int
           x + x
         end
 
@@ -94,7 +94,7 @@ fn method_with_no_type_params_is_unaffected_by_method_args_lookup() {
           a: T
           b: U
 
-          fn first(self) -> T
+          def first(self) -> T
             self.a
           end
         end

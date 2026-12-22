@@ -136,15 +136,15 @@ fn selector_does_not_change_program_working_directory() {
 alias Process.StopReason
 
 struct App: Process<(), (), ()>
-  fn start(config: ()) -> Self ! StopReason
+  def start(config: ()) -> Self ! StopReason
     App{}
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     File.write("selector-marker.txt", "ok").unwrap()
     StopReason.Normal
   end

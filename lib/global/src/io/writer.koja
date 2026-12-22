@@ -28,7 +28,7 @@ protocol IO.Writer<E>
   fewer than the size of `data`. A call with data writes at least one
   byte or fails. `write_all` relies on that.
   """
-  fn write(
+  def write(
     self,
     data: Binary | String,
     options: WriterOptions = WriterOptions{},
@@ -42,7 +42,7 @@ protocol IO.Writer<E>
   can come after some bytes are written, and the error does not say
   how many.
   """
-  fn write_all(
+  def write_all(
     self,
     data: Binary | String,
     options: WriterOptions = WriterOptions{},

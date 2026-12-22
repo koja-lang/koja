@@ -23,7 +23,7 @@ struct File
   @doc """
   Deletes the file at the given path.
   """
-  fn delete(path: String) ! FileError
+  def delete(path: String) ! FileError
     cs = try path_cstring(path)
     result = koja_file_delete(cs.ptr)
     cs.free()
@@ -37,7 +37,7 @@ struct File
   Returns true if the given path exists and is a directory. `exists?`
   is true for files and directories alike, while `dir?` distinguishes them.
   """
-  fn dir?(path: String) -> Bool
+  def dir?(path: String) -> Bool
     cs =
       match path_cstring(path)
         Result.Err(_) -> return false
@@ -52,7 +52,7 @@ struct File
   @doc """
   Returns true if a file or directory exists at the given path.
   """
-  fn exists?(path: String) -> Bool
+  def exists?(path: String) -> Bool
     cs =
       match path_cstring(path)
         Result.Err(_) -> return false
@@ -69,7 +69,7 @@ struct File
   parent directory is missing and `File.Error.AlreadyExists` if the
   path exists. See `mkdir_p` for the recursive variant.
   """
-  fn mkdir(path: String) ! FileError
+  def mkdir(path: String) ! FileError
     cs = try path_cstring(path)
     result = koja_file_mkdir(cs.ptr)
     cs.free()
@@ -83,7 +83,7 @@ struct File
   Creates a directory along with any missing parents (like `mkdir -p`).
   Succeeds if the directory already exists.
   """
-  fn mkdir_p(path: String) ! FileError
+  def mkdir_p(path: String) ! FileError
     cs = try path_cstring(path)
     result = koja_file_mkdir_p(cs.ptr)
     cs.free()
@@ -103,7 +103,7 @@ struct File
   file. `File.Mode.Append` opens for appending and creates the file if
   needed.
   """
-  fn open(path: String, mode: FileMode) -> IO.Descriptor ! FileError
+  def open(path: String, mode: FileMode) -> IO.Descriptor ! FileError
     mode_int =
       match mode
         FileMode.Read -> 0
@@ -126,7 +126,9 @@ struct File
   Reads the entire contents of the file at the given path as UTF-8
   text. Opens, reads, and closes the file in one call.
   """
-  fn read(path: String) -> String ! FileError | IOError | String.ConversionError
+  def read(path: String)
+    -> String ! FileError | IOError | String.ConversionError
+
     bytes = try File.read_binary(path)
     try bytes.to_string()
   end
@@ -135,7 +137,7 @@ struct File
   Reads the entire contents of the file at the given path as raw bytes.
   Opens, reads, and closes the file in one call.
   """
-  fn read_binary(path: String) -> Binary ! FileError | IOError
+  def read_binary(path: String) -> Binary ! FileError | IOError
     cs = try path_cstring(path)
     out: CPtr<CPtr<UInt8>> = CPtr.alloc(1)
     result = koja_file_read_all(cs.ptr, out)
@@ -154,7 +156,7 @@ struct File
   @doc """
   Renames (moves) a file from source to destination.
   """
-  fn rename(source: String, destination: String) ! FileError
+  def rename(source: String, destination: String) ! FileError
     src_cs = try path_cstring(source)
 
     dst_cs =
@@ -180,7 +182,7 @@ struct File
   Removes an empty directory. Fails with `File.Error.DirectoryNotEmpty`
   if the directory has entries. See `delete` for removing files.
   """
-  fn rmdir(path: String) ! FileError
+  def rmdir(path: String) ! FileError
     cs = try path_cstring(path)
     result = koja_file_rmdir(cs.ptr)
     cs.free()
@@ -194,7 +196,7 @@ struct File
   Writes text or raw bytes to the given path, creating or truncating
   it. Opens, writes, and closes the file in one call.
   """
-  fn write(path: String, content: Binary | String) ! FileError | IOError
+  def write(path: String, content: Binary | String) ! FileError | IOError
     path_cs = try path_cstring(path)
 
     bytes =
@@ -215,7 +217,7 @@ struct File
     end
   end
 
-  priv fn from_failure(result: Int) -> FileError | IOError
+  priv def from_failure(result: Int) -> FileError | IOError
     # `read_binary` and `write` each wrap one runtime call that opens
     # the path and then streams it, so the code in the failed `result`
     # can come from either domain. Stream causes are checked first and
@@ -232,39 +234,40 @@ struct File
     end
   end
 
-  priv fn path_cstring(path: String) -> CString ! FileError
+  priv def path_cstring(path: String) -> CString ! FileError
     path.to_cstring() rescue _ -> fail FileError.InvalidPath
   end
 
   @extern "C"
-  priv fn koja_file_delete(path: CPtr<UInt8>) -> Int64
+  priv def koja_file_delete(path: CPtr<UInt8>) -> Int64
 
   @extern "C"
-  priv fn koja_file_exists(path: CPtr<UInt8>) -> Int64
+  priv def koja_file_exists(path: CPtr<UInt8>) -> Int64
 
   @extern "C"
-  priv fn koja_file_is_dir(path: CPtr<UInt8>) -> Int64
+  priv def koja_file_is_dir(path: CPtr<UInt8>) -> Int64
 
   @extern "C"
-  priv fn koja_file_mkdir(path: CPtr<UInt8>) -> Int64
+  priv def koja_file_mkdir(path: CPtr<UInt8>) -> Int64
 
   @extern "C"
-  priv fn koja_file_mkdir_p(path: CPtr<UInt8>) -> Int64
+  priv def koja_file_mkdir_p(path: CPtr<UInt8>) -> Int64
 
   @extern "C"
-  priv fn koja_file_open(path: CPtr<UInt8>, mode: Int64) -> Int32
+  priv def koja_file_open(path: CPtr<UInt8>, mode: Int64) -> Int32
 
   @extern "C"
-  priv fn koja_file_read_all(path: CPtr<UInt8>, out: CPtr<CPtr<UInt8>>) -> Int64
+  priv def koja_file_read_all(path: CPtr<UInt8>, out: CPtr<CPtr<UInt8>>)
+    -> Int64
 
   @extern "C"
-  priv fn koja_file_rename(src: CPtr<UInt8>, dst: CPtr<UInt8>) -> Int64
+  priv def koja_file_rename(src: CPtr<UInt8>, dst: CPtr<UInt8>) -> Int64
 
   @extern "C"
-  priv fn koja_file_rmdir(path: CPtr<UInt8>) -> Int64
+  priv def koja_file_rmdir(path: CPtr<UInt8>) -> Int64
 
   @extern "C"
-  priv fn koja_file_write_all(
+  priv def koja_file_write_all(
     path: CPtr<UInt8>,
     content: CPtr<UInt8>,
     length: Int64,

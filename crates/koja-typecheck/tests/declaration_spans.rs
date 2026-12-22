@@ -35,11 +35,11 @@ fn diagnostic_containing<'a>(diagnostics: &'a [Diagnostic], needle: &str) -> &'a
 fn duplicate_function_points_at_the_second_name() {
     let source = dedent(
         "
-        fn greet
+        def greet
           1
         end
 
-        fn greet
+        def greet
           2
         end
         ",
@@ -122,7 +122,7 @@ fn signature_leak_points_at_the_public_name() {
           x: Int
         end
 
-        fn expose(h: Hidden) -> Int
+        def expose(h: Hidden) -> Int
           h.x
         end
         ",
@@ -140,7 +140,7 @@ fn registry_entry_keeps_both_spans() {
           x: T
         end
 
-        fn origin -> Point<Int>
+        def origin -> Point<Int>
           Point{x: 0}
         end
         ",
@@ -159,5 +159,5 @@ fn registry_entry_keeps_both_spans() {
         .lookup_function(&Identifier::single(PACKAGE, "origin"), 0)
         .expect("origin is registered");
     assert_eq!(text_at(&source, &origin.name_span), "origin");
-    assert!(text_at(&source, &origin.span).starts_with("fn origin"));
+    assert!(text_at(&source, &origin.span).starts_with("def origin"));
 }

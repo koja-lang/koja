@@ -6,11 +6,11 @@ priv enum RuntimeProbeMsg
 end
 
 priv struct RuntimeProbe: Process<Int, RuntimeProbeMsg, Int>
-  fn start(config: Int) -> Self ! Process.StopReason
+  def start(config: Int) -> Self ! Process.StopReason
     RuntimeProbe{}
   end
 
-  fn handle(self, msg: RuntimeProbeMsg, from: Option<ReplyTo<Int>>)
+  def handle(self, msg: RuntimeProbeMsg, from: Option<ReplyTo<Int>>)
     -> Process.Step<Self>
 
     match msg
@@ -32,7 +32,7 @@ end
 
 # True when `state` and `index` map to each other through both wire
 # table directions.
-priv fn state_pinned?(state: Process.State, index: Int) -> Bool
+priv def state_pinned?(state: Process.State, index: Int) -> Bool
   state_wire_index(state) == index
     and state_from_wire_index(index) == Option.Some(state)
 end
@@ -40,7 +40,7 @@ end
 # True once `pid.state()` reports `Blocked`, polling up to `attempts`
 # times while the process finishes its current slice and parks in
 # receive.
-priv fn wait_for_blocked(pid: Pid, attempts: Int) -> Bool
+priv def wait_for_blocked(pid: Pid, attempts: Int) -> Bool
   remaining = attempts
   blocked = pid.state() == Option.Some(Process.State.Blocked)
 

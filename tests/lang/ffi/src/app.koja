@@ -3,70 +3,70 @@ alias Process.StopReason
 
 struct FFI
   @extern "C" @link "ffi_helper"
-  fn add_c(a: Int32, b: Int32) -> Int32
+  def add_c(a: Int32, b: Int32) -> Int32
 
   @extern "C" @link "ffi_helper"
-  fn mul_c(a: Int32, b: Int32) -> Int32
+  def mul_c(a: Int32, b: Int32) -> Int32
 
   @extern "C" @link "ffi_helper"
-  fn half_c(x: Float64) -> Float64
+  def half_c(x: Float64) -> Float64
 
   @extern "C" @link "ffi_helper"
-  fn negate_i8(x: Int8) -> Int8
+  def negate_i8(x: Int8) -> Int8
 
   @extern "C" @link "ffi_helper"
-  fn max_u8(x: UInt8) -> UInt8
+  def max_u8(x: UInt8) -> UInt8
 
   @extern "C" @link "ffi_helper"
-  fn negate_i16(x: Int16) -> Int16
+  def negate_i16(x: Int16) -> Int16
 
   @extern "C" @link "ffi_helper"
-  fn max_u16(x: UInt16) -> UInt16
+  def max_u16(x: UInt16) -> UInt16
 
   @extern "C" @link "ffi_helper"
-  fn max_u32(x: UInt32) -> UInt32
+  def max_u32(x: UInt32) -> UInt32
 
   @extern "C" @link "ffi_helper"
-  fn negate_i64(x: Int64) -> Int64
+  def negate_i64(x: Int64) -> Int64
 
   @extern "C" @link "ffi_helper"
-  fn low_i32(x: Int64) -> Int32
+  def low_i32(x: Int64) -> Int32
 
   @extern "C" @link "ffi_helper"
-  fn shift_u64(x: UInt64) -> UInt64
+  def shift_u64(x: UInt64) -> UInt64
 
   @extern "C" @link "ffi_helper"
-  fn is_even(x: Int32) -> Bool
+  def is_even(x: Int32) -> Bool
 
   @extern "C" @link "ffi_helper"
-  fn flip(x: Bool) -> Bool
+  def flip(x: Bool) -> Bool
 
   @extern "C" @link "ffi_helper"
-  fn halve_f32(x: Float32) -> Float32
+  def halve_f32(x: Float32) -> Float32
 
   @extern "C" @link "ffi_helper"
-  fn fill_array(buf: CPtr<Int32>, count: Int32, value: Int32)
+  def fill_array(buf: CPtr<Int32>, count: Int32, value: Int32)
 
   @extern "C" @link "ffi_helper"
-  fn sum_array(buf: CPtr<Int32>, count: Int32) -> Int32
+  def sum_array(buf: CPtr<Int32>, count: Int32) -> Int32
 
   @extern "C" @link "ffi_helper"
-  fn read_at(buf: CPtr<Int32>, index: Int32) -> Int32
+  def read_at(buf: CPtr<Int32>, index: Int32) -> Int32
 
   @extern "C" @link "ffi_helper"
-  fn make_greeting(name: CPtr<UInt8>, name_len: Int64) -> CPtr<UInt8>
+  def make_greeting(name: CPtr<UInt8>, name_len: Int64) -> CPtr<UInt8>
 end
 
 struct App: Process<(), (), ()>
-  fn start(config: ()) -> Result<Self, StopReason>
+  def start(config: ()) -> Result<Self, StopReason>
     Result.Ok(App{})
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     # Phase 1: primitive FFI
     sum = FFI.add_c(3, 4)
     sum.print()

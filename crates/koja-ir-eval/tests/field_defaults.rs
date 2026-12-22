@@ -105,11 +105,11 @@ fn cross_package_default_evaluates_declaring_package_variant() {
 #[test]
 fn function_reference_default_evaluates() {
     let source = "
-        fn plain_error(code: Int, message: String) -> String
+        def plain_error(code: Int, message: String) -> String
           \"#{code}: #{message}\"
         end
 
-        fn loud_error(code: Int, message: String) -> String
+        def loud_error(code: Int, message: String) -> String
           \"#{code}! #{message}!\"
         end
 
@@ -131,7 +131,7 @@ fn function_reference_default_evaluates() {
 #[test]
 fn cross_package_function_reference_default_evaluates_declaring_package_function() {
     let dep = "
-        fn plain_error(code: Int, message: String) -> String
+        def plain_error(code: Int, message: String) -> String
           \"#{code}: #{message}\"
         end
 

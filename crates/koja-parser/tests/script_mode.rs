@@ -43,7 +43,7 @@ fn script_mode_accepts_bare_expression() {
 
 #[test]
 fn script_mode_accepts_mixed_items_and_statements() {
-    let file = parse_clean_script("fn helper\n  1\nend\n\n2 + helper()\n");
+    let file = parse_clean_script("def helper\n  1\nend\n\n2 + helper()\n");
 
     assert_eq!(file.items.len(), 1, "expected exactly one item");
     let Item::Function(function) = &file.items[0] else {
@@ -93,7 +93,7 @@ fn script_mode_disambiguates_fn_item_from_closure_expr() {
 
 #[test]
 fn script_mode_with_only_items_leaves_body_none() {
-    let file = parse_clean_script("fn main\n  2 + 2\nend\n");
+    let file = parse_clean_script("def main\n  2 + 2\nend\n");
     assert_eq!(file.items.len(), 1);
     assert!(
         file.body.is_none(),
@@ -112,17 +112,17 @@ fn script_mode_handles_assignment_at_top_level() {
 
 #[test]
 fn file_mode_after_script_mode_changes_unaffected() {
-    let file = parse_clean("fn main\n  42\nend\n");
+    let file = parse_clean("def main\n  42\nend\n");
     assert!(file.body.is_none());
     assert_eq!(file.items.len(), 1);
     let Item::Function(function) = &file.items[0] else {
         panic!("expected Item::Function");
     };
     assert_eq!(function.name, "main");
-    let body = function.body.as_ref().expect("fn main has a body");
+    let body = function.body.as_ref().expect("def main has a body");
     assert_eq!(body.len(), 1);
     let Statement::Expr(expr) = &body[0] else {
-        panic!("expected Statement::Expr inside fn main");
+        panic!("expected Statement::Expr inside def main");
     };
     assert!(matches!(
         &expr.kind,

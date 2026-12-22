@@ -17,7 +17,7 @@ fn self_recursive_tail_call_emits_tco_loop_header_and_back_edge() {
         struct Counter
           n: Int
 
-          fn count_down(self) -> Self
+          def count_down(self) -> Self
             if self.n <= 0
               return self
             end
@@ -26,7 +26,7 @@ fn self_recursive_tail_call_emits_tco_loop_header_and_back_edge() {
           end
         end
 
-        fn main
+        def main
           c = Counter{n: 1}
           result = c.count_down()
           result.n
@@ -54,7 +54,7 @@ fn self_recursive_tail_call_as_if_value_is_optimized() {
         struct Counter
           n: Int
 
-          fn count_down(self) -> Int
+          def count_down(self) -> Int
             if self.n <= 0
               0
             else
@@ -63,7 +63,7 @@ fn self_recursive_tail_call_as_if_value_is_optimized() {
           end
         end
 
-        fn main
+        def main
           Counter{n: 3}.count_down()
         end
         ";
@@ -87,7 +87,7 @@ fn self_recursive_tail_call_as_match_value_is_optimized() {
         struct Counter
           n: Int
 
-          fn count_down(self) -> Int
+          def count_down(self) -> Int
             match self.n
               0 -> 0
               _ -> Counter{n: self.n - 1}.count_down()
@@ -95,7 +95,7 @@ fn self_recursive_tail_call_as_match_value_is_optimized() {
           end
         end
 
-        fn main
+        def main
           Counter{n: 3}.count_down()
         end
         ";
@@ -119,7 +119,7 @@ fn try_forwarded_self_call_is_optimized() {
     // the callee's Result at typecheck, so the self-call is a plain
     // call-then-return and loopifies like any other.
     let source = "
-        fn build(n: Int, acc: List<Int>) -> List<Int> ! String
+        def build(n: Int, acc: List<Int>) -> List<Int> ! String
           if n == 0
             return acc
           end
@@ -128,7 +128,7 @@ fn try_forwarded_self_call_is_optimized() {
           try build(n - 1, acc)
         end
 
-        fn main
+        def main
           build(3, List.new())
         end
         ";
@@ -155,7 +155,7 @@ fn tail_call_back_edge_zeroes_body_slots() {
         struct Counter
           n: Int
 
-          fn count_down(self) -> Int
+          def count_down(self) -> Int
             if self.n <= 0
               0
             else
@@ -165,7 +165,7 @@ fn tail_call_back_edge_zeroes_body_slots() {
           end
         end
 
-        fn main
+        def main
           Counter{n: 4}.count_down()
         end
         "#;
@@ -186,11 +186,11 @@ fn tail_call_back_edge_zeroes_body_slots() {
 #[test]
 fn non_recursive_function_emits_no_tco_loop() {
     let source = "
-        fn add_one(n: Int) -> Int
+        def add_one(n: Int) -> Int
           n + 1
         end
 
-        fn main
+        def main
           add_one(41)
         end
         ";

@@ -30,7 +30,7 @@ struct Socket
   With a `timeout`, fails with `SocketError.TimedOut` once that much
   time passes with no client.
   """
-  fn accept(self, timeout: Option<Duration> = Option.None)
+  def accept(self, timeout: Option<Duration> = Option.None)
     -> IO.Descriptor ! SocketError
 
     client_fd = koja_socket_accept(self.descriptor.raw, timeout_ms(timeout))
@@ -45,7 +45,7 @@ struct Socket
   @doc """
   Binds the socket to the given address and port.
   """
-  fn bind(self, addr: SocketAddress) -> Socket ! SocketError
+  def bind(self, addr: SocketAddress) -> Socket ! SocketError
     result = koja_socket_bind(
       self.descriptor.raw,
       CPtr.borrow(addr.ip.bytes),
@@ -63,7 +63,7 @@ struct Socket
   @doc """
   Closes the socket.
   """
-  fn close(self) ! IOError
+  def close(self) ! IOError
     try self.descriptor.close()
   end
 
@@ -72,8 +72,11 @@ struct Socket
   fails with `SocketError.TimedOut` once that much time passes with
   the handshake still pending.
   """
-  fn connect(self, addr: SocketAddress, timeout: Option<Duration> = Option.None)
-    -> Socket ! SocketError
+  def connect(
+    self,
+    addr: SocketAddress,
+    timeout: Option<Duration> = Option.None,
+  ) -> Socket ! SocketError
 
     result = koja_socket_connect(
       self.descriptor.raw,
@@ -93,7 +96,7 @@ struct Socket
   @doc """
   Creates a socket of the given kind (Stream or Datagram).
   """
-  fn create(kind: SocketKind) -> Socket ! SocketError
+  def create(kind: SocketKind) -> Socket ! SocketError
     sock_type =
       match kind
         SocketKind.Stream -> 1
@@ -112,7 +115,7 @@ struct Socket
   @doc """
   Starts listening for incoming connections with the given backlog.
   """
-  fn listen(self, backlog: Int) -> Socket ! SocketError
+  def listen(self, backlog: Int) -> Socket ! SocketError
     result = koja_socket_listen(self.descriptor.raw, backlog)
 
     if result < 0
@@ -126,7 +129,7 @@ struct Socket
   Receives data and the sender's address (for unconnected datagram sockets).
   Returns a tuple of the data and sender address.
   """
-  fn recv_from(self, count: Int) -> (Binary, SocketAddress) ! SocketError
+  def recv_from(self, count: Int) -> (Binary, SocketAddress) ! SocketError
     (data, ip_bytes, port) = self.recv_from_raw(count)
       rescue result -> fail SocketError.from_failure(result)
     (data, SocketAddress{ip: ip_address_from_bytes(ip_bytes), port: port})
@@ -136,7 +139,7 @@ struct Socket
   Resolves a hostname to a list of IP addresses via DNS. Fails with
   `SocketError.NameNotFound` when the name does not resolve.
   """
-  fn resolve(hostname: String) -> List<IPAddress> ! SocketError
+  def resolve(hostname: String) -> List<IPAddress> ! SocketError
     addresses = Socket.resolve_raw(hostname)
       rescue result -> fail SocketError.from_failure(result)
     addresses.map(bytes -> ip_address_from_bytes(bytes))
@@ -146,7 +149,7 @@ struct Socket
   Sends data to the given address (for unconnected datagram sockets).
   Returns the number of bytes sent.
   """
-  fn send_to(self, data: Binary | String, addr: SocketAddress)
+  def send_to(self, data: Binary | String, addr: SocketAddress)
     -> Int ! SocketError
 
     bytes =
@@ -175,7 +178,7 @@ struct Socket
   Turns the `TCP_NODELAY` option on or off for a stream socket. See
   `TCPSocket.set_nodelay` for when to set it.
   """
-  fn set_nodelay(self, enabled: Bool) -> Socket ! SocketError
+  def set_nodelay(self, enabled: Bool) -> Socket ! SocketError
     result = koja_socket_setsockopt_nodelay(
       self.descriptor.raw,
       enabled ? 1 : 0,
@@ -191,7 +194,7 @@ struct Socket
   @doc """
   Sets the SO_REUSEADDR option on the socket.
   """
-  fn set_reuse_addr(self) -> Socket ! SocketError
+  def set_reuse_addr(self) -> Socket ! SocketError
     result = koja_socket_setsockopt_reuse(self.descriptor.raw)
 
     if result < 0
@@ -201,7 +204,7 @@ struct Socket
     self
   end
 
-  priv fn timeout_ms(timeout: Option<Duration>) -> Int
+  priv def timeout_ms(timeout: Option<Duration>) -> Int
     match timeout
       Option.None -> -1
       Option.Some(duration) -> duration.to_milliseconds()
@@ -209,16 +212,16 @@ struct Socket
   end
 
   @intrinsic
-  priv fn recv_from_raw(self, count: Int) -> (Binary, Binary, Int) ! Int
+  priv def recv_from_raw(self, count: Int) -> (Binary, Binary, Int) ! Int
 
   @intrinsic
-  priv fn resolve_raw(hostname: String) -> List<Binary> ! Int
+  priv def resolve_raw(hostname: String) -> List<Binary> ! Int
 
   @extern "C"
-  priv fn koja_socket_accept(fd: Int32, timeout_ms: Int64) -> Int32
+  priv def koja_socket_accept(fd: Int32, timeout_ms: Int64) -> Int32
 
   @extern "C"
-  priv fn koja_socket_bind(
+  priv def koja_socket_bind(
     fd: Int32,
     ip: CPtr<UInt8>,
     ip_length: Int64,
@@ -226,7 +229,7 @@ struct Socket
   ) -> Int64
 
   @extern "C"
-  priv fn koja_socket_connect(
+  priv def koja_socket_connect(
     fd: Int32,
     ip: CPtr<UInt8>,
     ip_length: Int64,
@@ -235,13 +238,13 @@ struct Socket
   ) -> Int64
 
   @extern "C"
-  priv fn koja_socket_create(kind: Int64) -> Int32
+  priv def koja_socket_create(kind: Int64) -> Int32
 
   @extern "C"
-  priv fn koja_socket_listen(fd: Int32, backlog: Int64) -> Int64
+  priv def koja_socket_listen(fd: Int32, backlog: Int64) -> Int64
 
   @extern "C"
-  priv fn koja_socket_send_to(
+  priv def koja_socket_send_to(
     fd: Int32,
     data: CPtr<UInt8>,
     data_length: Int64,
@@ -251,8 +254,8 @@ struct Socket
   ) -> Int64
 
   @extern "C"
-  priv fn koja_socket_setsockopt_nodelay(fd: Int32, enabled: Int64) -> Int64
+  priv def koja_socket_setsockopt_nodelay(fd: Int32, enabled: Int64) -> Int64
 
   @extern "C"
-  priv fn koja_socket_setsockopt_reuse(fd: Int32) -> Int64
+  priv def koja_socket_setsockopt_reuse(fd: Int32) -> Int64
 end

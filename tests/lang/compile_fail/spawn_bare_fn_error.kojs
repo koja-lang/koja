@@ -1,4 +1,4 @@
-fn worker
+def worker
   receive
     msg -> msg.print()
   end

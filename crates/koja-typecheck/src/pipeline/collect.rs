@@ -320,7 +320,7 @@ enum SelfContext {
 /// collision-message / `self`-context paths stay in one place.
 ///
 /// `owner_type` is the registry id of the enclosing `struct` / `enum`
-/// for method registrations (any `priv fn` declared inside the decl
+/// for method registrations (any `priv def` declared inside the decl
 /// or `impl` body scopes to that type), or `None` for top-level
 /// functions (which scope to their package). Together with the
 /// function's surface `Visibility` it picks one of the three
@@ -370,9 +370,9 @@ fn fresh_id(outcome: InsertOutcome<'_>, name_span: Span) -> Result<GlobalRegistr
 
 /// Map the surface `(Visibility, owner_type)` pair to the
 /// typecheck-internal [`VisibilityScope`]. Public functions get the
-/// `Public` variant regardless of owner. `priv fn` declared inside a
+/// `Public` variant regardless of owner. `priv def` declared inside a
 /// type body becomes [`VisibilityScope::TypePrivate`]. A top-level
-/// `priv fn` becomes [`VisibilityScope::PackagePrivate`]. The owner
+/// `priv def` becomes [`VisibilityScope::PackagePrivate`]. The owner
 /// id is the type the method belongs to, so even an inherent or
 /// protocol-impl method on `Foo` carries `Foo`'s id, and cross-impl
 /// calls within the same type all share one scope.
@@ -805,7 +805,7 @@ impl TypeDecl for BuiltinDecl {
 }
 
 /// `@intrinsic` on a struct was the pre-`builtin` way to declare a
-/// compiler-owned type. `@intrinsic fn` is untouched.
+/// compiler-owned type. `@intrinsic def` is untouched.
 fn diagnose_intrinsic_on_struct(decl: &StructDecl, diagnostics: &mut Vec<Diagnostic>) {
     if !is_intrinsic(&decl.annotations) {
         return;
@@ -897,7 +897,7 @@ fn register_method_block(
 }
 
 /// Shared method-registration loop for `impl` and `extend` bodies.
-/// Each `fn` registers under `<target_package>.<target_path…>.<method>`,
+/// Each `def` registers under `<target_package>.<target_path…>.<method>`,
 /// so methods on a nested type land in that type's namespace.
 fn register_block_methods(
     target_package: &str,

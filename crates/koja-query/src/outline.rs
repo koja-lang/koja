@@ -333,10 +333,10 @@ mod tests {
     fn top_level_declarations_in_source_order() {
         let nodes = outline_of(
             "const LIMIT = 3\n\
-             fn run() -> Int\n  1\nend\n\
+             def run() -> Int\n  1\nend\n\
              struct Point\n  x: Int\nend\n\
              enum Color\n  Red\nend\n\
-             protocol Show\n  fn show(self) -> String\nend\n\
+             protocol Show\n  def show(self) -> String\nend\n\
              type Alias = List<Int>\n",
         );
         assert_eq!(
@@ -357,9 +357,9 @@ mod tests {
         let nodes = outline_of(
             "struct Stack<T>\n\
              \x20 items: List<T>\n\
-             \x20 fn push(self, item: T) -> Stack<T>\n    self\n  end\n\
+             \x20 def push(self, item: T) -> Stack<T>\n    self\n  end\n\
              \x20 const EMPTY = 0\n\
-             \x20 fn pop(self) -> T\n    self.items[0]\n  end\n\
+             \x20 def pop(self) -> T\n    self.items[0]\n  end\n\
              \x20 test \"pops\"\n    1\n  end\n\
              end\n",
         );
@@ -386,7 +386,7 @@ mod tests {
     fn enum_variants_and_protocol_methods_are_leaves() {
         let nodes = outline_of(
             "enum Shape\n  Circle(Float)\n  Square\nend\n\
-             protocol Area\n  fn area(self) -> Float\nend\n",
+             protocol Area\n  def area(self) -> Float\nend\n",
         );
         assert_eq!(
             names(&nodes[0].children),
@@ -405,8 +405,8 @@ mod tests {
     fn impl_and_extend_blocks_name_their_target() {
         let nodes = outline_of(
             "struct Point\n  x: Int\nend\n\
-             impl Display for Point\n  fn to_string(self) -> String\n    \"p\"\n  end\nend\n\
-             extend Point\n  fn double(self) -> Point\n    self\n  end\nend\n",
+             impl Display for Point\n  def to_string(self) -> String\n    \"p\"\n  end\nend\n\
+             extend Point\n  def double(self) -> Point\n    self\n  end\nend\n",
         );
         let imp = &nodes[1];
         assert_eq!((imp.name.as_str(), imp.kind), ("Point", OutlineKind::Impl));
@@ -426,7 +426,7 @@ mod tests {
 
     #[test]
     fn private_declarations_carry_a_priv_prefix() {
-        let nodes = outline_of("priv fn helper() -> Int\n  1\nend\npriv const K = 1\n");
+        let nodes = outline_of("priv def helper() -> Int\n  1\nend\npriv const K = 1\n");
         assert_eq!(nodes[0].detail.as_deref(), Some("priv () -> Int"));
         assert_eq!(nodes[1].detail.as_deref(), Some("priv"));
     }

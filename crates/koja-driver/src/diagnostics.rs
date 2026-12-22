@@ -178,7 +178,7 @@ fn short_location(span: Span, sources: &SourceTable) -> String {
 /// error: unknown function `Point.orign`
 ///    ╭─ src/main.koja:14:9
 ///    │
-/// 13 │   fn setup() -> Point
+/// 13 │   def setup() -> Point
 /// 14 │     p = Point.orign()
 ///    │         ───────┬────
 ///    │                ╰─ did you mean `origin`?
@@ -191,17 +191,17 @@ fn short_location(span: Span, sources: &SourceTable) -> String {
 ///
 /// ```text
 /// error: `App.greet` is already defined
-///    ╭─ src/main.koja:5:4
+///    ╭─ src/main.koja:5:5
 ///    │
 ///  4 │
-///  5 │ fn greet
-///    │    ─────
+///  5 │ def greet
+///    │     ─────
 ///  6 │   2
-///    ╭─ src/main.koja:1:4
+///    ╭─ src/main.koja:1:5
 ///    │
-///  1 │ fn greet
-///    │    ──┬──
-///    │      ╰─ previous function definition
+///  1 │ def greet
+///    │     ──┬──
+///    │       ╰─ previous function definition
 ///  2 │   1
 /// ```
 fn render_pretty(diagnostic: &Diagnostic, sources: &SourceTable, color: bool) -> String {
@@ -457,7 +457,7 @@ mod tests {
 
     use koja_ast::span::{FileId, Position, Span};
 
-    const SOURCE: &str = "fn setup() -> Point\n  p = Point.orign()\nend\n";
+    const SOURCE: &str = "def setup() -> Point\n  p = Point.orign()\nend\n";
     const FILE: &str = "src/main.koja";
 
     fn position(line: u32, column: u32) -> Position {
@@ -511,7 +511,7 @@ mod tests {
 error: unknown function `Point.orign`
   ╭─ src/main.koja:2:7
   │
-1 │ fn setup() -> Point
+1 │ def setup() -> Point
 2 │   p = Point.orign()
   │       ─────┬─────
   │            ╰─ did you mean `origin`?
@@ -532,7 +532,7 @@ error: unknown function `Point.orign`
 error: unknown function `Point.orign`
   ╭─ src/main.koja:2:7
   │
-1 │ fn setup() -> Point
+1 │ def setup() -> Point
 2 │   p = Point.orign()
   │       ───────────
 3 │ end
@@ -594,13 +594,13 @@ error: public signature leaks private type
 error: `App.setup` is already defined
   ╭─ src/main.koja:2:7
   │
-1 │ fn setup() -> Point
+1 │ def setup() -> Point
 2 │   p = Point.orign()
   │       ─────
 3 │ end
   ╭─ src/main.koja:1:4
   │
-1 │ fn setup() -> Point
+1 │ def setup() -> Point
   │    ──┬──
   │      ╰─ previous function definition
 2 │   p = Point.orign()";

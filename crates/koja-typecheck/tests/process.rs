@@ -102,16 +102,16 @@ fn spawn_start_resolves_to_ref_of_msg_and_reply() {
         end
 
         impl Process<Int, CounterMsg, Int> for Counter
-          fn start(config: Int) -> Result<Counter, StopReason>
+          def start(config: Int) -> Result<Counter, StopReason>
             Result.Ok(Counter{count: config})
           end
 
-          fn handle(self, msg: CounterMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
+          def handle(self, msg: CounterMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
             Step.Continue(self)
           end
         end
 
-        fn main
+        def main
           spawn Counter.start(0)
         end
         ";
@@ -150,7 +150,7 @@ fn spawn_start_resolves_to_ref_of_msg_and_reply() {
 fn spawn_inner_must_be_method_call_to_start() {
     // `spawn 1` is a shape error, there's nothing to spawn.
     let source = "
-        fn main
+        def main
           spawn 1
         end
         ";
@@ -174,12 +174,12 @@ fn spawn_receiver_without_process_impl_diagnoses() {
         end
 
         extend Bag
-          fn start(config: Int) -> Result<Bag, StopReason>
+          def start(config: Int) -> Result<Bag, StopReason>
             Result.Ok(Bag{n: config})
           end
         end
 
-        fn main
+        def main
           spawn Bag.start(0)
         end
         ";
@@ -199,7 +199,7 @@ fn receive_business_arm_resolves_with_typed_binding() {
     // type. `(Int, Option<ReplyTo<String>>)` is a business
     // envelope. The body sees `envelope` as that type.
     let source = "
-        fn main -> StopReason
+        def main -> StopReason
           receive
             envelope: (Int, Option<ReplyTo<String>>) ->
               StopReason.Normal
@@ -241,7 +241,7 @@ fn receive_business_arm_resolves_with_typed_binding() {
 #[test]
 fn receive_lifecycle_arm_resolves() {
     let source = "
-        fn main -> StopReason
+        def main -> StopReason
           receive
             event: Lifecycle ->
               StopReason.Shutdown
@@ -265,7 +265,7 @@ fn receive_arm_without_typed_binding_diagnoses() {
     // A regular `match`-style binding is not allowed in a receive
     // arm. The arm needs the type annotation to discriminate.
     let source = "
-        fn main -> StopReason
+        def main -> StopReason
           receive
             x ->
               StopReason.Normal
@@ -285,7 +285,7 @@ fn receive_arm_with_unsupported_envelope_diagnoses() {
     // A typed-binding against `Int` is not a business envelope
     // (`(M, Option<ReplyTo<R>>)`), and not `Lifecycle`.
     let source = "
-        fn main -> StopReason
+        def main -> StopReason
           receive
             n: Int ->
               StopReason.Normal
@@ -312,7 +312,7 @@ fn receive_arm_with_struct_envelope_diagnoses() {
           second: B
         end
 
-        fn main -> StopReason
+        def main -> StopReason
           receive
             envelope: Duo<Int, Option<ReplyTo<String>>> ->
               StopReason.Normal
@@ -332,7 +332,7 @@ fn receive_arm_with_struct_envelope_diagnoses() {
 #[test]
 fn receive_after_timeout_must_be_int() {
     let source = "
-        fn main -> StopReason
+        def main -> StopReason
           receive
             event: Lifecycle -> StopReason.Shutdown
           after \"slow\"
@@ -353,7 +353,7 @@ fn receive_arms_join_under_same_lattice_as_match() {
     // Business arm yields `StopReason`, lifecycle arm also yields
     // `StopReason`. The join is `StopReason`.
     let source = "
-        fn main -> StopReason
+        def main -> StopReason
           receive
             envelope: (Int, Option<ReplyTo<Int>>) -> StopReason.Normal
             event: Lifecycle -> StopReason.Shutdown
@@ -377,7 +377,7 @@ fn receive_with_inconsistent_arm_tails_diagnoses() {
     // Business arm yields `StopReason`, lifecycle arm yields `Int`.
     // The join must fail with the same message shape `match` uses.
     let source = "
-        fn main -> StopReason
+        def main -> StopReason
           receive
             envelope: (Int, Option<ReplyTo<Int>>) -> StopReason.Normal
             event: Lifecycle -> 0
@@ -397,7 +397,7 @@ fn receive_arms_widen_into_an_expected_union() {
     // The two arms and the `after` body each yield one member of the
     // union that the local expects.
     let source = "
-        fn main -> StopReason
+        def main -> StopReason
           outcome: Int | String | Bool = receive
             envelope: (Int, Option<ReplyTo<Int>>) -> 1
             event: Lifecycle -> \"stopped\"
@@ -434,16 +434,16 @@ fn ref_call_accepts_union_member_arg() {
         end
 
         impl Process<ParentConfig, MsgA | MsgB, String> for Parent
-          fn start(config: ParentConfig) -> Result<Self, StopReason>
+          def start(config: ParentConfig) -> Result<Self, StopReason>
             Result.Ok(Parent{count: 0})
           end
 
-          fn handle(self, msg: MsgA | MsgB, from: Option<ReplyTo<String>>) -> Step<Self>
+          def handle(self, msg: MsgA | MsgB, from: Option<ReplyTo<String>>) -> Step<Self>
             Step.Continue(self)
           end
         end
 
-        fn main
+        def main
           p = spawn Parent.start(ParentConfig{})
           p.call(MsgA.Ping(\"hello\"), 5000)
           p.call(MsgB.Pong(42), 5000)
@@ -481,16 +481,16 @@ fn ref_call_rejects_non_member_arg() {
         end
 
         impl Process<ParentConfig, MsgA | MsgB, String> for Parent
-          fn start(config: ParentConfig) -> Result<Self, StopReason>
+          def start(config: ParentConfig) -> Result<Self, StopReason>
             Result.Ok(Parent{count: 0})
           end
 
-          fn handle(self, msg: MsgA | MsgB, from: Option<ReplyTo<String>>) -> Step<Self>
+          def handle(self, msg: MsgA | MsgB, from: Option<ReplyTo<String>>) -> Step<Self>
             Step.Continue(self)
           end
         end
 
-        fn main
+        def main
           p = spawn Parent.start(ParentConfig{})
           p.call(MsgC.Other, 5000)
         end
