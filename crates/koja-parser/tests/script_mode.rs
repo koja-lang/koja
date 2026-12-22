@@ -11,7 +11,9 @@ use koja_ast::ast::{ExprKind, Item, Literal, Statement};
 
 mod common;
 
-use common::{parse_clean, parse_clean_script, parse_failing};
+use common::{
+    error_messages, parse_clean, parse_clean_script, parse_failing, parse_failing_script,
+};
 
 #[test]
 fn file_mode_rejects_top_level_expression() {
@@ -66,9 +68,14 @@ fn script_mode_accepts_mixed_items_and_statements() {
 fn script_mode_disambiguates_fn_item_from_closure_expr() {
     // `fn(...) -> ... end` is a block-form closure expression. The
     // disambiguator must treat `Fn` followed by `LParen` as an
-    // expression starter, not as `fn name(...)` (which requires
-    // `Fn` followed by an identifier).
-    let file = parse_clean_script("fn() -> Int\n  42\nend\nfn helper\n  2\nend\n");
+    // expression starter. `Fn` followed by a name is the old spelling
+    // of a function item. The parser reports it and reads the item.
+    let result = parse_failing_script("fn() -> Int\n  42\nend\nfn helper\n  2\nend\n");
+    assert_eq!(
+        error_messages(&result),
+        vec!["a function declaration starts with `def`"],
+    );
+    let file = result.ast;
 
     assert_eq!(file.items.len(), 1, "expected exactly one fn item");
     let Item::Function(function) = &file.items[0] else {
@@ -89,6 +96,44 @@ fn script_mode_disambiguates_fn_item_from_closure_expr() {
         "expected Closure ExprKind, got {:?}",
         expr.kind,
     );
+}
+
+#[test]
+fn script_mode_reads_fn_with_no_name_as_a_closure() {
+    // `fn ->` and `fn _ ->` have no name after `fn`, so they cannot
+    // be the old spelling of a function item.
+    let file = parse_clean_script("fn -> 42 end\nfn _ -> 0 end\n");
+    assert!(file.items.is_empty());
+    let body = file
+        .body
+        .as_ref()
+        .expect("each closure is a top-level statement");
+    assert_eq!(body.len(), 2);
+    for statement in body {
+        let Statement::Expr(expr) = statement else {
+            panic!("expected Statement::Expr, got {statement:?}");
+        };
+        assert!(
+            matches!(expr.kind, ExprKind::Closure { .. }),
+            "expected Closure ExprKind, got {:?}",
+            expr.kind,
+        );
+    }
+}
+
+#[test]
+fn script_mode_reads_fn_with_a_name_and_an_arrow_as_an_old_item() {
+    // `fn level -> Int` is the old spelling of a function item and
+    // also the head of a closure with the parameter `level`. A
+    // closure that stands alone at the top level has no use, so the
+    // parser reads the item.
+    let result = parse_failing_script("fn level -> Int\n  3\nend\n");
+    assert_eq!(
+        error_messages(&result),
+        vec!["a function declaration starts with `def`"],
+    );
+    assert_eq!(result.ast.items.len(), 1);
+    assert!(result.ast.body.is_none());
 }
 
 #[test]

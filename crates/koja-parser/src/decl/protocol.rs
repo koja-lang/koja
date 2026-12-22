@@ -89,6 +89,7 @@ impl Parser {
 
     fn parse_protocol_method(&mut self, annotations: Vec<Annotation>) -> ProtocolMethod {
         let start = self.current_span();
+        let old_spelling = self.report_old_function_keyword();
         self.advance(); // def
 
         let name = self.expect_name();
@@ -107,7 +108,7 @@ impl Parser {
 
         self.skip_newlines();
         let body = if !self.at(&TokenKind::End)
-            && !self.at_function_keyword()
+            && !self.at_next_function(old_spelling)
             && !self.at(&TokenKind::At)
             && !self.at(&TokenKind::Test)
         {

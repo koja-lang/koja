@@ -6,8 +6,13 @@
 //! and a body. Bodies are omitted for `@extern` / `@intrinsic`
 //! signatures and, inside struct/enum/impl bodies, when the *next*
 //! token starts another function declaration.
+//!
+//! A declaration starts with `def`. The `fn` spelling from before
+//! 0.22 reports one error and then reads as `def`.
 
-use koja_ast::ast::{Annotation, Function, FunctionOrigin, Item, Param, TypeExpr, Visibility};
+use koja_ast::ast::{
+    Annotation, Diagnostic, Edit, Function, FunctionOrigin, Item, Param, TypeExpr, Visibility,
+};
 use koja_ast::token::TokenKind;
 
 use crate::parser::{Parser, is_function_keyword};
@@ -27,6 +32,7 @@ impl Parser {
         visibility: Visibility,
     ) -> Function {
         let start = self.current_span();
+        let old_spelling = self.report_old_function_keyword();
         self.advance(); // def
 
         let name = self.expect_name();
@@ -48,7 +54,7 @@ impl Parser {
             .iter()
             .any(|a| a.name == "extern" || a.name == "intrinsic");
         let body = if bodyless_marker
-            || self.at_function_keyword()
+            || self.at_next_function(old_spelling)
             || self.at(&TokenKind::At)
             || (self.at(&TokenKind::Priv) && is_function_keyword(self.peek_nth(1)))
         {
@@ -74,6 +80,27 @@ impl Parser {
             body,
             span: self.span_from(start),
         }
+    }
+
+    /// Reports the `fn` spelling of a function declaration, which
+    /// 0.22 removed, and returns whether the cursor is at it. The
+    /// caller then reads the declaration as if it started with `def`,
+    /// so one old line gives one error. The fix rewrites the keyword,
+    /// which is the whole difference between the two spellings.
+    pub(crate) fn report_old_function_keyword(&mut self) -> bool {
+        if !self.at_old_function_keyword() {
+            return false;
+        }
+        let span = self.current_span();
+        self.report(
+            Diagnostic::error_with_hint(
+                "a function declaration starts with `def`",
+                "write `def` in place of `fn`. `fn` makes a closure",
+                span,
+            )
+            .with_fix("Replace `fn` with `def`", vec![Edit::replace(span, "def")]),
+        );
+        true
     }
 
     /// Parses the optional `-> T` return type and its optional `! E`

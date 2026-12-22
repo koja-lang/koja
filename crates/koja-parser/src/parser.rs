@@ -171,6 +171,27 @@ impl Parser {
         is_function_keyword(self.peek())
     }
 
+    /// Whether the cursor is at `fn` and a name, the old spelling of a
+    /// function declaration. `fn _` starts a closure.
+    pub(crate) fn at_old_function_keyword(&self) -> bool {
+        self.at(&TokenKind::Fn) && matches!(self.peek_nth(1), TokenKind::Ident(name) if name != "_")
+    }
+
+    /// Whether the cursor is at the next function declaration, which
+    /// ends a signature that has no body. `fn name ->` is also a
+    /// closure head, so it counts only when `after_old_spelling` says
+    /// the signature before it is written with `fn` too.
+    pub(crate) fn at_next_function(&self, after_old_spelling: bool) -> bool {
+        match self.peek() {
+            TokenKind::Def => true,
+            TokenKind::Fn => {
+                self.at_old_function_keyword()
+                    && (after_old_spelling || !matches!(self.peek_nth(2), TokenKind::Arrow))
+            }
+            _ => false,
+        }
+    }
+
     pub(crate) fn eat(&mut self, kind: &TokenKind) -> Option<Token> {
         if self.at(kind) {
             Some(self.advance())
@@ -438,12 +459,13 @@ impl Parser {
     /// Whether the current token starts a top-level declaration rather
     /// than a statement, for script-mode dispatch.
     ///
-    /// `def` always starts a function item. The old `fn` spelling is
-    /// ambiguous: `fn name(...) ... end` is a function item,
-    /// `fn(x) -> x + 1` is a closure expression, so the token after
-    /// `fn` decides (identifier means item, `(` means closure). The
-    /// `@` annotation prefix counts as an item starter because the
-    /// only legal followers are declaration keywords.
+    /// `def` always starts a function item. `fn` with a name is the
+    /// old spelling of a function item, and the item parser reports
+    /// it. A closure that stands alone at the top level has no use,
+    /// so `fn x -> ...` reads as an old item here too. `fn (`, `fn ->`,
+    /// and `fn _` start a closure expression. The `@` annotation
+    /// prefix counts as an item starter because the only legal
+    /// followers are declaration keywords.
     pub(crate) fn at_top_level_item_starter(&self) -> bool {
         match self.peek() {
             TokenKind::Alias
@@ -459,7 +481,7 @@ impl Parser {
             | TokenKind::Struct
             | TokenKind::Test
             | TokenKind::Type => true,
-            TokenKind::Fn => matches!(self.peek_nth(1), TokenKind::Ident(_)),
+            TokenKind::Fn => self.at_old_function_keyword(),
             _ => false,
         }
     }
@@ -538,7 +560,8 @@ impl Parser {
 }
 
 /// Whether `kind` is a keyword that declares a function. `def` is
-/// the keyword, and `fn` is the old spelling that still parses.
+/// the keyword. `fn` is the old spelling, which the declaration
+/// parsers report and then read as `def`.
 pub(crate) fn is_function_keyword(kind: &TokenKind) -> bool {
     matches!(kind, TokenKind::Def | TokenKind::Fn)
 }

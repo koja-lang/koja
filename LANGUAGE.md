@@ -376,21 +376,39 @@ A public declaration cannot leak a private item through its header. A public fun
 
 ### Block Closures
 
-Closures use `fn (...) -> T ... end` syntax, mirroring function signatures:
+A block closure is `fn params -> body end`. The arrow ends the head, and the body holds one or more statements:
 
 ```koja
-double = fn (x: Int32) -> Int32 x * 2 end
+double: (Int32 -> Int32) = fn x -> x * 2 end
 
 add =
-  fn (a: Int32, b: Int32) -> Int32
+  fn (a: Int32, b: Int32) ->
     # the last expression is the return value
     a + b
   end
 ```
 
+One parameter with no type takes no parentheses, as in `fn x ->` and `fn _ ->`. A parameter with a type, or more than one parameter, takes parentheses. A closure with no parameters is `fn -> 42 end`.
+
+A parameter with no type takes its type from the place the closure goes, such as a call argument or a binding with a function type.
+
+A closure takes the type of its last expression, and each `return` in its body must give that type. A body that ends with a `return` takes the type of its first `return`.
+
+A closure can also state a return type, in the form `fn (...) -> T ... end`. The parentheses are required in this form, and the body follows the type:
+
+```koja
+double = fn (x: Int32) -> Int32 x * 2 end
+```
+
 A closure that declares a return type checks its last expression against that type, with the same rules as a function.
 
-A closure with no return type takes the type of its last expression, and each `return` in its body must give that type. A body that ends with a `return` takes the type of its first `return`.
+A function declaration starts with `def`, so `fn` always makes a closure. A function body can start with one:
+
+```koja
+def adder(n: Int) -> (Int -> Int)
+  fn x -> x + n end
+end
+```
 
 Closure parameters are passed by value, like function parameters:
 

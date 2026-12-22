@@ -68,6 +68,9 @@ violation of any rule is a bug, never a judgment call.
 - A method call on a collection literal breaks the literal's brackets
   first and hugs the call to the closing bracket.
 - A zero-parameter signature drops its empty parens: `def name -> X`.
+- A closure head with no parameters is `fn ->`. One parameter with no
+  type drops its parens, as in `fn x ->`. A type or a second parameter
+  keeps them, as in `fn (a, b) ->`.
 - Annotation layout (`@extern "C" @link "m"` on one line or two) is the
   author's choice. Both spellings are stable.
 - A ternary stays inline when it fits. A broken ternary keeps the

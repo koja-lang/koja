@@ -9,11 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A block closure has a head that ends with an arrow, as in `fn x -> x + 1 end`. One parameter with no type takes no parentheses. A parameter with a type, or more than one parameter, takes parentheses, as in `fn (a: Int, b: Int) ->`. A closure with no parameters is `fn -> 42 end`. A parameter with no type takes its type from the place the closure goes, such as a call argument. `koja format` prints a block closure that states no return type with this head.
+- A function body can start with a closure, as in `def adder(n: Int) -> (Int -> Int)` with the body `fn x -> x + n end`.
 - A function type takes an error type after `!`, as a function signature does. `(String -> Int ! ParseError)` is the same type as `(String -> Result<Int, ParseError>)`. With no return type before the `!`, the success type is unit, as in `(String -> ! WriteError)`.
 
 ### Changed
 
-- The `def` keyword declares a function. `fn greet(name: String) -> String` becomes `def greet(name: String) -> String`, and a private function is `priv def`. The keyword applies to a package function, a method in a type body or in an `impl`, `extend`, or `builtin` block, a protocol method, and an `@extern` function. The `fn` spelling of a declaration still compiles, and `koja format` rewrites it. A diagnostic, a hover, signature help, and `koja doc` show `def`.
+- **Breaking change.** The `def` keyword declares a function. `fn greet(name: String) -> String` becomes `def greet(name: String) -> String`, and a private function is `priv def`. The keyword applies to a package function, a method in a type body or in an `impl`, `extend`, or `builtin` block, a protocol method, and an `@extern` function. A declaration that starts with `fn` is a compile error that names `def`, and the editor offers a quick fix for it. A diagnostic, a hover, signature help, and `koja doc` show `def`.
 - A function type puts the parameter types before the arrow, inside one pair of parentheses. `fn (Int, String) -> Bool` becomes `(Int, String -> Bool)` and `fn () -> Int` becomes `(-> Int)`. A tuple parameter keeps its own parentheses, as in `((Int, Bool) -> Int)`. The `fn (...)` spelling still compiles, and `koja format` rewrites it. A diagnostic, a hover, and `koja doc` show a function type in the new spelling.
 - `koja doc` labels a function `def`. The label shows on a function page, in a package index, in `search-index.json`, and in `koja doc search` output such as `# Global.List.append/2 (def)`. The anchor of a function on a type page is `#def-<name>-<arity>`, so a link to `#fn-append-2` becomes `#def-append-2`.
 - `def` is a reserved word. A variable, a parameter, a field, or a function with the name `def` needs a new name.

@@ -197,7 +197,7 @@ test "attributes and status land on the record"
   Trace.root(
     "db.query",
     RootOptions{kind: SpanKind.Client},
-    fn (span: Trace.Span)
+    fn (span: Trace.Span) ->
       span.attribute("db.system", "postgresql")
       span.attribute("db.rows", 3)
       span.attribute("db.rows", 4)

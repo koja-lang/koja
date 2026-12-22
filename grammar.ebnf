@@ -181,9 +181,6 @@ function_decl = { annotation } , [ "priv" ] , "def" , IDENT , [ type_params ] ,
                 [ { statement } , "end" ] ;
                 (* Body is optional: `@extern "C"` declarations omit the body and `end`. *)
 
-(* The old spelling `fn name(...)` of a function or a protocol method still
-   parses in 0.22. `koja format` prints it as `def name(...)`. *)
-
 (* `-> T ! E` is notation for `-> Result<T, E>`. The error type may be a
    union. A bare `! E` declares a unit success, so `def run(args) ! String`
    means `-> () ! String`. See section 7 for `try`, `fail`, and `rescue`. *)
@@ -204,8 +201,6 @@ type_expr = primary_type_expr , { "|" , primary_type_expr } ;   (* union lowest 
 
 primary_type_expr = "(" , [ fn_type_param , { "," , fn_type_param } ] ,
                     fn_type_return , ")"                                      (* function *)
-                  | "fn" , "(" , [ fn_type_param , { "," , fn_type_param } ] , ")" ,
-                    "->" , type_expr                                          (* function, old *)
                   | named_type , "<" , type_expr , { "," , type_expr } , ">"  (* generic *)
                   | named_type                                                (* simple *)
                   | "Self"                                                    (* self type *)
@@ -224,9 +219,6 @@ fn_type_param = type_expr ;
    `(A -> () ! E)`. *)
 fn_type_return = ( "->" , type_expr , [ "!" , type_expr ] )
                | ( "->" , "!" , type_expr ) ;
-
-(* The old spelling `fn (A, B) -> C` still parses in 0.22 and has no `!`
-   form. `koja format` prints it as `(A, B -> C)`. *)
 
 named_type = TYPE_IDENT , { "." , TYPE_IDENT } ;
 
@@ -353,10 +345,13 @@ enum_construction = named_type , "." , TYPE_IDENT                     (* unit *)
 (* 8. Closures                                                                *)
 (* ========================================================================== *)
 
-(* Full closure: fn (args) -> ReturnType body end *)
-closure = "fn" , "(" , [ closure_params ] , ")" , [ "->" , type_expr ] ,
-          { statement } ,
-          "end" ;
+(* Full closure. The head ends with the arrow, and the body follows it. One
+   parameter with no type takes no parentheses, as in `fn x -> x + 1 end`.
+   A closure with no parameters is `fn -> 42 end`. *)
+closure = "fn" , closure_head , "->" , { statement } , "end" ;
+
+closure_head = [ IDENT | "_" ]
+             | "(" , [ closure_params ] , ")" ;
 
 closure_params = closure_param , { "," , closure_param } ;
 

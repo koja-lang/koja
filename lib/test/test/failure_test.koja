@@ -23,11 +23,11 @@ test "skip sends Failure.Skipped"
 end
 
 test "crashes is true for a body that panics"
-  assert crashes(fn () Kernel.panic("on purpose") end)
+  assert crashes(fn -> Kernel.panic("on purpose") end)
 end
 
 test "crashes is false for a body that returns"
-  assert not crashes(fn () () end)
+  assert not crashes(fn -> () end)
 end
 
 test "Debug renders an assertion in the short style"

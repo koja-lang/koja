@@ -411,13 +411,7 @@ impl Printer {
         return_type: Option<&TypeExpr>,
         body: &[Statement],
     ) -> Doc {
-        let params_doc: Vec<Doc> = params.iter().map(closure_param_to_doc).collect();
-        let mut sig_parts = vec![text("fn ("), intersperse(params_doc, text(", ")), text(")")];
-        if let Some(rt) = return_type {
-            sig_parts.push(text(" -> "));
-            sig_parts.push(type_expr_to_doc(rt));
-        }
-        let sig = concat(sig_parts);
+        let sig = closure_head_to_doc(params, return_type);
         if self.closure_renders_inline(expr) {
             // No interior comments (the gate guarantees it), so the
             // single statement prints directly. An end-line trailing
