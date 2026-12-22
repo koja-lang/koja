@@ -15,6 +15,6 @@ Log.configure(Log.Config{
 """
 @experimental
 struct Log.Config
-  handlers: List<fn (Log.Record) -> Result<(), Log.Error>>
+  handlers: List<(Log.Record -> ! Log.Error)>
   level: Log.Level = Log.Level.Info
 end

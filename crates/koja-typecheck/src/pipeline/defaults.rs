@@ -280,12 +280,16 @@ fn collect_type_names(type_expr: &TypeExpr, out: &mut HashSet<String>) {
         TypeExpr::Function {
             params,
             return_type,
+            error_type,
             ..
         } => {
             for param in params {
                 collect_type_names(param, out);
             }
             collect_type_names(return_type, out);
+            if let Some(error_type) = error_type {
+                collect_type_names(error_type, out);
+            }
         }
         TypeExpr::Tuple { elements, .. }
         | TypeExpr::Union {

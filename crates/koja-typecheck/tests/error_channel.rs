@@ -18,13 +18,15 @@
 //!   that doesn't widen, embedded `fail`, hand-wrapped `Result`).
 
 use koja_ast::ast::{EnumConstructionData, Expr, ExprKind, Literal, Statement};
+use koja_ast::identifier::{AnonymousKind, ResolvedType};
 use koja_ast::util::dedent;
+use koja_typecheck::CheckedProgram;
 
 mod common;
 
 use common::{
-    PACKAGE, assert_script_fails_with, function_body, function_signature, global_named, int_type,
-    package_leaf, trailing_resolution, typecheck_script as typecheck,
+    PACKAGE, assert_script_fails_with, bool_type, function_body, function_signature, global_named,
+    int_type, package_leaf, string_type, trailing_resolution, typecheck_script as typecheck,
     typecheck_script_fail as typecheck_fail, unit_type,
 };
 
@@ -127,6 +129,146 @@ fn fallible_union_error_lifts_into_result() {
     let checked = typecheck(&dedent(source));
     let signature = function_signature(&checked, PACKAGE, &["combined"]);
     assert!(signature.declared_fallible);
+}
+
+/// The type of the first parameter of the package function `name`.
+fn first_param_type(checked: &CheckedProgram, name: &str) -> ResolvedType {
+    function_signature(checked, PACKAGE, &[name]).params[0]
+        .ty
+        .clone()
+}
+
+fn function_type(params: Vec<ResolvedType>, ret: ResolvedType) -> ResolvedType {
+    ResolvedType::Anonymous(AnonymousKind::Function {
+        params,
+        ret: Box::new(ret),
+    })
+}
+
+#[test]
+fn function_type_error_lifts_to_result() {
+    let source = "
+        fn short(f: (String -> Int ! MyError)) -> Int
+          0
+        end
+
+        fn long(f: (String -> Result<Int, MyError>)) -> Int
+          0
+        end
+
+          short(&parse/1) + long(&parse/1)
+        ";
+    let checked = typecheck(&with_prelude(source));
+    let result = global_named(
+        &checked,
+        "Result",
+        vec![int_type(&checked), package_leaf(&checked, "MyError")],
+    );
+    let expected = function_type(vec![string_type(&checked)], result);
+    assert_eq!(first_param_type(&checked, "short"), expected);
+    assert_eq!(first_param_type(&checked, "long"), expected);
+}
+
+#[test]
+fn function_type_with_only_an_error_lifts_to_result_of_unit() {
+    let source = "
+        fn note(s: String) ! MyError
+          if s == \"\"
+            fail MyError.Nope
+          end
+        end
+
+        fn short(f: (String -> ! MyError)) -> Int
+          0
+        end
+
+        fn long(f: (String -> () ! MyError)) -> Int
+          0
+        end
+
+          short(&note/1) + long(&note/1)
+        ";
+    let checked = typecheck(&with_prelude(source));
+    let result = global_named(
+        &checked,
+        "Result",
+        vec![unit_type(&checked), package_leaf(&checked, "MyError")],
+    );
+    let expected = function_type(vec![string_type(&checked)], result);
+    assert_eq!(first_param_type(&checked, "short"), expected);
+    assert_eq!(first_param_type(&checked, "long"), expected);
+}
+
+#[test]
+fn function_type_union_error_lifts_into_result() {
+    let source = "
+        enum ParseError
+          Bad
+        end
+
+        enum NetError
+          Timeout
+        end
+
+        fn short(f: (-> Int ! ParseError | NetError)) -> Int
+          0
+        end
+
+        fn long(f: (-> Result<Int, ParseError | NetError>)) -> Int
+          0
+        end
+
+          0
+        ";
+    let checked = typecheck(&dedent(source));
+    assert_eq!(
+        first_param_type(&checked, "short"),
+        first_param_type(&checked, "long"),
+    );
+}
+
+#[test]
+fn arrow_function_type_equals_the_old_spelling() {
+    let source = "
+        fn arrow(f: (String, Int -> Bool)) -> Int
+          0
+        end
+
+        fn old(f: fn (String, Int) -> Bool) -> Int
+          0
+        end
+
+          0
+        ";
+    let checked = typecheck(&dedent(source));
+    let expected = function_type(
+        vec![string_type(&checked), int_type(&checked)],
+        bool_type(&checked),
+    );
+    assert_eq!(first_param_type(&checked, "arrow"), expected);
+    assert_eq!(first_param_type(&checked, "old"), expected);
+}
+
+#[test]
+fn function_type_error_mismatch_is_diagnosed() {
+    let source = "
+        enum OtherError
+          Bad
+        end
+
+        fn run(f: (String -> Int ! OtherError)) -> Int
+          0
+        end
+
+          run(&parse/1)
+        ";
+    assert_script_fails_with(
+        &with_prelude(source),
+        &[
+            "expects `(String -> Result<Int, TestApp.OtherError>)`, got `(String -> Result<Int, \
+             TestApp.MyError>)`",
+        ],
+    );
 }
 
 // Ok-wrapping

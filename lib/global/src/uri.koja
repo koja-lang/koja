@@ -666,7 +666,7 @@ struct URI
     bytes: Binary,
     start: Int,
     stop: Int,
-    allowed: fn (Int) -> Bool,
+    allowed: (Int -> Bool),
   ) ! URIError
 
     i = start

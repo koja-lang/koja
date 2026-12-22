@@ -5,7 +5,8 @@
 //! - `List<Int>`, `Pkg.Container<T>` (`Generic`)
 //! - `()` (`Unit`)
 //! - `(A, B)` (`Tuple`, always arity 2+, `(A)` is grouping)
-//! - `fn (A, B) -> C` (`Function`)
+//! - `(A, B -> C)` and `(A -> C ! E)` (`Function`)
+//! - `fn (A, B) -> C` (`Function`, the spelling before 0.22)
 //! - `Self` (`Self_`)
 //! - `A | B | C` (`Union`)
 //!
@@ -75,10 +76,14 @@ impl Parser {
         TypeExpr::Function {
             params,
             return_type: Box::new(return_type),
+            error_type: None,
             span: self.span_from(start),
         }
     }
 
+    /// Parses a type that opens with `(`. The list before an arrow is
+    /// the parameter list of a function type. With no arrow, the result
+    /// is unit, a grouping, or a tuple.
     fn parse_paren_type(&mut self) -> TypeExpr {
         let start = self.current_span();
         self.advance(); // (
@@ -88,15 +93,23 @@ impl Parser {
                 span: self.span_from(start),
             };
         }
+        if self.at(&TokenKind::Arrow) {
+            return self.parse_function_type_tail(Vec::new(), start);
+        }
 
-        let first = self.parse_type_expr();
-        if self.eat(&TokenKind::Comma).is_some() {
+        let mut elements = vec![self.parse_type_expr()];
+        let has_comma = self.eat(&TokenKind::Comma).is_some();
+        if has_comma {
             self.skip_newlines();
-            let mut elements = vec![first];
             loop {
-                if self.at(&TokenKind::RParen) || self.at_eof() {
+                if self.at(&TokenKind::RParen) || self.at(&TokenKind::Arrow) || self.at_eof() {
                     let span = self.current_span();
-                    self.error("tuple types do not allow trailing commas".to_string(), span);
+                    let message = if self.at(&TokenKind::Arrow) {
+                        "function types do not allow a trailing comma before `->`"
+                    } else {
+                        "tuple types do not allow trailing commas"
+                    };
+                    self.error(message.to_string(), span);
                     break;
                 }
                 elements.push(self.parse_type_expr());
@@ -105,16 +118,46 @@ impl Parser {
                 }
                 self.skip_newlines();
             }
-            self.skip_newlines();
-            self.expect(&TokenKind::RParen);
+        }
+        self.skip_newlines();
+        if self.at(&TokenKind::Arrow) {
+            return self.parse_function_type_tail(elements, start);
+        }
+        self.expect(&TokenKind::RParen);
+        if has_comma {
             return TypeExpr::Tuple {
                 elements,
                 span: self.span_from(start),
             };
         }
+        elements.remove(0)
+    }
+
+    /// Parses the rest of a function type, from the arrow to the closing
+    /// parenthesis. A `!` right after the arrow gives a unit return type.
+    fn parse_function_type_tail(&mut self, params: Vec<TypeExpr>, start: Span) -> TypeExpr {
+        self.advance(); // ->
+        self.skip_newlines();
+        let return_type = if self.at(&TokenKind::Bang) {
+            TypeExpr::Unit {
+                span: self.current_span().as_synthetic(),
+            }
+        } else {
+            self.parse_type_expr()
+        };
+        self.skip_newlines();
+        let error_type = self
+            .eat(&TokenKind::Bang)
+            .map(|_| Box::new(self.parse_type_expr()));
         self.skip_newlines();
         self.expect(&TokenKind::RParen);
-        first
+
+        TypeExpr::Function {
+            params,
+            return_type: Box::new(return_type),
+            error_type,
+            span: self.span_from(start),
+        }
     }
 
     /// Parse a possibly-dotted type path. Both segments are

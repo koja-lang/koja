@@ -177,7 +177,7 @@ end
 # connection that comes back broken, so nothing here discards.
 priv fn with_db<T>(
   pool: Pool<Connection>,
-  work: fn (Connection) -> (Connection, Result<T, String>),
+  work: (Connection -> (Connection, Result<T, String>)),
 ) -> T ! Error
 
   lease = pool.checkout(CHECKOUT_MS)

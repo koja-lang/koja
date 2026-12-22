@@ -189,7 +189,7 @@ fn string_interpolation_without_format_method_diagnoses() {
 
     assert_script_fails_with(
         source,
-        &["no function `format` on function type `fn (Int) -> Int`"],
+        &["no function `format` on function type `(Int -> Int)`"],
     );
 }
 

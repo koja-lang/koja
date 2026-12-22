@@ -13,7 +13,7 @@ fn short_closure_inline() {
         apply(x -> x * 2, 5)
         ",
         "
-        fn apply(f: fn (Int) -> Int, x: Int) -> Int
+        fn apply(f: (Int -> Int), x: Int) -> Int
           f(x)
         end
 
@@ -33,7 +33,7 @@ fn zero_param_short_closure_round_trips() {
         run((  ) -> 42)
         ",
         "
-        fn run(f: fn () -> Int) -> Int
+        fn run(f: (-> Int)) -> Int
           f()
         end
 

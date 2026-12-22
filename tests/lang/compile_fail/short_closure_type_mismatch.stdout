@@ -1,1 +1,1 @@
-expects `fn (Int) -> String`, got `fn (Int) -> Int`
+expects `(Int -> String)`, got `(Int -> Int)`

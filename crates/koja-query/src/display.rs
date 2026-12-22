@@ -3,6 +3,7 @@
 //! `koja-typecheck` with the short name style.
 
 use koja_ast::ast::{TypeExpr, path_text};
+use koja_ast::labels::{function_type_label, function_type_omits_return};
 use koja_typecheck::{
     DisplayStyle, FunctionSignature, GlobalRegistry, ResolvedEnumVariant, ResolvedParam,
     ResolvedProtocolMethod, ResolvedStructField, ResolvedVariantData, display_type,
@@ -21,14 +22,15 @@ pub fn type_expr_label(type_expr: &TypeExpr) -> String {
         TypeExpr::Function {
             params,
             return_type,
+            error_type,
             ..
         } => {
             let params: Vec<String> = params.iter().map(type_expr_label).collect();
-            format!(
-                "fn ({}) -> {}",
-                params.join(", "),
-                type_expr_label(return_type)
-            )
+            let error_type = error_type.as_deref();
+            let return_type = (!function_type_omits_return(return_type, error_type))
+                .then(|| type_expr_label(return_type));
+            let error_type = error_type.map(type_expr_label);
+            function_type_label(&params, return_type.as_deref(), error_type.as_deref())
         }
         TypeExpr::Self_ { .. } => "Self".to_string(),
         TypeExpr::Tuple { elements, .. } => {

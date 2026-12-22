@@ -26,7 +26,7 @@ It doubles as a tour of the things that make Koja great.
   events, so Ctrl-C (`Interrupt`) and SIGTERM (`Shutdown`) exit with
   the right code.
 - **Routing as plain functions.** `Trail.Router` holds the route
-  table, and every handler is a `fn (Conn) -> Conn` closure that
+  table, and every handler is a `(Conn -> Conn)` closure that
   captured the pool when the table was built. The router decodes
   path and query parameters, binds `:code`, and answers 400, 404,
   and 405 itself through one `on_reject` hook, so the service's JSON

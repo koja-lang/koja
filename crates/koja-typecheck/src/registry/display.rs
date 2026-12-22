@@ -4,6 +4,7 @@
 //! the [`DisplayStyle`].
 
 use koja_ast::identifier::{AnonymousKind, Identifier, Resolution, ResolvedType};
+use koja_ast::labels::function_type_label;
 
 use super::GlobalRegistry;
 
@@ -22,15 +23,17 @@ pub enum DisplayStyle {
 
 /// Show `ty` as text. Each `Global` head gets its name from the
 /// registry in the given `style`, and type arguments are spelled out
-/// (`Option<fn (Int) -> Int>`). A head that has no name shows as a
+/// (`Option<(Int -> Int)>`). A head that has no name shows as a
 /// placeholder in angle brackets, such as `<unresolved>`.
 pub fn display_type(ty: &ResolvedType, registry: &GlobalRegistry, style: DisplayStyle) -> String {
     match ty {
-        ResolvedType::Anonymous(AnonymousKind::Function { params, ret }) => format!(
-            "fn ({}) -> {}",
-            join_types(params, ", ", registry, style),
-            display_type(ret, registry, style),
-        ),
+        ResolvedType::Anonymous(AnonymousKind::Function { params, ret }) => {
+            let params: Vec<String> = params
+                .iter()
+                .map(|param| display_type(param, registry, style))
+                .collect();
+            function_type_label(&params, Some(&display_type(ret, registry, style)), None)
+        }
         ResolvedType::Anonymous(AnonymousKind::Tuple { elements }) => {
             format!("({})", join_types(elements, ", ", registry, style))
         }

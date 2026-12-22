@@ -10,7 +10,7 @@ struct Spec
   file: String
   group: String
   line: Int
-  run: fn () -> Result<(), Failure>
+  run: (-> ! Failure)
 
   @doc """
   The `file:line` key that names this spec in reporter output.

@@ -395,6 +395,19 @@ fn short_closure_function_typed_param() {
 }
 
 #[test]
+fn short_closure_arrow_function_typed_param() {
+    let params = short_closure_params("apply((f: (Int -> Int)) -> f(1))");
+    assert_eq!(params.len(), 1);
+    assert!(matches!(
+        &params[0],
+        ClosureParam::Name {
+            type_expr: Some(TypeExpr::Function { .. }),
+            ..
+        }
+    ));
+}
+
+#[test]
 fn short_closure_parenthesized_single_param() {
     let params = short_closure_params("apply((x) -> x)");
     assert_eq!(params.len(), 1);

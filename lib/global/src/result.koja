@@ -29,7 +29,7 @@ enum Result<T, E>
   @doc """
   Applies `f` to the `Ok` value if present, returns `Err` unchanged.
   """
-  fn map<U>(self, f: fn (T) -> U) -> Result<U, E>
+  fn map<U>(self, f: (T -> U)) -> Result<U, E>
     match self
       Result.Ok(val) -> Result.Ok(f(val))
       Result.Err(e) -> Result.Err(e)
@@ -39,7 +39,7 @@ enum Result<T, E>
   @doc """
   Applies `f` to the `Err` value if present, returns `Ok` unchanged.
   """
-  fn map_err<F>(self, f: fn (E) -> F) -> Result<T, F>
+  fn map_err<F>(self, f: (E -> F)) -> Result<T, F>
     match self
       Result.Ok(val) -> Result.Ok(val)
       Result.Err(e) -> Result.Err(f(e))

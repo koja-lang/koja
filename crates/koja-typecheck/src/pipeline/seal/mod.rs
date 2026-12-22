@@ -341,10 +341,14 @@ pub(super) fn seal_type_expr(ty: &TypeExpr) {
         TypeExpr::Function {
             params,
             return_type,
+            error_type,
             ..
         } => {
             seal_type_exprs(params);
             seal_type_expr(return_type);
+            if let Some(error_type) = error_type {
+                seal_type_expr(error_type);
+            }
         }
         TypeExpr::Tuple { elements, .. } => seal_type_exprs(elements),
         TypeExpr::Union { types, .. } => seal_type_exprs(types),

@@ -27,7 +27,7 @@ protocol Log.Handler
   @doc """
   This handler as the closure `Log.Config.handlers` holds.
   """
-  fn to_fn(self) -> fn (Log.Record) -> Result<(), Log.Error>
+  fn to_fn(self) -> (Log.Record -> ! Log.Error)
     handler = self
 
     fn (record: Log.Record) -> Result<(), Log.Error>

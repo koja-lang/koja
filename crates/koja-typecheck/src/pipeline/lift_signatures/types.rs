@@ -108,13 +108,20 @@ pub(crate) fn resolve_type_expr(
         TypeExpr::Function {
             params,
             return_type,
+            error_type,
             ..
         } => {
             let resolved_params = params
                 .iter_mut()
                 .map(|param_ty| resolve_type_expr(param_ty, type_params, scope, diagnostics))
                 .collect();
-            let ret = resolve_type_expr(return_type, type_params, scope, diagnostics);
+            let ret = resolve_return_signature(
+                Some(return_type.as_mut()),
+                error_type.as_deref_mut(),
+                type_params,
+                scope,
+                diagnostics,
+            );
             ResolvedType::Anonymous(AnonymousKind::Function {
                 params: resolved_params,
                 ret: Box::new(ret),

@@ -1,6 +1,8 @@
 //! Short, stable labels for AST shapes used in diagnostics and panics.
 //! `expr_kind_label` returns a compact kind name (e.g. `"binary"`), and
 //! `bin_op_label` renders the literal source token (`"+"`, `"and"`).
+//! `function_type_label` gives every printer one spelling of a
+//! function type.
 
 use crate::ast::{BinOp, CompoundOp, ExprKind, Pattern, TypeExpr};
 use crate::span::Span;
@@ -92,6 +94,38 @@ pub fn type_expr_span(type_expr: &TypeExpr) -> Span {
     }
 }
 
+/// The source text of a function type, such as `(Int, String -> Bool)`.
+/// The caller renders each part. A `None` return type with an error
+/// type gives the short form `(Int -> ! E)`.
+pub fn function_type_label(
+    params: &[String],
+    return_type: Option<&str>,
+    error_type: Option<&str>,
+) -> String {
+    let mut out = String::from("(");
+    if !params.is_empty() {
+        out.push_str(&params.join(", "));
+        out.push(' ');
+    }
+    out.push_str("->");
+    if let Some(return_type) = return_type {
+        out.push(' ');
+        out.push_str(return_type);
+    }
+    if let Some(error_type) = error_type {
+        out.push_str(" ! ");
+        out.push_str(error_type);
+    }
+    out.push(')');
+    out
+}
+
+/// Returns `true` when a function type prints no return type. This is
+/// a unit return type that has an error type after it.
+pub fn function_type_omits_return(return_type: &TypeExpr, error_type: Option<&TypeExpr>) -> bool {
+    error_type.is_some() && matches!(return_type, TypeExpr::Unit { .. })
+}
+
 pub fn bin_op_label(op: BinOp) -> &'static str {
     match op {
         BinOp::Add => "+",
@@ -119,5 +153,43 @@ pub fn compound_op_label(op: CompoundOp) -> &'static str {
         CompoundOp::Div => "/",
         CompoundOp::Mul => "*",
         CompoundOp::Sub => "-",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn params(names: &[&str]) -> Vec<String> {
+        names.iter().map(|name| (*name).to_string()).collect()
+    }
+
+    #[test]
+    fn function_type_label_puts_the_params_before_the_arrow() {
+        assert_eq!(
+            function_type_label(&params(&["Int"]), Some("Bool"), None),
+            "(Int -> Bool)"
+        );
+        assert_eq!(
+            function_type_label(&params(&["Int", "String"]), Some("Bool"), None),
+            "(Int, String -> Bool)"
+        );
+        assert_eq!(function_type_label(&[], Some("Int"), None), "(-> Int)");
+    }
+
+    #[test]
+    fn function_type_label_puts_the_error_type_after_a_bang() {
+        assert_eq!(
+            function_type_label(&params(&["String"]), Some("Int"), Some("ParseError")),
+            "(String -> Int ! ParseError)"
+        );
+        assert_eq!(
+            function_type_label(&params(&["String"]), None, Some("WriteError")),
+            "(String -> ! WriteError)"
+        );
+        assert_eq!(
+            function_type_label(&[], None, Some("WriteError")),
+            "(-> ! WriteError)"
+        );
     }
 }

@@ -136,6 +136,7 @@ pub fn type_expr_of(ty: &ResolvedType, registry: &GlobalRegistry) -> TypeExpr {
         ResolvedType::Anonymous(AnonymousKind::Function { params, ret }) => TypeExpr::Function {
             params: params.iter().map(|p| type_expr_of(p, registry)).collect(),
             return_type: Box::new(type_expr_of(ret, registry)),
+            error_type: None,
             span,
         },
         ResolvedType::Anonymous(AnonymousKind::Tuple { elements }) => TypeExpr::Tuple {

@@ -10,7 +10,7 @@ add(3, 7).print()
 
 # capture
 
-fn apply(x: Int, f: fn (Int) -> Int) -> Int
+fn apply(x: Int, f: (Int -> Int)) -> Int
   f(x)
 end
 
@@ -68,7 +68,7 @@ struct Packet
   data: String
 end
 
-fn consume(p: Packet, handler: fn (Packet) -> String) -> String
+fn consume(p: Packet, handler: (Packet -> String)) -> String
   handler(p)
 end
 
@@ -92,7 +92,7 @@ struct Wrapper<T>
   value: T
 end
 
-fn apply_flipped(f: fn (Int) -> Int, x: Int) -> Int
+fn apply_flipped(f: (Int -> Int), x: Int) -> Int
   f(x)
 end
 

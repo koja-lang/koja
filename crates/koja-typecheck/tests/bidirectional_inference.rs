@@ -675,8 +675,5 @@ fn short_closure_body_does_not_narrow_into_the_expected_return() {
 
         a = pick32(x -> x)
         ";
-    assert_script_fails_with(
-        source,
-        &["expects `fn (Int) -> Int32`, got `fn (Int) -> Int`"],
-    );
+    assert_script_fails_with(source, &["expects `(Int -> Int32)`, got `(Int -> Int)`"]);
 }
