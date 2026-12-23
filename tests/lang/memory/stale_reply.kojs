@@ -12,11 +12,11 @@ struct Slow
 end
 
 impl Process<Int, Int, String> for Slow
-  fn start(config: Int) -> Result<Self, StopReason>
+  def start(config: Int) -> Result<Self, StopReason>
     Result.Ok(Slow{n: 0})
   end
 
-  fn handle(self, msg: Int, from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: Int, from: Option<ReplyTo<String>>) -> Step<Self>
     i = 0
 
     loop

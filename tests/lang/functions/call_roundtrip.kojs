@@ -12,11 +12,11 @@ struct Calc
 end
 
 impl Process<CalcConfig, CalcMsg, Int> for Calc
-  fn start(config: CalcConfig) -> Result<Self, StopReason>
+  def start(config: CalcConfig) -> Result<Self, StopReason>
     Result.Ok(Calc{})
   end
 
-  fn handle(self, msg: CalcMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: CalcMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
     match msg
       CalcMsg.Add(a, b) ->
         sum = a + b

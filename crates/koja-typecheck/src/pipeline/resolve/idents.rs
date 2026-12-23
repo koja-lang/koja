@@ -553,7 +553,7 @@ fn check_function_reference_visibility(
                     entry.identifier
                 ),
                 format!(
-                    "`{}` is `priv fn`, usable only from functions on `{owner_label}`",
+                    "`{}` is `priv def`, usable only from functions on `{owner_label}`",
                     entry.identifier
                 ),
                 span,

@@ -3,7 +3,7 @@ struct Box<T>
 end
 
 extend Box<Int>
-  fn squared(self) -> String
+  def squared(self) -> String
     self.value * self.value
   end
 end

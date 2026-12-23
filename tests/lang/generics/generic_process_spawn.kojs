@@ -11,11 +11,11 @@ enum BoxMsg<T>
 end
 
 impl Process<Box<T>, BoxMsg<T>, T> for Box<T>
-  fn start(config: Box<T>) -> Result<Self, StopReason>
+  def start(config: Box<T>) -> Result<Self, StopReason>
     Result.Ok(config)
   end
 
-  fn handle(self, msg: BoxMsg<T>, from: Option<ReplyTo<T>>) -> Step<Self>
+  def handle(self, msg: BoxMsg<T>, from: Option<ReplyTo<T>>) -> Step<Self>
     match msg
       BoxMsg.Get ->
         _ = ReplyTo.reply(from, self.value)

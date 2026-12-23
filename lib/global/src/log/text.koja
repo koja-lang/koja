@@ -8,7 +8,7 @@ level, the message, and then each attribute as `key=value`.
 """
 @experimental
 struct Log.Text: Log.Formatter<String>
-  fn format_log(self, record: Log.Record) -> String
+  def format_log(self, record: Log.Record) -> String
     time = DateTime{timestamp: record.timestamp, zone: TimeZone.UTC}
     line = "#{time.to_string()} #{record.level.to_string()} #{record.message}"
 

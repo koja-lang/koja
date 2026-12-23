@@ -9,7 +9,7 @@ enum Result<T, E>
   @doc """
   Converts to an `Option`: `Some(error)` if `Err`, otherwise `None`.
   """
-  fn err(self) -> Option<E>
+  def err(self) -> Option<E>
     match self
       Result.Ok(_) -> Option.None
       Result.Err(e) -> Option.Some(e)
@@ -19,7 +19,7 @@ enum Result<T, E>
   @doc """
   Returns `true` if the result is `Err`.
   """
-  fn err?(self) -> Bool
+  def err?(self) -> Bool
     match self
       Result.Ok(_) -> false
       Result.Err(_) -> true
@@ -29,7 +29,7 @@ enum Result<T, E>
   @doc """
   Applies `f` to the `Ok` value if present, returns `Err` unchanged.
   """
-  fn map<U>(self, f: (T -> U)) -> Result<U, E>
+  def map<U>(self, f: (T -> U)) -> Result<U, E>
     match self
       Result.Ok(val) -> Result.Ok(f(val))
       Result.Err(e) -> Result.Err(e)
@@ -39,7 +39,7 @@ enum Result<T, E>
   @doc """
   Applies `f` to the `Err` value if present, returns `Ok` unchanged.
   """
-  fn map_err<F>(self, f: (E -> F)) -> Result<T, F>
+  def map_err<F>(self, f: (E -> F)) -> Result<T, F>
     match self
       Result.Ok(val) -> Result.Ok(val)
       Result.Err(e) -> Result.Err(f(e))
@@ -49,7 +49,7 @@ enum Result<T, E>
   @doc """
   Converts to an `Option`: `Some(value)` if `Ok`, otherwise `None`.
   """
-  fn ok(self) -> Option<T>
+  def ok(self) -> Option<T>
     match self
       Result.Ok(val) -> Option.Some(val)
       Result.Err(_) -> Option.None
@@ -59,7 +59,7 @@ enum Result<T, E>
   @doc """
   Returns `true` if the result is `Ok`.
   """
-  fn ok?(self) -> Bool
+  def ok?(self) -> Bool
     match self
       Result.Ok(_) -> true
       Result.Err(_) -> false
@@ -69,7 +69,7 @@ enum Result<T, E>
   @doc """
   Returns the `Ok` value if present, otherwise returns `default`.
   """
-  fn or(self, default: T) -> T
+  def or(self, default: T) -> T
     match self
       Result.Ok(val) -> val
       Result.Err(_) -> default
@@ -79,7 +79,7 @@ enum Result<T, E>
   @doc """
   Returns the `Ok` value. Panics if the result is `Err`.
   """
-  fn unwrap(self) -> T
+  def unwrap(self) -> T
     match self
       Result.Ok(val) -> val
       Result.Err(_) -> Kernel.panic("called unwrap on Err")

@@ -5,7 +5,7 @@
 # with per-character reads deliberately avoided, so the number isolates
 # the recursion machinery rather than codepoint indexing.
 
-fn scan(s: String, i: Int, n: Int, acc: Int) -> Int
+def scan(s: String, i: Int, n: Int, acc: Int) -> Int
   if i >= n
     return acc
   end

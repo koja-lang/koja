@@ -5,20 +5,20 @@ struct Random
   @doc """
   Returns `count` random bytes from the OS entropy source.
   """
-  fn bytes(count: Int) -> Binary
+  def bytes(count: Int) -> Binary
     RuntimeBlock.adopt_binary(koja_random_bytes(count))
   end
 
   @doc """
   Returns a random integer in the inclusive range [min, max].
   """
-  fn int(min: Int, max: Int) -> Int
+  def int(min: Int, max: Int) -> Int
     koja_random_int(min, max)
   end
 
   @extern "C"
-  priv fn koja_random_bytes(count: Int64) -> CPtr<UInt8>
+  priv def koja_random_bytes(count: Int64) -> CPtr<UInt8>
 
   @extern "C"
-  priv fn koja_random_int(min: Int64, max: Int64) -> Int64
+  priv def koja_random_int(min: Int64, max: Int64) -> Int64
 end

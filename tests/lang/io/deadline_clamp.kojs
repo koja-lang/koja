@@ -6,11 +6,11 @@ struct Mute
 end
 
 impl Process<(), Int, Int> for Mute
-  fn start(config: ()) -> Result<Self, StopReason>
+  def start(config: ()) -> Result<Self, StopReason>
     Result.Ok(Mute{})
   end
 
-  fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
     Step.Continue(self)
   end
 end
@@ -24,11 +24,11 @@ struct Probe
 end
 
 impl Process<(), ProbeMsg, Int> for Probe
-  fn start(config: ()) -> Result<Self, StopReason>
+  def start(config: ()) -> Result<Self, StopReason>
     Result.Ok(Probe{})
   end
 
-  fn handle(self, msg: ProbeMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: ProbeMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
     match msg
       ProbeMsg.Run ->
         me: Ref<ProbeMsg, Int> = Ref.self_ref()

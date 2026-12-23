@@ -29,7 +29,7 @@ fn single_param_generic_protocol_lifts_with_self_then_user_params() {
     // anchored on the protocol entry.
     let source = "
         protocol Match<T>
-          fn matches(self, other: T) -> Bool
+          def matches(self, other: T) -> Bool
         end
         ";
 
@@ -68,7 +68,7 @@ fn single_param_generic_protocol_lifts_with_self_then_user_params() {
 fn multi_param_generic_protocol_assigns_distinct_indices_in_order() {
     let source = "
         protocol Process<C, M, R>
-          fn run(self, ctx: C, msg: M) -> R
+          def run(self, ctx: C, msg: M) -> R
         end
         ";
 
@@ -92,7 +92,7 @@ fn protocol_self_param_name_is_reserved() {
     // re-declare it.
     let source = "
         protocol Bad<Self>
-          fn run(self) -> Int
+          def run(self) -> Int
         end
         ";
 
@@ -107,7 +107,7 @@ fn impl_records_protocol_args_on_target_conformances() {
     // `lookup_conformance`.
     let source = "
         protocol Match<T>
-          fn matches(self, other: T) -> Bool
+          def matches(self, other: T) -> Bool
         end
 
         struct User
@@ -115,7 +115,7 @@ fn impl_records_protocol_args_on_target_conformances() {
         end
 
         impl Match<String> for User
-          fn matches(self, other: String) -> Bool
+          def matches(self, other: String) -> Bool
             true
           end
         end
@@ -150,7 +150,7 @@ fn impl_records_protocol_args_on_target_conformances() {
 fn impl_with_wrong_protocol_arity_diagnoses() {
     let source = "
         protocol Match<T>
-          fn matches(self, other: T) -> Bool
+          def matches(self, other: T) -> Bool
         end
 
         struct User
@@ -158,7 +158,7 @@ fn impl_with_wrong_protocol_arity_diagnoses() {
         end
 
         impl Match for User
-          fn matches(self, other: String) -> Bool
+          def matches(self, other: String) -> Bool
             true
           end
         end
@@ -174,7 +174,7 @@ fn duplicate_impl_for_same_protocol_diagnoses() {
     // second.
     let source = "
         protocol Match<T>
-          fn matches(self, other: T) -> Bool
+          def matches(self, other: T) -> Bool
         end
 
         struct User
@@ -182,13 +182,13 @@ fn duplicate_impl_for_same_protocol_diagnoses() {
         end
 
         impl Match<String> for User
-          fn matches(self, other: String) -> Bool
+          def matches(self, other: String) -> Bool
             true
           end
         end
 
         impl Match<String> for User
-          fn matches(self, other: String) -> Bool
+          def matches(self, other: String) -> Bool
             false
           end
         end
@@ -212,7 +212,7 @@ fn generic_target_impls_generic_protocol_with_matching_param() {
     // every `Bag{...}.matches(...)` call substitutes consistently.
     let source = "
         protocol Match<T>
-          fn matches(self, other: T) -> Bool
+          def matches(self, other: T) -> Bool
         end
 
         struct Wrap<T>
@@ -220,12 +220,12 @@ fn generic_target_impls_generic_protocol_with_matching_param() {
         end
 
         impl Match<T> for Wrap<T>
-          fn matches(self, other: T) -> Bool
+          def matches(self, other: T) -> Bool
             true
           end
         end
 
-        fn use_wrap() -> Bool
+        def use_wrap() -> Bool
           Wrap{value: 1}.matches(2)
         end
         ";

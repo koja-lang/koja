@@ -1,13 +1,13 @@
 struct ReportersTest
-  priv fn esc -> String
+  priv def esc -> String
     <<0x1b>>.to_string().unwrap()
   end
 
-  priv fn ms(milliseconds: Int) -> Duration
+  priv def ms(milliseconds: Int) -> Duration
     Duration.new(milliseconds, Duration.Unit.Milliseconds)
   end
 
-  priv fn spec -> Spec
+  priv def spec -> Spec
     Spec{
       description: "pops in reverse order",
       file: "test/stack_test.koja",
@@ -17,7 +17,7 @@ struct ReportersTest
     }
   end
 
-  priv fn plan -> Plan
+  priv def plan -> Plan
     Plan{specs: [ReportersTest.spec()]}
   end
 

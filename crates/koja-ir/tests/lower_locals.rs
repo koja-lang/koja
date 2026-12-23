@@ -119,7 +119,7 @@ fn reassignment_emits_only_local_write() {
 #[test]
 fn param_promotion_emits_local_decl_and_local_write_in_entry() {
     let source = "
-        fn id(n: Int) -> Int
+        def id(n: Int) -> Int
           n
         end
 

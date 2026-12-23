@@ -34,7 +34,7 @@ const DUO_SNIPPET: &str = "
         end
 
         impl Debug for Duo<A, B>
-          fn format(self) -> String
+          def format(self) -> String
             \"(\" <> self.first.format() <> \", \" <> self.second.format() <> \")\"
           end
         end
@@ -74,7 +74,7 @@ fn pair_of_union_format_dispatches_on_the_tag() {
           B
         end
 
-        fn widen(value: Foo | Bar) -> Foo | Bar
+        def widen(value: Foo | Bar) -> Foo | Bar
           value
         end
 

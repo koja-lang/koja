@@ -7,7 +7,7 @@
 struct Conn
   id: Int
 
-  fn close(self) -> Result<(), String>
+  def close(self) -> Result<(), String>
     if self.id > 0
       Result.Ok(())
     else
@@ -17,7 +17,7 @@ struct Conn
 end
 
 struct Util
-  fn identity<T>(x: T) -> T
+  def identity<T>(x: T) -> T
     x
   end
 end

@@ -45,7 +45,7 @@ fn run_entry(source: &str) -> Result<Value, RuntimeError> {
     Interpreter::run_program(&program, &[])
 }
 
-/// Process scaffolding wrapped around a `fn run` body.
+/// Process scaffolding wrapped around a `def run` body.
 fn entry_with_run(run_body: &str) -> String {
     format!(
         r#"
@@ -57,15 +57,15 @@ fn entry_with_run(run_body: &str) -> String {
         end
 
         impl Process<(), String, ()> for App
-          fn start(config: ()) -> Result<Self, StopReason>
+          def start(config: ()) -> Result<Self, StopReason>
             Result.Ok(App{{}})
           end
 
-          fn handle(self, msg: String, from: Option<ReplyTo<()>>) -> Step<Self>
+          def handle(self, msg: String, from: Option<ReplyTo<()>>) -> Step<Self>
             Step.Continue(self)
           end
 
-          fn run(self) -> StopReason
+          def run(self) -> StopReason
             {run_body}
           end
         end

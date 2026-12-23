@@ -7,15 +7,15 @@ struct NotFound
   key: String
 end
 
-fn found(n: Int, name: String) -> (Int, String) | NotFound
+def found(n: Int, name: String) -> (Int, String) | NotFound
   (n, name)
 end
 
-fn missing(key: String) -> (Int, String) | NotFound
+def missing(key: String) -> (Int, String) | NotFound
   NotFound{key: key}
 end
 
-fn lookup(key: String) -> (Int, String) | NotFound
+def lookup(key: String) -> (Int, String) | NotFound
   match key
     "a" -> found(1, "alpha")
     "b" -> found(2, "beta")
@@ -23,7 +23,7 @@ fn lookup(key: String) -> (Int, String) | NotFound
   end
 end
 
-fn render(result: (Int, String) | NotFound) -> String
+def render(result: (Int, String) | NotFound) -> String
   match result
     t: (Int, String) ->
       (n, name) = t
@@ -42,7 +42,7 @@ IO.puts(render(lookup("zzz")))
 type Hit = (Int, String)
 type Outcome = Hit | NotFound
 
-fn score(o: Outcome) -> Int
+def score(o: Outcome) -> Int
   match o
     hit: Hit ->
       (n, _) = hit
@@ -62,7 +62,7 @@ score(lookup("nope")).print()
 # value position, so a union buffer must include it and the tuple's
 # natural padding.
 
-fn read_number(value: ((), Int) | Bool) -> Int
+def read_number(value: ((), Int) | Bool) -> Int
   match value
     pair: ((), Int) ->
       (_, number) = pair

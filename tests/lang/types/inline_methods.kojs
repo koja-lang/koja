@@ -2,15 +2,15 @@ struct Point
   x: Int
   y: Int
 
-  fn distance_squared(self) -> Int
+  def distance_squared(self) -> Int
     self.x * self.x + self.y * self.y
   end
 
-  fn translate(self, dx: Int, dy: Int) -> Point
+  def translate(self, dx: Int, dy: Int) -> Point
     Point{x: self.x + dx, y: self.y + dy}
   end
 
-  fn origin -> Point
+  def origin -> Point
     Point{x: 0, y: 0}
   end
 end
@@ -21,7 +21,7 @@ enum Direction
   East
   West
 
-  fn label(self) -> String
+  def label(self) -> String
     match self
       Direction.North -> "north"
       Direction.South -> "south"
@@ -30,7 +30,7 @@ enum Direction
     end
   end
 
-  fn is_vertical?(self) -> Bool
+  def is_vertical?(self) -> Bool
     match self
       Direction.North -> true
       Direction.South -> true

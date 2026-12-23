@@ -35,11 +35,11 @@ const ENUMERABLE_FIXTURE: &str = "
     end
 
     impl Enumeration<Int, Int> for Counter
-      fn cursor(self) -> Int
+      def cursor(self) -> Int
         self.start
       end
 
-      fn next(self, cursor: Int) -> Option<(Int, Int)>
+      def next(self, cursor: Int) -> Option<(Int, Int)>
         if cursor < self.finish
           Option.Some((cursor, cursor + 1))
         else
@@ -206,11 +206,11 @@ fn for_requires_nominal_conformance_even_with_matching_functions() {
         end
 
         extend Structural
-          fn cursor(self) -> Int
+          def cursor(self) -> Int
             0
           end
 
-          fn next(self, cursor: Int) -> Option<(Int, Int)>
+          def next(self, cursor: Int) -> Option<(Int, Int)>
             Option.None
           end
         end
@@ -229,7 +229,7 @@ fn for_requires_nominal_conformance_even_with_matching_functions() {
 fn for_accepts_parameter_with_enumeration_bound() {
     let source = with_fixture(
         "
-        fn sum<T: Enumeration<Int, Int>>(source: T) -> Int
+        def sum<T: Enumeration<Int, Int>>(source: T) -> Int
           total = 0
           for value in source
             total = total + value
@@ -247,7 +247,7 @@ fn for_accepts_parameter_with_enumeration_bound() {
 #[test]
 fn for_rejects_parameter_without_enumeration_bound() {
     let source = "
-        fn consume<T>(source: T) -> Unit
+        def consume<T>(source: T) -> Unit
           for value in source
             value
           end
@@ -339,7 +339,7 @@ fn fn_int_loop_with_break_diagnoses_unit_int_mismatch() {
     // sound win over typing `loop` as always-`Never`: nothing in
     // this function actually produces an `Int`.
     let source = "
-        fn run -> Int
+        def run -> Int
           loop
             break
           end

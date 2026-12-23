@@ -16,7 +16,7 @@ struct UDPSocket
   to let the OS assign an ephemeral port. Returns the bound socket
   or an error if the bind fails.
   """
-  fn bind(port: Int) -> UDPSocket ! SocketError
+  def bind(port: Int) -> UDPSocket ! SocketError
     try UDPSocket.bind_addr(SocketAddress{ip: IPAddress.ANY, port: port})
   end
 
@@ -24,7 +24,7 @@ struct UDPSocket
   Binds to a specific `SocketAddress`. Returns the bound socket or
   an error if the bind fails.
   """
-  fn bind_addr(addr: SocketAddress) -> UDPSocket ! SocketError
+  def bind_addr(addr: SocketAddress) -> UDPSocket ! SocketError
     sock = try Socket.create(SocketKind.Datagram)
     bound = try sock.bind(addr)
     UDPSocket{socket: bound}
@@ -34,7 +34,7 @@ struct UDPSocket
   Sends data to the given address. Returns the number of bytes
   sent or an error if the send fails.
   """
-  fn send_to(self, data: Binary | String, addr: SocketAddress)
+  def send_to(self, data: Binary | String, addr: SocketAddress)
     -> Int ! SocketError
 
     try self.socket.send_to(data, addr)
@@ -44,14 +44,14 @@ struct UDPSocket
   Receives up to `count` bytes. Returns a tuple of the received data
   and the sender's address, or an error if the receive fails.
   """
-  fn recv_from(self, count: Int) -> (Binary, SocketAddress) ! SocketError
+  def recv_from(self, count: Int) -> (Binary, SocketAddress) ! SocketError
     try self.socket.recv_from(count)
   end
 
   @doc """
   Closes the UDP socket.
   """
-  fn close(self) ! IOError
+  def close(self) ! IOError
     try self.socket.close()
   end
 end

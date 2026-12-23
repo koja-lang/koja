@@ -41,15 +41,15 @@ struct DateTime
   `Fixed` zone, or `UTC` when the offset is written `Z`.
   """
   protocol Format
-    fn format_date_time(self, value: DateTime) -> String
+    def format_date_time(self, value: DateTime) -> String
 
-    fn parse_date_time(self, text: String) -> DateTime ! DateTime.Error
+    def parse_date_time(self, text: String) -> DateTime ! DateTime.Error
   end
 
   @doc """
   Returns the calendar date in this value's zone.
   """
-  fn date(self) -> Date
+  def date(self) -> Date
     Date.from_epoch_days(
       floor_div(self.local_microseconds(), MICROSECONDS_PER_DAY),
     )
@@ -58,7 +58,7 @@ struct DateTime
   @doc """
   Returns the same instant viewed in `zone`.
   """
-  fn in_zone(self, zone: TimeZone) -> DateTime
+  def in_zone(self, zone: TimeZone) -> DateTime
     DateTime{timestamp: self.timestamp, zone: zone}
   end
 
@@ -66,28 +66,28 @@ struct DateTime
   Returns the date and time of day in this value's zone, with the
   zone dropped.
   """
-  fn local(self) -> LocalDateTime
+  def local(self) -> LocalDateTime
     LocalDateTime{date: self.date(), time: self.time()}
   end
 
   @doc """
   Returns the instant `other` before this one, in the same zone.
   """
-  fn minus(self, other: Duration) -> DateTime
+  def minus(self, other: Duration) -> DateTime
     DateTime{timestamp: self.timestamp.minus(other), zone: self.zone}
   end
 
   @doc """
   Returns the current wall-clock time in `zone`.
   """
-  fn now(zone: TimeZone) -> DateTime
+  def now(zone: TimeZone) -> DateTime
     DateTime{timestamp: Timestamp.now(), zone: zone}
   end
 
   @doc """
   Returns the offset from UTC that the zone has at this instant.
   """
-  fn offset(self) -> TimeZone.Offset
+  def offset(self) -> TimeZone.Offset
     self.zone.offset_at(self.timestamp)
   end
 
@@ -95,7 +95,7 @@ struct DateTime
   Reads a value from `text` through `format`, `ISO8601.Extended` by
   default.
   """
-  fn parse<F: DateTime.Format>(text: String, format: F = ISO8601.Extended)
+  def parse<F: DateTime.Format>(text: String, format: F = ISO8601.Extended)
     -> DateTime ! DateTime.Error
 
     try format.parse_date_time(text)
@@ -107,7 +107,7 @@ struct DateTime
   clock reading one hour off from where it started. That is exact
   arithmetic doing its job. Use `plus_days` to keep the clock time.
   """
-  fn plus(self, other: Duration) -> DateTime
+  def plus(self, other: Duration) -> DateTime
     DateTime{timestamp: self.timestamp.plus(other), zone: self.zone}
   end
 
@@ -115,7 +115,7 @@ struct DateTime
   Returns the same clock time `days` later in this value's zone. See
   `TimeZone.Resolution` for why the result is not a `DateTime`.
   """
-  fn plus_days(self, days: Int) -> TimeZone.Resolution
+  def plus_days(self, days: Int) -> TimeZone.Resolution
     self.local().plus_days(days).in_zone(self.zone)
   end
 
@@ -123,7 +123,7 @@ struct DateTime
   Returns the same clock time `months` later in this value's zone,
   clamping the day of the month the way `Date.plus_months` does.
   """
-  fn plus_months(self, months: Int) -> TimeZone.Resolution
+  def plus_months(self, months: Int) -> TimeZone.Resolution
     self.local().plus_months(months).in_zone(self.zone)
   end
 
@@ -131,7 +131,7 @@ struct DateTime
   Returns the time from `earlier` to this value. The zones do not
   matter, since both name an instant.
   """
-  fn since(self, earlier: DateTime) -> Duration
+  def since(self, earlier: DateTime) -> Duration
     self.timestamp.since(earlier.timestamp)
   end
 
@@ -139,7 +139,7 @@ struct DateTime
   Returns the time of day in this value's zone, truncated to
   microseconds.
   """
-  fn time(self) -> Time
+  def time(self) -> Time
     remainder = floor_mod(self.local_microseconds(), MICROSECONDS_PER_DAY)
     Time.after_midnight(Duration.new(remainder, Duration.Unit.Microseconds))
   end
@@ -147,20 +147,22 @@ struct DateTime
   @doc """
   Renders this value through `format`, `ISO8601.Extended` by default.
   """
-  fn to_string<F: DateTime.Format>(self, format: F = ISO8601.Extended) -> String
+  def to_string<F: DateTime.Format>(self, format: F = ISO8601.Extended)
+    -> String
+
     format.format_date_time(self)
   end
 
   @doc """
   Returns the same instant viewed in `UTC`.
   """
-  fn to_utc(self) -> DateTime
+  def to_utc(self) -> DateTime
     self.in_zone(TimeZone.UTC)
   end
 
   # Microseconds since the epoch on the zone's own clock, which is the
   # UTC count shifted by the offset.
-  priv fn local_microseconds(self) -> Int
+  priv def local_microseconds(self) -> Int
     self.timestamp.since_epoch.to_microseconds() +
       self.offset().seconds * MICROSECONDS_PER_SECOND
   end

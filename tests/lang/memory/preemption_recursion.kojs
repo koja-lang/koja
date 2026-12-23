@@ -11,7 +11,7 @@ alias Process.StopReason
 # monopolizes the single-threaded interpreter and this livelocks; under
 # LLVM the worker runs on another thread. Both backends print the same line.
 
-fn fib(n: Int) -> Int
+def fib(n: Int) -> Int
   if n <= 1
     n
   else
@@ -24,19 +24,19 @@ struct Worker
 end
 
 impl Process<Ref<Int, Int>, Int, Int> for Worker
-  fn start(config: Ref<Int, Int>) -> Result<Self, StopReason>
+  def start(config: Ref<Int, Int>) -> Result<Self, StopReason>
     Result.Ok(Worker{target: config})
   end
 
-  fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn priority(self) -> Priority
+  def priority(self) -> Priority
     Priority.High
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     self.target.kill()
     StopReason.Normal
   end
@@ -46,19 +46,19 @@ struct Burner
 end
 
 impl Process<Int, Int, Int> for Burner
-  fn start(config: Int) -> Result<Self, StopReason>
+  def start(config: Int) -> Result<Self, StopReason>
     Result.Ok(Burner{})
   end
 
-  fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn priority(self) -> Priority
+  def priority(self) -> Priority
     Priority.Low
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     me: Ref<Int, Int> = Ref.self_ref()
     worker = spawn Worker.start(me)
     fib(40)

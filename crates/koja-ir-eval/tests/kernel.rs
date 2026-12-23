@@ -55,11 +55,11 @@ fn int_eq_false_when_operands_differ() {
 fn uint8_eq_dispatches_through_narrow_impl() {
     let v = run_program(
         "
-        fn eq_u8(x: UInt8, y: UInt8) -> Bool
+        def eq_u8(x: UInt8, y: UInt8) -> Bool
           x.equals?(y)
         end
 
-        fn main -> Bool
+        def main -> Bool
           eq_u8(255, 255)
         end
         ",
@@ -116,7 +116,7 @@ fn kernel_panic_surfaces_runtime_error_with_message() {
     // unchanged. Pin the verbatim payload here.
     let err = run_program(
         "
-        fn main
+        def main
           Kernel.panic(\"boom\")
         end
         ",

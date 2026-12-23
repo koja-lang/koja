@@ -61,14 +61,14 @@ fn signature(checked: &Checked, path: &[&str], arity: usize) -> String {
 fn short_function_stays_on_one_line() {
     let checked = check(
         "
-        fn add(a: Int, b: Int) -> Int
+        def add(a: Int, b: Int) -> Int
           a + b
         end
         ",
     );
     assert_eq!(
         signature(&checked, &["add"], 2),
-        "fn add(a: Int, b: Int) -> Int"
+        "def add(a: Int, b: Int) -> Int"
     );
 }
 
@@ -76,12 +76,12 @@ fn short_function_stays_on_one_line() {
 fn unit_return_is_left_out() {
     let checked = check(
         "
-        fn noop(a: Int)
+        def noop(a: Int)
           ()
         end
         ",
     );
-    assert_eq!(signature(&checked, &["noop"], 1), "fn noop(a: Int)");
+    assert_eq!(signature(&checked, &["noop"], 1), "def noop(a: Int)");
 }
 
 #[test]
@@ -89,7 +89,7 @@ fn long_method_breaks_one_parameter_per_line() {
     let checked = check(
         "
         struct Connection
-          priv fn prepare_and_run(self, key: String, sql: String, oids: List<Int>, texts: List<Option<String>>, stale_close: Binary) -> (Connection, Result<Int, String>)
+          priv def prepare_and_run(self, key: String, sql: String, oids: List<Int>, texts: List<Option<String>>, stale_close: Binary) -> (Connection, Result<Int, String>)
             (self, Result.Ok(1))
           end
         end
@@ -99,7 +99,7 @@ fn long_method_breaks_one_parameter_per_line() {
         signature(&checked, &["Connection", "prepare_and_run"], 6),
         dedent(
             "
-            priv fn Connection.prepare_and_run(
+            priv def Connection.prepare_and_run(
               self,
               key: String,
               sql: String,
@@ -118,14 +118,14 @@ fn alias_shows_the_target_type() {
         "
         alias Crypto.SHA256 as Hasher
 
-        fn digest(h: Hasher) -> Hasher
+        def digest(h: Hasher) -> Hasher
           h
         end
         ",
     );
     assert_eq!(
         signature(&checked, &["digest"], 1),
-        "fn digest(h: SHA256) -> SHA256"
+        "def digest(h: SHA256) -> SHA256"
     );
 }
 
@@ -133,22 +133,22 @@ fn alias_shows_the_target_type() {
 fn fallible_return_keeps_the_bang_spelling() {
     let checked = check(
         "
-        fn parse(s: String) -> Int ! String
+        def parse(s: String) -> Int ! String
           1
         end
 
-        fn wrapped(s: String) -> Result<Int, String>
+        def wrapped(s: String) -> Result<Int, String>
           Result.Ok(1)
         end
         ",
     );
     assert_eq!(
         signature(&checked, &["parse"], 1),
-        "fn parse(s: String) -> Int ! String"
+        "def parse(s: String) -> Int ! String"
     );
     assert_eq!(
         signature(&checked, &["wrapped"], 1),
-        "fn wrapped(s: String) -> Result<Int, String>"
+        "def wrapped(s: String) -> Result<Int, String>"
     );
 }
 
@@ -156,14 +156,14 @@ fn fallible_return_keeps_the_bang_spelling() {
 fn generic_function_keeps_its_bounds() {
     let checked = check(
         "
-        fn show<T: Debug>(value: T) -> String
+        def show<T: Debug>(value: T) -> String
           value.format()
         end
         ",
     );
     assert_eq!(
         signature(&checked, &["show"], 1),
-        "fn show<T: Debug>(value: T) -> String"
+        "def show<T: Debug>(value: T) -> String"
     );
 }
 
@@ -180,6 +180,6 @@ fn derived_equals_renders() {
     );
     assert_eq!(
         signature(&checked, &["Point", "equals?"], 2),
-        "fn Point.equals?(self, other: Point) -> Bool"
+        "def Point.equals?(self, other: Point) -> Bool"
     );
 }

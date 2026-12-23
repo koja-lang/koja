@@ -104,11 +104,11 @@ fn load_capture_indexes_through_env_struct() {
 #[test]
 fn fn_as_value_wrapper_emits_make_closure_with_static_env() {
     let source = "
-        fn add(x: Int, y: Int) -> Int
+        def add(x: Int, y: Int) -> Int
           x + y
         end
 
-        fn apply(f: fn (Int, Int) -> Int, x: Int, y: Int) -> Int
+        def apply(f: fn (Int, Int) -> Int, x: Int, y: Int) -> Int
           f(x, y)
         end
 

@@ -13,11 +13,11 @@ struct Counter
 end
 
 impl Process<CounterConfig, CounterMsg, Int> for Counter
-  fn start(config: CounterConfig) -> Result<Self, StopReason>
+  def start(config: CounterConfig) -> Result<Self, StopReason>
     Result.Ok(Counter{count: 0})
   end
 
-  fn handle(self, msg: CounterMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: CounterMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
     match msg
       CounterMsg.Increment ->
         new_count = self.count + 1

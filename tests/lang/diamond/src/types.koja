@@ -2,11 +2,11 @@ struct Point
   x: Int
   y: Int
 
-  fn origin -> Point
+  def origin -> Point
     Point{x: 0, y: 0}
   end
 
-  fn distance(self) -> Int
+  def distance(self) -> Int
     self.x + self.y
   end
 end

@@ -17,7 +17,7 @@
 //!   [`lower_script_source_in`]: happy-path lowering shorthands.
 //!   Program-shaped fixtures get the synthetic [`TEST_ENTRY_NAME`]
 //!   Process state appended so `lower_program` always has a valid
-//!   Process entry. Fixture functions (`fn main` and friends) emit
+//!   Process entry. Fixture functions (`def main` and friends) emit
 //!   as plain package helpers alongside it.
 //! - [`assert_contains`]: substring assertion whose panic message
 //!   names the needle and the module's line count on miss, never the
@@ -58,11 +58,11 @@ struct TestEntry
 end
 
 impl Process<(), (), ()> for TestEntry
-  fn start(config: ()) -> Result<Self, Process.StopReason>
+  def start(config: ()) -> Result<Self, Process.StopReason>
     Result.Ok(TestEntry{})
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
     Process.Step.Continue(self)
   end
 end

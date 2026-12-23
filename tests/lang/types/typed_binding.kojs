@@ -15,7 +15,7 @@ struct Ad
   url: String
 end
 
-fn describe(item: Post | Comment | Ad) -> String
+def describe(item: Post | Comment | Ad) -> String
   match item
     p: Post -> p.title
     c: Comment -> c.body
@@ -25,14 +25,14 @@ end
 
 type Content = Post | Comment
 
-fn summarize(c: Content) -> String
+def summarize(c: Content) -> String
   match c
     p: Post -> p.title
     c: Comment -> c.body
   end
 end
 
-fn flag_or_text(rest: Bool | String) -> String
+def flag_or_text(rest: Bool | String) -> String
   match rest
     flag: Bool -> "bool #{flag}"
     text: String -> "string #{text}"
@@ -40,7 +40,7 @@ fn flag_or_text(rest: Bool | String) -> String
 end
 
 # `rest` names two of the three members and binds a `Bool | String`.
-fn classify(value: Bool | Int | String) -> String
+def classify(value: Bool | Int | String) -> String
   match value
     n: Int -> "int #{n}"
     rest: Bool | String -> flag_or_text(rest)
@@ -83,7 +83,7 @@ end
 type Count = Int
 
 # Typed bindings three levels deep, next to literal tests.
-fn describe_shape(shape: Shape) -> String
+def describe_shape(shape: Shape) -> String
   match shape
     Shape.Line(Segment{
       from: Point{x: a: Int, y: _},
@@ -100,13 +100,13 @@ fn describe_shape(shape: Shape) -> String
   end
 end
 
-fn same<T>(item: T) -> T
+def same<T>(item: T) -> T
   match item
     t: T -> t
   end
 end
 
-fn sign(x: Int) -> String
+def sign(x: Int) -> String
   match x
     n: Int when n < 0 -> "negative"
     n: Int when n == 0 -> "zero"

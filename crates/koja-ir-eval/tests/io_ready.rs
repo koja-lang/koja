@@ -45,12 +45,12 @@ const WATCH_ENTRY: &str = r#"
     end
 
     impl Process<App, AppMsg | IOReady, ()> for App
-      fn start(config: App) -> Result<Self, StopReason>
+      def start(config: App) -> Result<Self, StopReason>
         IO.Descriptor{raw: __FD__}.watch(IO.Descriptor.Interest.Readable)
         Result.Ok(config)
       end
 
-      fn handle(self, msg: AppMsg | IOReady, from: Option<ReplyTo<()>>) -> Step<Self>
+      def handle(self, msg: AppMsg | IOReady, from: Option<ReplyTo<()>>) -> Step<Self>
         match msg
           io: IOReady ->
             match io

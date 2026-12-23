@@ -157,7 +157,7 @@ fn sidebar_groups(items: &[DocItem]) -> Vec<SidebarGroup<'_>> {
         ("builtin", "Builtins"),
         ("const", "Constants"),
         ("enum", "Enums"),
-        ("fn", "Functions"),
+        ("def", "Functions"),
         ("protocol", "Protocols"),
         ("struct", "Structs"),
     ];

@@ -49,15 +49,15 @@ const TEST_ENTRY_SNIPPET: &str = "
     end
 
     impl Process<(), (), ()> for TestEntry
-      fn start(config: ()) -> Result<Self, StopReason>
+      def start(config: ()) -> Result<Self, StopReason>
         Result.Ok(TestEntry{})
       end
 
-      fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+      def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
         Step.Continue(self)
       end
 
-      fn run(self) -> StopReason
+      def run(self) -> StopReason
         StopReason.Normal
       end
     end
@@ -104,7 +104,7 @@ fn entry_start_with_closure_lowers_without_duplicate_registration() {
         end
 
         impl Process<(), (), ()> for ClosureEntry
-          fn start(config: ()) -> Result<Self, StopReason>
+          def start(config: ()) -> Result<Self, StopReason>
             make = fn () -> Int
               41 + 1
             end
@@ -112,11 +112,11 @@ fn entry_start_with_closure_lowers_without_duplicate_registration() {
             Result.Ok(ClosureEntry{value: make()})
           end
 
-          fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+          def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
             Step.Continue(self)
           end
 
-          fn run(self) -> StopReason
+          def run(self) -> StopReason
             StopReason.Normal
           end
         end
@@ -246,24 +246,24 @@ fn spawn_lowers_to_spawn_instruction_plus_wrapper_fn() {
         end
 
         impl Process<Int, Int, Int> for Counter
-          fn start(config: Int) -> Result<Counter, StopReason>
+          def start(config: Int) -> Result<Counter, StopReason>
             Result.Ok(Counter{count: config})
           end
 
-          fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Counter>
+          def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Counter>
             Step.Done(StopReason.Normal)
           end
 
-          fn run(self) -> StopReason
+          def run(self) -> StopReason
             StopReason.Normal
           end
         end
 
-        fn run -> Ref<Int, Int>
+        def run -> Ref<Int, Int>
           spawn Counter.start(0)
         end
 
-        fn main
+        def main
           handle = run()
         end
         ",
@@ -346,28 +346,28 @@ fn spawn_dedupes_wrapper_across_call_sites() {
         end
 
         impl Process<Int, Int, Int> for Counter
-          fn start(config: Int) -> Result<Counter, StopReason>
+          def start(config: Int) -> Result<Counter, StopReason>
             Result.Ok(Counter{count: config})
           end
 
-          fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Counter>
+          def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Counter>
             Step.Done(StopReason.Normal)
           end
 
-          fn run(self) -> StopReason
+          def run(self) -> StopReason
             StopReason.Normal
           end
         end
 
-        fn first -> Ref<Int, Int>
+        def first -> Ref<Int, Int>
           spawn Counter.start(1)
         end
 
-        fn second -> Ref<Int, Int>
+        def second -> Ref<Int, Int>
           spawn Counter.start(2)
         end
 
-        fn main
+        def main
           a = first()
           b = second()
         end
@@ -392,14 +392,14 @@ fn spawn_dedupes_wrapper_across_call_sites() {
 fn receive_lowers_to_receive_instruction_with_one_arm_per_body_block() {
     let program = lower(
         "
-        fn drain -> StopReason
+        def drain -> StopReason
           receive
             event: Lifecycle ->
               StopReason.Shutdown
           end
         end
 
-        fn main
+        def main
           reason = drain()
         end
         ",
@@ -478,7 +478,7 @@ fn receive_lowers_to_receive_instruction_with_one_arm_per_body_block() {
 fn receive_with_after_lowers_timeout_value_and_after_block() {
     let program = lower(
         "
-        fn drain -> StopReason
+        def drain -> StopReason
           receive
             event: Lifecycle ->
               StopReason.Shutdown
@@ -487,7 +487,7 @@ fn receive_with_after_lowers_timeout_value_and_after_block() {
           end
         end
 
-        fn main
+        def main
           reason = drain()
         end
         ",
@@ -538,14 +538,14 @@ fn receive_with_after_lowers_timeout_value_and_after_block() {
 fn receive_arm_payload_local_is_declared_with_resolved_type() {
     let program = lower(
         "
-        fn drain -> StopReason
+        def drain -> StopReason
           receive
             event: Lifecycle ->
               StopReason.Shutdown
           end
         end
 
-        fn main
+        def main
           drain()
         end
         ",
@@ -583,15 +583,15 @@ fn process_entry_lowers_to_process_entry_wrapper() {
         end
 
         impl Process<App, AppMsg, String> for App
-          fn start(config: App) -> Result<Self, StopReason>
+          def start(config: App) -> Result<Self, StopReason>
             Result.Ok(config)
           end
 
-          fn handle(self, msg: AppMsg, from: Option<ReplyTo<String>>) -> Step<Self>
+          def handle(self, msg: AppMsg, from: Option<ReplyTo<String>>) -> Step<Self>
             Step.Continue(self)
           end
 
-          fn run(self) -> StopReason
+          def run(self) -> StopReason
             StopReason.Normal
           end
         end

@@ -23,10 +23,10 @@ use common::{
 fn single_bound_lifts_into_registry_type_param_bounds() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
-        fn show<T: Greeter>(value: T) -> String
+        def show<T: Greeter>(value: T) -> String
           value.greet()
         end
         ";
@@ -54,14 +54,14 @@ fn single_bound_lifts_into_registry_type_param_bounds() {
 fn multi_bound_lifts_with_each_protocol_listed_in_order() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         protocol Shower
-          fn show(self) -> String
+          def show(self) -> String
         end
 
-        fn render<T: Greeter & Shower>(value: T) -> String
+        def render<T: Greeter & Shower>(value: T) -> String
           value.greet()
         end
         ";
@@ -97,7 +97,7 @@ fn multi_bound_lifts_with_each_protocol_listed_in_order() {
 #[test]
 fn unknown_bound_name_diagnoses_at_lift() {
     let source = "
-        fn show<T: NotARealProtocol>(value: T) -> Int
+        def show<T: NotARealProtocol>(value: T) -> Int
           0
         end
         ";
@@ -112,7 +112,7 @@ fn non_protocol_bound_diagnoses_at_lift() {
           x: Int
         end
 
-        fn show<T: Point>(value: T) -> Int
+        def show<T: Point>(value: T) -> Int
           0
         end
         ";
@@ -124,10 +124,10 @@ fn non_protocol_bound_diagnoses_at_lift() {
 fn parameterized_bound_checks_protocol_arity() {
     let source = "
         protocol Source<T>
-          fn first(self) -> T
+          def first(self) -> T
         end
 
-        fn read<E: Source>(source: E) -> Int
+        def read<E: Source>(source: E) -> Int
           0
         end
         ";
@@ -141,14 +141,14 @@ fn call_site_with_unimplemented_bound_diagnoses() {
     // surfaces the LANGUAGE.md §10 bound-enforcement message.
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point
           x: Int
         end
 
-        fn show<T: Greeter>(value: T) -> String
+        def show<T: Greeter>(value: T) -> String
           value.greet()
         end
 
@@ -168,10 +168,10 @@ fn call_site_with_unimplemented_bound_diagnoses() {
 fn tuple_call_site_with_custom_bound_diagnoses() {
     let source = "
         protocol Marked
-          fn mark(self) -> Int
+          def mark(self) -> Int
         end
 
-        fn use_mark<T: Marked>(value: T) -> Int
+        def use_mark<T: Marked>(value: T) -> Int
           value.mark()
         end
 
@@ -190,11 +190,11 @@ fn tuple_call_site_with_custom_bound_diagnoses() {
 #[test]
 fn tuple_call_site_satisfies_structural_protocol_bounds() {
     let source = "
-        fn render<T: Debug>(value: T) -> String
+        def render<T: Debug>(value: T) -> String
           value.format()
         end
 
-        fn equal<T: Equality>(left: T, right: T) -> Bool
+        def equal<T: Equality>(left: T, right: T) -> Bool
           left.equals?(right)
         end
 
@@ -209,7 +209,7 @@ fn tuple_call_site_satisfies_structural_protocol_bounds() {
 fn call_site_with_implemented_bound_succeeds() {
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point
@@ -217,12 +217,12 @@ fn call_site_with_implemented_bound_succeeds() {
         end
 
         impl Greeter for Point
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Point\"
           end
         end
 
-        fn show<T: Greeter>(value: T) -> String
+        def show<T: Greeter>(value: T) -> String
           value.greet()
         end
 
@@ -239,11 +239,11 @@ fn call_site_with_partial_multi_bound_diagnoses_missing_protocol() {
     // missing `Shower` impl even though `Greeter` is satisfied.
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         protocol Shower
-          fn show(self) -> String
+          def show(self) -> String
         end
 
         struct Point
@@ -251,12 +251,12 @@ fn call_site_with_partial_multi_bound_diagnoses_missing_protocol() {
         end
 
         impl Greeter for Point
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Point\"
           end
         end
 
-        fn render<T: Greeter & Shower>(value: T) -> String
+        def render<T: Greeter & Shower>(value: T) -> String
           value.greet()
         end
 
@@ -286,14 +286,14 @@ fn call_site_threads_matching_bounded_param_into_bounded_call() {
     // The declared bounds match, so the call is valid.
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
-        fn inner<T: Greeter>(value: T) -> String
+        def inner<T: Greeter>(value: T) -> String
           value.greet()
         end
 
-        fn outer<U: Greeter>(u: U) -> String
+        def outer<U: Greeter>(u: U) -> String
           inner(u)
         end
         ";
@@ -305,14 +305,14 @@ fn call_site_threads_matching_bounded_param_into_bounded_call() {
 fn threaded_type_parameter_requires_matching_protocol_arguments() {
     let source = "
         protocol Source<T>
-          fn first(self) -> T
+          def first(self) -> T
         end
 
-        fn inner<E: Source<Int>>(source: E) -> Int
+        def inner<E: Source<Int>>(source: E) -> Int
           source.first()
         end
 
-        fn outer<E: Source<String>>(source: E) -> Int
+        def outer<E: Source<String>>(source: E) -> Int
           inner(source)
         end
         ";
@@ -327,7 +327,7 @@ fn threaded_type_parameter_requires_matching_protocol_arguments() {
 fn parameterized_bound_accepts_concrete_protocol_argument() {
     let source = "
         protocol Source<T>
-          fn first(self) -> T
+          def first(self) -> T
         end
 
         struct IntSource
@@ -335,12 +335,12 @@ fn parameterized_bound_accepts_concrete_protocol_argument() {
         end
 
         impl Source<Int> for IntSource
-          fn first(self) -> Int
+          def first(self) -> Int
             self.value
           end
         end
 
-        fn read<E: Source<Int>>(source: E) -> Int
+        def read<E: Source<Int>>(source: E) -> Int
           source.first()
         end
 
@@ -354,7 +354,7 @@ fn parameterized_bound_accepts_concrete_protocol_argument() {
 fn parameterized_bound_accepts_sibling_type_parameter_argument() {
     let source = "
         protocol Source<T>
-          fn first(self) -> T
+          def first(self) -> T
         end
 
         struct IntSource
@@ -362,12 +362,12 @@ fn parameterized_bound_accepts_sibling_type_parameter_argument() {
         end
 
         impl Source<Int> for IntSource
-          fn first(self) -> Int
+          def first(self) -> Int
             self.value
           end
         end
 
-        fn read<T, E: Source<T>>(source: E, fallback: T) -> T
+        def read<T, E: Source<T>>(source: E, fallback: T) -> T
           source.first()
         end
 
@@ -381,7 +381,7 @@ fn parameterized_bound_accepts_sibling_type_parameter_argument() {
 fn parameterized_bound_rejects_mismatched_protocol_argument() {
     let source = "
         protocol Source<T>
-          fn first(self) -> T
+          def first(self) -> T
         end
 
         struct StringSource
@@ -389,12 +389,12 @@ fn parameterized_bound_rejects_mismatched_protocol_argument() {
         end
 
         impl Source<String> for StringSource
-          fn first(self) -> String
+          def first(self) -> String
             self.value
           end
         end
 
-        fn read<E: Source<Int>>(source: E) -> Int
+        def read<E: Source<Int>>(source: E) -> Int
           source.first()
         end
 
@@ -414,11 +414,11 @@ fn parameterized_bound_rejects_mismatched_protocol_argument() {
 fn conditional_conformance_uses_parameterized_overlay() {
     let source = "
         protocol Source<T>
-          fn first(self) -> T
+          def first(self) -> T
         end
 
         protocol Marker<T>
-          fn mark(self) -> T
+          def mark(self) -> T
         end
 
         struct Pair<T, E>
@@ -427,7 +427,7 @@ fn conditional_conformance_uses_parameterized_overlay() {
         end
 
         impl Marker<T> for Pair<T, E: Source<T>>
-          fn mark(self) -> T
+          def mark(self) -> T
             self.source.first()
           end
         end
@@ -437,12 +437,12 @@ fn conditional_conformance_uses_parameterized_overlay() {
         end
 
         impl Source<Int> for IntSource
-          fn first(self) -> Int
+          def first(self) -> Int
             self.value
           end
         end
 
-        fn use_marker<X: Marker<Int>>(value: X) -> Int
+        def use_marker<X: Marker<Int>>(value: X) -> Int
           value.mark()
         end
 
@@ -456,11 +456,11 @@ fn conditional_conformance_uses_parameterized_overlay() {
 fn conditional_conformance_rejects_mismatched_protocol_argument() {
     let source = "
         protocol Source<T>
-          fn first(self) -> T
+          def first(self) -> T
         end
 
         protocol Marker<T>
-          fn mark(self) -> T
+          def mark(self) -> T
         end
 
         struct Pair<T, E>
@@ -469,7 +469,7 @@ fn conditional_conformance_rejects_mismatched_protocol_argument() {
         end
 
         impl Marker<T> for Pair<T, E: Source<T>>
-          fn mark(self) -> T
+          def mark(self) -> T
             self.fallback
           end
         end
@@ -479,12 +479,12 @@ fn conditional_conformance_rejects_mismatched_protocol_argument() {
         end
 
         impl Source<Int> for IntSource
-          fn first(self) -> Int
+          def first(self) -> Int
             self.value
           end
         end
 
-        fn use_marker<X: Marker<String>>(value: X) -> String
+        def use_marker<X: Marker<String>>(value: X) -> String
           value.mark()
         end
 

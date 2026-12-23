@@ -91,12 +91,12 @@ fn positions(index: &ReferenceIndex, key: SymbolKey) -> Vec<(u32, u32, Role)> {
 fn locals_in_two_functions_do_not_share_a_key() {
     let checked = check(
         r#"
-        fn first(a: Int) -> Int
+        def first(a: Int) -> Int
           total = a
           total
         end
 
-        fn second(b: Int) -> Int
+        def second(b: Int) -> Int
           total = b
           total
         end
@@ -133,7 +133,7 @@ fn global_used_from_a_sibling_file() {
         (
             "helper.koja",
             r#"
-            fn helper() -> Int
+            def helper() -> Int
               1
             end
             "#,
@@ -141,7 +141,7 @@ fn global_used_from_a_sibling_file() {
         (
             MAIN,
             r#"
-            fn run() -> Int
+            def run() -> Int
               helper()
             end
             "#,
@@ -164,7 +164,7 @@ fn global_used_from_a_sibling_file() {
     assert_eq!(declaration.span.file, helper);
     assert_eq!(
         (declaration.span.start.line, declaration.span.start.column),
-        (1, 4)
+        (1, 5)
     );
     assert_eq!(index.occurrences(call.key).count(), 2);
 }
@@ -173,7 +173,7 @@ fn global_used_from_a_sibling_file() {
 fn type_parameter_declaration_and_reads() {
     let checked = check(
         r#"
-        fn identity<T>(x: T) -> T
+        def identity<T>(x: T) -> T
           x
         end
         "#,
@@ -182,14 +182,14 @@ fn type_parameter_declaration_and_reads() {
     let index = project_index(&analysis);
     let main = file_id(&analysis, MAIN);
 
-    let declaration = at(&index, main, 1, 13);
+    let declaration = at(&index, main, 1, 14);
     assert!(matches!(declaration.key, SymbolKey::TypeParam { .. }));
     assert_eq!(
         positions(&index, declaration.key),
         vec![
-            (1, 13, Role::Declaration),
-            (1, 19, Role::Read),
-            (1, 25, Role::Read)
+            (1, 14, Role::Declaration),
+            (1, 20, Role::Read),
+            (1, 26, Role::Read)
         ]
     );
 }
@@ -201,12 +201,12 @@ fn method_call_split_across_a_newline() {
         struct Counter
           n: Int
 
-          fn bump(self) -> Counter
+          def bump(self) -> Counter
             Counter { n: self.n + 1 }
           end
         end
 
-        fn run() -> Counter
+        def run() -> Counter
           Counter { n: 0 }
             .bump()
         end
@@ -220,14 +220,14 @@ fn method_call_split_across_a_newline() {
     assert_eq!(call.name, "bump");
     assert_eq!(
         positions(&index, call.key),
-        vec![(4, 6, Role::Declaration), (11, 6, Role::Read)]
+        vec![(4, 7, Role::Declaration), (11, 6, Role::Read)]
     );
 
     let counter = at(&index, main, 1, 8);
     let counter_positions = positions(&index, counter.key);
     assert!(counter_positions.contains(&(1, 8, Role::Declaration)));
     assert!(
-        counter_positions.contains(&(4, 20, Role::Read)),
+        counter_positions.contains(&(4, 21, Role::Read)),
         "return type"
     );
     assert!(
@@ -273,7 +273,7 @@ fn enum_pattern_paths_reference_the_enum() {
           Blue
         end
 
-        fn name(c: Color) -> String
+        def name(c: Color) -> String
           match c
             Color.Red -> "red"
             Color.Blue -> "blue"
@@ -290,7 +290,7 @@ fn enum_pattern_paths_reference_the_enum() {
         positions(&index, color.key),
         vec![
             (1, 6, Role::Declaration),
-            (6, 12, Role::Read),
+            (6, 13, Role::Read),
             (8, 5, Role::Read),
             (9, 5, Role::Read),
         ]
@@ -301,7 +301,7 @@ fn enum_pattern_paths_reference_the_enum() {
 fn assignment_after_declaration_is_a_write() {
     let checked = check(
         r#"
-        fn count() -> Int
+        def count() -> Int
           n = 0
           n = n + 1
           n
@@ -328,7 +328,7 @@ fn assignment_after_declaration_is_a_write() {
 fn stdlib_reference_resolves_to_its_declaration_span() {
     let checked = check(
         r#"
-        fn id(x: Int) -> Int
+        def id(x: Int) -> Int
           x
         end
         "#,
@@ -337,7 +337,7 @@ fn stdlib_reference_resolves_to_its_declaration_span() {
     let index = project_index(&analysis);
     let main = file_id(&analysis, MAIN);
 
-    let int = at(&index, main, 1, 10);
+    let int = at(&index, main, 1, 11);
     assert!(
         index.declaration(int.key).is_none(),
         "stdlib files are not indexed"
@@ -357,15 +357,15 @@ fn desugared_calls_leave_no_occurrence() {
           x: Int
         end
 
-        fn same(a: Point, b: Point) -> Bool
+        def same(a: Point, b: Point) -> Bool
           a == b
         end
 
-        fn label(n: Int) -> String
+        def label(n: Int) -> String
           "n is #{n}"
         end
 
-        fn first(items: List<Int>) -> Int
+        def first(items: List<Int>) -> Int
           match items.first()
             Some(x) -> x
             None -> 0
@@ -401,11 +401,11 @@ fn desugared_calls_leave_no_occurrence() {
 fn a_program_with_a_type_error_still_answers() {
     let (failure, sources) = fail(
         r#"
-        fn broken() -> Int
+        def broken() -> Int
           "not an int"
         end
 
-        fn fine(x: Int) -> Int
+        def fine(x: Int) -> Int
           x
         end
         "#,
@@ -419,9 +419,9 @@ fn a_program_with_a_type_error_still_answers() {
     let x = at(&index, main, 6, 3);
     assert_eq!(
         positions(&index, x.key),
-        vec![(5, 9, Role::Declaration), (6, 3, Role::Read)]
+        vec![(5, 10, Role::Declaration), (6, 3, Role::Read)]
     );
-    let fine = at(&index, main, 5, 4);
+    let fine = at(&index, main, 5, 5);
     assert!(matches!(fine.key, SymbolKey::Global(_)));
 }
 
@@ -432,12 +432,12 @@ fn static_receiver_records_the_type_name_only() {
         struct Point
           x: Int
 
-          fn origin() -> Point
+          def origin() -> Point
             Point { x: 0 }
           end
         end
 
-        fn run() -> Point
+        def run() -> Point
           Point.origin()
         end
         "#,
@@ -453,7 +453,7 @@ fn static_receiver_records_the_type_name_only() {
     assert_eq!(origin.name, "origin");
     assert_eq!(
         positions(&index, origin.key),
-        vec![(4, 6, Role::Declaration), (10, 9, Role::Read)]
+        vec![(4, 7, Role::Declaration), (10, 9, Role::Read)]
     );
 }
 
@@ -463,11 +463,11 @@ fn function_alias_line_is_a_read_of_every_arity() {
         (
             "lib.koja",
             r#"
-            fn greet(name: String) -> String
+            def greet(name: String) -> String
               name
             end
 
-            fn greet(name: String, punct: String) -> String
+            def greet(name: String, punct: String) -> String
               name <> punct
             end
             "#,
@@ -477,7 +477,7 @@ fn function_alias_line_is_a_read_of_every_arity() {
             r#"
             alias TestApp.greet
 
-            fn run -> String
+            def run -> String
               greet("a") <> greet("b", "!")
             end
             "#,
@@ -488,8 +488,8 @@ fn function_alias_line_is_a_read_of_every_arity() {
     let lib = file_id(&analysis, "lib.koja");
     let main = file_id(&analysis, MAIN);
 
-    let one = at(&index, lib, 1, 4).key;
-    let two = at(&index, lib, 5, 4).key;
+    let one = at(&index, lib, 1, 5).key;
+    let two = at(&index, lib, 5, 5).key;
     assert_ne!(one, two, "each arity is its own symbol");
 
     let alias_line = (1, 15, Role::Read);

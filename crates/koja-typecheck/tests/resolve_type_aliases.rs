@@ -54,11 +54,11 @@ fn type_alias_to_struct_resolves_at_use_site() {
 
         type Feline = Cat
 
-        fn rename(c: Feline) -> Feline
+        def rename(c: Feline) -> Feline
           c
         end
 
-        fn main -> Feline
+        def main -> Feline
           rename(Cat{name: \"whiskers\"})
         end
         ";
@@ -82,13 +82,13 @@ fn type_alias_to_union_resolves_at_use_site() {
 
         type Pet = Cat | Dog | Fish
 
-        fn describe(pet: Pet) -> String
+        def describe(pet: Pet) -> String
           match pet
             _ -> \"a pet\"
           end
         end
 
-        fn main -> String
+        def main -> String
           describe(Cat{name: \"whiskers\"})
         end
         ";
@@ -112,14 +112,14 @@ fn type_alias_widens_member_at_call_site() {
 
         type Pet = Cat | Dog
 
-        fn name_of(p: Pet) -> String
+        def name_of(p: Pet) -> String
           match p
             c: Cat -> c.name
             d: Dog -> d.name
           end
         end
 
-        fn main -> String
+        def main -> String
           name_of(Cat{name: \"whiskers\"})
         end
         ";
@@ -134,7 +134,7 @@ fn type_alias_widens_member_in_type_param_slot() {
     let source = "
         type Key = Int | String
 
-        fn lookup(table: Map<Key, Int>) -> Option<Int>
+        def lookup(table: Map<Key, Int>) -> Option<Int>
           table.put(7, 1).get(\"seven\")
         end
         ";
@@ -161,14 +161,14 @@ fn type_alias_preserves_name_in_mismatch_diagnostics() {
 
         type Pet = Cat | Dog
 
-        fn name_of(p: Pet) -> String
+        def name_of(p: Pet) -> String
           match p
             c: Cat -> c.name
             d: Dog -> d.name
           end
         end
 
-        fn main -> String
+        def main -> String
           name_of(Mouse{color: \"grey\"})
         end
         ";
@@ -199,14 +199,14 @@ fn type_alias_member_typed_binding_arms_resolve() {
 
         type Pet = Cat | Dog
 
-        fn name_of(p: Pet) -> String
+        def name_of(p: Pet) -> String
           match p
             c: Cat -> c.name
             d: Dog -> d.name
           end
         end
 
-        fn main -> String
+        def main -> String
           name_of(Cat{name: \"whiskers\"})
         end
         ";
@@ -230,13 +230,13 @@ fn type_alias_match_missing_member_diagnoses() {
 
         type Pet = Cat | Dog
 
-        fn name_of(p: Pet) -> String
+        def name_of(p: Pet) -> String
           match p
             c: Cat -> c.name
           end
         end
 
-        fn main -> String
+        def main -> String
           name_of(Cat{name: \"whiskers\"})
         end
         ";
@@ -259,7 +259,7 @@ fn self_referential_type_alias_diagnoses_cycle() {
 
         type Loop = Loop | A
 
-        fn main -> Int
+        def main -> Int
           0
         end
         ";
@@ -278,7 +278,7 @@ fn recursive_alias_resolves_through_list_and_map_arguments() {
     let source = "
         type Value = Bool | Int | String | List<Value> | Map<String, Value>
 
-        fn count(value: Value) -> Int
+        def count(value: Value) -> Int
           match value
             items: List<Value> ->
               items.reduce(0, fn (total: Int, item: Value) -> Int total + count(item) end)
@@ -287,7 +287,7 @@ fn recursive_alias_resolves_through_list_and_map_arguments() {
           end
         end
 
-        fn main -> Int
+        def main -> Int
           fields: Map<String, Value> = Map.new()
           nested: Value = [1, \"two\", [true, 3], fields]
           count(nested)
@@ -305,7 +305,7 @@ fn recursive_alias_resolves_through_generic_struct_and_enum_arguments() {
 
         type Tree = Int | Box<Tree> | Option<Tree>
 
-        fn depth(tree: Tree) -> Int
+        def depth(tree: Tree) -> Int
           match tree
             _n: Int -> 0
             box: Box<Tree> -> 1 + depth(box.value)
@@ -317,7 +317,7 @@ fn recursive_alias_resolves_through_generic_struct_and_enum_arguments() {
           end
         end
 
-        fn main -> Int
+        def main -> Int
           leaf: Tree = 3
           box: Box<Tree> = Box{value: leaf}
           inner: Tree = box
@@ -334,7 +334,7 @@ fn mutually_recursive_aliases_resolve() {
         type A = Int | List<B>
         type B = String | List<A>
 
-        fn size_a(a: A) -> Int
+        def size_a(a: A) -> Int
           match a
             _n: Int -> 1
             items: List<B> ->
@@ -342,7 +342,7 @@ fn mutually_recursive_aliases_resolve() {
           end
         end
 
-        fn size_b(b: B) -> Int
+        def size_b(b: B) -> Int
           match b
             _s: String -> 1
             items: List<A> ->
@@ -350,7 +350,7 @@ fn mutually_recursive_aliases_resolve() {
           end
         end
 
-        fn main -> Int
+        def main -> Int
           bs: List<B> = [\"x\", [1, 2, [\"y\", \"z\"]]]
           size_a(bs)
         end
@@ -397,11 +397,11 @@ fn two_recursive_aliases_with_one_shape_are_different_types() {
         type A = Int | List<A>
         type B = Int | List<B>
 
-        fn take(b: B) -> Int
+        def take(b: B) -> Int
           1
         end
 
-        fn main -> Int
+        def main -> Int
           a: A = [1, [2]]
           take(a)
         end
@@ -417,11 +417,11 @@ fn recursive_aliases_one_step_apart_compare_without_a_loop() {
         type V = Int | List<Int | List<V>>
         type X = Int | List<Int | List<X>>
 
-        fn take(s: Int | List<X>) -> Int
+        def take(s: Int | List<X>) -> Int
           1
         end
 
-        fn main -> Int
+        def main -> Int
           v: V = 1
           take(v)
         end
@@ -437,7 +437,7 @@ fn recursive_alias_match_missing_member_diagnoses() {
     let source = "
         type Value = Bool | Int | List<Value>
 
-        fn kind(value: Value) -> String
+        def kind(value: Value) -> String
           match value
             _b: Bool -> \"bool\"
             _n: Int -> \"int\"
@@ -455,11 +455,11 @@ fn recursive_alias_satisfies_equality_when_every_member_does() {
     let source = "
         type Value = Bool | Int | String | List<Value>
 
-        fn equal<T: Equality>(left: T, right: T) -> Bool
+        def equal<T: Equality>(left: T, right: T) -> Bool
           left.equals?(right)
         end
 
-        fn main -> Bool
+        def main -> Bool
           a: Value = [1, \"two\", [true, 3]]
           b: Value = [1, \"two\", [true, 3]]
           equal(a, b) and a == b
@@ -472,16 +472,16 @@ fn recursive_alias_satisfies_equality_when_every_member_does() {
 fn recursive_alias_does_not_satisfy_a_bound_that_a_member_fails() {
     let source = "
         protocol Marked
-          fn mark(self) -> Int
+          def mark(self) -> Int
         end
 
         type Value = Int | List<Value>
 
-        fn use_mark<T: Marked>(value: T) -> Int
+        def use_mark<T: Marked>(value: T) -> Int
           value.mark()
         end
 
-        fn reject(value: Value) -> Int
+        def reject(value: Value) -> Int
           use_mark(value)
         end
         ";
@@ -504,7 +504,7 @@ fn union_type_declaration_takes_the_members_of_a_later_one() {
         type B = Int | A
         type A = String | Bool
 
-        fn kind(b: B) -> String
+        def kind(b: B) -> String
           match b
             _n: Int -> \"int\"
             _s: String -> \"string\"
@@ -512,7 +512,7 @@ fn union_type_declaration_takes_the_members_of_a_later_one() {
           end
         end
 
-        fn main -> String
+        def main -> String
           text: B = \"s\"
           flag: A = true
           wide: B = flag
@@ -529,7 +529,7 @@ fn union_type_declaration_chain_flattens_at_each_forward_step() {
         type B = Int | A
         type A = String | Bool
 
-        fn main -> C
+        def main -> C
           text: C = \"s\"
           text
         end
@@ -575,7 +575,7 @@ fn union_type_declaration_takes_the_members_of_a_later_recursive_one() {
         type V = Int | W
         type W = String | List<V>
 
-        fn size(v: V) -> Int
+        def size(v: V) -> Int
           match v
             _n: Int -> 1
             _s: String -> 1
@@ -584,7 +584,7 @@ fn union_type_declaration_takes_the_members_of_a_later_recursive_one() {
           end
         end
 
-        fn main -> Int
+        def main -> Int
           text: V = \"s\"
           w: W = [1, \"two\", [3, \"four\"]]
           v: V = w
@@ -631,7 +631,7 @@ fn union_type_declaration_collapses_with_a_later_type_declaration_of_a_member() 
         type B = Int | A
         type A = Int
 
-        fn twice(b: B) -> Int
+        def twice(b: B) -> Int
           b * 2
         end
         ";
@@ -924,12 +924,12 @@ fn type_alias_is_visible_cross_package() {
                 "app.koja",
                 "alias Pets.Cat\n\
              alias Pets.Pet\n\
-             fn label(p: Pet) -> String\n  \
+             def label(p: Pet) -> String\n  \
                 match p\n    \
                   _ -> \"pet\"\n  \
                 end\n\
               end\n\
-              fn main -> String\n  \
+              def main -> String\n  \
                 label(Cat{name: \"whiskers\"})\n\
               end\n",
             ),
@@ -949,7 +949,7 @@ fn tuple_alias_chain_supports_methods_patterns_and_destructuring() {
         type Pair = (Int, String)
         type NamedPair = Pair
 
-        fn use_pair(pair: NamedPair) -> Bool
+        def use_pair(pair: NamedPair) -> Bool
           pair.print()
           pair.format()
           (left, _) = pair
@@ -968,15 +968,15 @@ fn tuple_alias_satisfies_structural_protocol_bounds() {
     let source = "
         type Pair = (Int, String)
 
-        fn render<T: Debug>(value: T) -> String
+        def render<T: Debug>(value: T) -> String
           value.format()
         end
 
-        fn equal<T: Equality>(left: T, right: T) -> Bool
+        def equal<T: Equality>(left: T, right: T) -> Bool
           left.equals?(right)
         end
 
-        fn use_pair(pair: Pair) -> Bool
+        def use_pair(pair: Pair) -> Bool
           render(pair)
           equal(pair, (1, \"one\"))
         end
@@ -989,16 +989,16 @@ fn tuple_alias_satisfies_structural_protocol_bounds() {
 fn tuple_alias_does_not_satisfy_custom_protocol_bound() {
     let source = "
         protocol Marked
-          fn mark(self) -> Int
+          def mark(self) -> Int
         end
 
         type Pair = (Int, Int)
 
-        fn use_mark<T: Marked>(value: T) -> Int
+        def use_mark<T: Marked>(value: T) -> Int
           value.mark()
         end
 
-        fn reject(pair: Pair) -> Int
+        def reject(pair: Pair) -> Int
           use_mark(pair)
         end
         ";

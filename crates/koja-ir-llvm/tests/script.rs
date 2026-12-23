@@ -3,7 +3,7 @@
 //! `src/script.rs` in source.
 //!
 //! Script mode wraps a top-level expression as the body of
-//! `__koja_user_main` (rather than requiring a `fn main` item).
+//! `__koja_user_main` (rather than requiring a `def main` item).
 //! These tests pin the spawn-driven main shape (`define void
 //! @__koja_user_main(ptr)` carrying the body, `define i64 @main()`
 //! trampoline handing the body to the runtime) plus the
@@ -195,7 +195,7 @@ fn call_to_helper_emits_call_in_user_main_body() {
     // The helper lives in a package fragment and the implicit
     // `__koja_user_main` body calls it.
     let source = "
-        fn answer -> Int
+        def answer -> Int
           42
         end
 

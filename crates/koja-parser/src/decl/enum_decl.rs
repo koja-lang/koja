@@ -2,7 +2,7 @@
 //!
 //! Enum bodies share the function/field-interleave shape with
 //! `struct`: variant declarations can be intermixed with inline
-//! `fn` / `priv fn` / `@annotation fn` definitions. Variants come in
+//! `def` / `priv def` / `@annotation def` definitions. Variants come in
 //! three shapes: Unit (`Color`), Tuple (`Rect(Int, Int)`), and
 //! Struct (`Pixel { x: Int, y: Int }`).
 
@@ -32,7 +32,8 @@ impl Parser {
         let mut tests = Vec::new();
         while !self.at(&TokenKind::End) && !self.at_eof() {
             match self.peek().clone() {
-                TokenKind::Fn
+                TokenKind::Def
+                | TokenKind::Fn
                 | TokenKind::Priv
                 | TokenKind::At
                 | TokenKind::Struct

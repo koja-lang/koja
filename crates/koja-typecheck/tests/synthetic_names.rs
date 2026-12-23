@@ -166,7 +166,7 @@ fn rescue_hidden_binder_is_synthetic_and_user_binder_is_not() {
           Nope
         end
 
-        fn parse(s: String) -> Int ! MyError
+        def parse(s: String) -> Int ! MyError
           fail MyError.Nope
         end
 

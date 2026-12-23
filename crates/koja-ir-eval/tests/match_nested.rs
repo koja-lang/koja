@@ -33,7 +33,7 @@ fn struct_pattern_basic_literal_arms_select_exact_match() {
           y: Int
         end
 
-        fn classify(p: Point) -> String
+        def classify(p: Point) -> String
           match p
             Point{x: 5, y: 2} -> \"exact\"
             Point{x: 0, y: 0} -> \"origin\"
@@ -57,7 +57,7 @@ fn struct_pattern_basic_second_literal_arm_is_reachable() {
           y: Int
         end
 
-        fn classify(p: Point) -> String
+        def classify(p: Point) -> String
           match p
             Point{x: 5, y: 2} -> \"exact\"
             Point{x: 0, y: 0} -> \"origin\"
@@ -80,7 +80,7 @@ fn struct_pattern_basic_partial_match_on_first_field_falls_through() {
           y: Int
         end
 
-        fn classify(p: Point) -> String
+        def classify(p: Point) -> String
           match p
             Point{x: 5, y: 2} -> \"exact\"
             Point{x: 0, y: 0} -> \"origin\"
@@ -103,7 +103,7 @@ fn struct_pattern_bind_extracts_named_fields_into_locals() {
           y: Int
         end
 
-        fn describe(p: Point) -> String
+        def describe(p: Point) -> String
           match p
             Point{x: 0, y: 0} -> \"at origin\"
             Point{x: x, y: y} -> \"x=#{x}, y=#{y}\"
@@ -126,7 +126,7 @@ fn struct_pattern_partial_omitted_field_is_implicit_wildcard() {
           y: Int
         end
 
-        fn classify(p: Point) -> String
+        def classify(p: Point) -> String
           match p
             Point{x: 5} -> \"x is five\"
             Point{} -> \"any point\"
@@ -146,7 +146,7 @@ fn struct_pattern_partial_empty_destructure_acts_as_catch_all() {
           y: Int
         end
 
-        fn classify(p: Point) -> String
+        def classify(p: Point) -> String
           match p
             Point{x: 5} -> \"x is five\"
             Point{} -> \"any point\"
@@ -169,7 +169,7 @@ fn struct_pattern_nested_inside_option_some_matches_inner_literal() {
           y: Int
         end
 
-        fn label(op: Option<Point>) -> String
+        def label(op: Option<Point>) -> String
           match op
             Option.Some(Point{x: 0, y: 0}) -> \"some origin\"
             Option.Some(Point{x: 5}) -> \"some x=5\"
@@ -193,7 +193,7 @@ fn struct_pattern_nested_falls_through_to_partial_then_catch_all() {
           y: Int
         end
 
-        fn label(op: Option<Point>) -> String
+        def label(op: Option<Point>) -> String
           match op
             Option.Some(Point{x: 0, y: 0}) -> \"some origin\"
             Option.Some(Point{x: 5}) -> \"some x=5\"
@@ -218,7 +218,7 @@ fn struct_pattern_nested_extracts_inner_struct_via_chained_bind() {
           y: Int
         end
 
-        fn label(op: Option<Point>) -> String
+        def label(op: Option<Point>) -> String
           match op
             Option.Some(Point{x: 0, y: 0}) -> \"some origin\"
             Option.Some(Point{x: 5}) -> \"some x=5\"
@@ -242,7 +242,7 @@ fn struct_pattern_nested_option_none_does_not_segfault_on_payload_read() {
           y: Int
         end
 
-        fn label(op: Option<Point>) -> String
+        def label(op: Option<Point>) -> String
           match op
             Option.Some(Point{x: 0, y: 0}) -> \"some origin\"
             Option.Some(Point{x: 5}) -> \"some x=5\"
@@ -268,7 +268,7 @@ fn nested_enum_pattern_literal_matches_inner_string_literal() {
           Number(Int)
         end
 
-        fn classify(opt: Option<TokenKind>) -> String
+        def classify(opt: Option<TokenKind>) -> String
           match opt
             Option.Some(TokenKind.Ident(\"and\")) -> \"matched and\"
             Option.Some(TokenKind.Ident(name)) -> name
@@ -292,7 +292,7 @@ fn nested_enum_pattern_falls_through_to_inner_binding_arm() {
           Number(Int)
         end
 
-        fn classify(opt: Option<TokenKind>) -> String
+        def classify(opt: Option<TokenKind>) -> String
           match opt
             Option.Some(TokenKind.Ident(\"and\")) -> \"matched and\"
             Option.Some(TokenKind.Ident(name)) -> name
@@ -319,7 +319,7 @@ fn multi_arg_tuple_variant_with_literal_short_circuits_on_first_slot() {
           Nope
         end
 
-        fn pair_kind(p: IntPair) -> String
+        def pair_kind(p: IntPair) -> String
           match p
             IntPair.Just(0, _) -> \"starts zero\"
             IntPair.Just(1, 2) -> \"one two\"
@@ -341,7 +341,7 @@ fn multi_arg_tuple_variant_matches_both_literal_payload_slots() {
           Nope
         end
 
-        fn pair_kind(p: IntPair) -> String
+        def pair_kind(p: IntPair) -> String
           match p
             IntPair.Just(0, _) -> \"starts zero\"
             IntPair.Just(1, 2) -> \"one two\"

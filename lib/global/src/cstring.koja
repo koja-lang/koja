@@ -21,7 +21,7 @@ struct CString
   Frees the underlying C memory. Only call this when the descriptor owns
   malloc-compatible storage.
   """
-  fn free(self)
+  def free(self)
     self.ptr.free()
   end
 
@@ -30,5 +30,5 @@ struct CString
   pointers, lengths, and UTF-8.
   """
   @intrinsic
-  fn to_string(self) -> String ! CString.ConversionError
+  def to_string(self) -> String ! CString.ConversionError
 end

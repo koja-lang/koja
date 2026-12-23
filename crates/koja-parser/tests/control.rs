@@ -33,7 +33,7 @@ fn is_closure_assignment(statement: &Statement) -> bool {
 fn if_with_then_only() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           if x
             1
           end
@@ -57,7 +57,7 @@ fn if_with_then_only() {
 fn if_with_else() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           if x
             1
           else
@@ -78,7 +78,7 @@ fn if_with_else() {
 fn else_if_is_rejected() {
     parse_failing_with(
         "
-        fn run
+        def run
           if x
             1
           else if y
@@ -94,7 +94,7 @@ fn else_if_is_rejected() {
 fn unless_is_rejected_with_replacement_hint() {
     let result = parse_failing_with(
         "
-        fn run
+        def run
           unless x
             1
           end
@@ -119,21 +119,24 @@ fn unless_is_rejected_with_replacement_hint() {
 
 #[test]
 fn unless_fix_rewrites_the_keyword() {
-    let source = "fn run\n  unless x\n    1\n  end\nend\n";
+    let source = "def run\n  unless x\n    1\n  end\nend\n";
     let result = parse_failing_with(source, &["`unless` was removed in 0.19"]);
     let fix = result.errors[0]
         .fix
         .as_ref()
         .expect("removal diagnostic carries a fix");
     assert_eq!(fix.title, "Replace `unless` with `if not`");
-    assert_eq!(fix.apply(source), "fn run\n  if not x\n    1\n  end\nend\n");
+    assert_eq!(
+        fix.apply(source),
+        "def run\n  if not x\n    1\n  end\nend\n"
+    );
 }
 
 #[test]
 fn match_with_arms() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           match x
             0 -> \"zero\"
             1 -> \"one\"
@@ -152,7 +155,7 @@ fn match_with_arms() {
 fn match_arm_with_when_guard() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           match x
             n when n > 0 -> \"pos\"
             _ -> \"other\"
@@ -173,7 +176,7 @@ fn match_arm_with_when_guard() {
 fn match_with_or_pattern() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           match x
             1 | 2 | 3 -> \"small\"
             _ -> \"big\"
@@ -193,7 +196,7 @@ fn match_with_or_pattern() {
 fn cond_with_else() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           cond
             x > 0 -> \"pos\"
             x < 0 -> \"neg\"
@@ -215,7 +218,7 @@ fn cond_with_else() {
 fn cond_without_else_fails() {
     parse_failing_with(
         "
-        fn run
+        def run
           cond
             x > 0 -> \"pos\"
           end
@@ -229,7 +232,7 @@ fn cond_without_else_fails() {
 fn for_loop_with_binding() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           for x in items
             x
           end
@@ -249,7 +252,7 @@ fn for_loop_with_binding() {
 fn loop_unbounded() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           loop
             1
           end
@@ -263,7 +266,7 @@ fn loop_unbounded() {
 fn while_loop() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           while x > 0
             x
           end
@@ -277,7 +280,7 @@ fn while_loop() {
 fn receive_with_arms() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           receive
             x -> 1
             _ -> 0
@@ -302,7 +305,7 @@ fn receive_with_arms() {
 fn receive_with_after_clause() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           receive
             x -> 1
           after 1000
@@ -328,7 +331,7 @@ fn receive_with_after_clause() {
 fn cond_arm_body_accepts_assigned_block_closure() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           cond
             ready ->
               transform = fn (x: Int) -> Int
@@ -351,7 +354,7 @@ fn cond_arm_body_accepts_assigned_block_closure() {
 fn match_arm_body_accepts_assigned_block_closure() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           match value
             _ ->
               transform = fn (x: Int) -> Int
@@ -374,7 +377,7 @@ fn match_arm_body_accepts_assigned_block_closure() {
 fn match_arm_body_accepts_direct_block_closure() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           match value
             _ ->
               fn (x: Int) -> Int
@@ -402,7 +405,7 @@ fn match_arm_body_accepts_direct_block_closure() {
 fn match_arm_body_accepts_short_closure_call_argument() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           match value
             _ ->
               prepare()
@@ -423,7 +426,7 @@ fn match_arm_body_accepts_short_closure_call_argument() {
 fn cond_arm_with_parenthesized_condition_is_not_a_short_closure() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           cond
             (ready) ->
               prepare()
@@ -446,7 +449,7 @@ fn cond_arm_with_parenthesized_condition_is_not_a_short_closure() {
 fn match_arm_with_tuple_pattern_after_body_is_not_a_short_closure() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           match pair
             (0, y) ->
               prepare()
@@ -467,7 +470,7 @@ fn match_arm_with_tuple_pattern_after_body_is_not_a_short_closure() {
 fn receive_arm_body_accepts_assigned_block_closure() {
     let expr = first_function_expr(
         "
-        fn run
+        def run
           receive
             _ ->
               transform = fn (x: Int) -> Int

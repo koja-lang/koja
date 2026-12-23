@@ -37,7 +37,7 @@ fn extern_attrs<'a>(script: &'a IRScript, name: &str) -> &'a IRExternAttrs {
 fn bare_extern_c_lowers_to_function_kind_extern_with_empty_blocks() {
     let source = "
         @extern \"C\"
-        fn cosf(x: Float32) -> Float32
+        def cosf(x: Float32) -> Float32
         ";
 
     let script = lower(source);
@@ -67,7 +67,7 @@ fn link_lib_only_populates_link_lib_field() {
     let source = "
         @extern \"C\"
         @link \"m\"
-        fn cosf(x: Float32) -> Float32
+        def cosf(x: Float32) -> Float32
         ";
 
     let script = lower(source);
@@ -81,7 +81,7 @@ fn link_lib_with_symbol_alias_populates_both_fields() {
     let source = "
         @extern \"C\"
         @link \"m:cos\"
-        fn cosf(x: Float32) -> Float32
+        def cosf(x: Float32) -> Float32
         ";
 
     let script = lower(source);
@@ -98,18 +98,18 @@ fn link_libraries_are_deduped_and_sorted() {
     let source = "
         @extern \"C\"
         @link \"m:cos\"
-        fn cosf(x: Float32) -> Float32
+        def cosf(x: Float32) -> Float32
 
         @extern \"C\"
         @link \"crypto:SHA256_Init\"
-        fn sha_init(ctx: CPtr<UInt8>) -> Int32
+        def sha_init(ctx: CPtr<UInt8>) -> Int32
 
         @extern \"C\"
         @link \"crypto:SHA256_Update\"
-        fn sha_update(ctx: CPtr<UInt8>) -> Int32
+        def sha_update(ctx: CPtr<UInt8>) -> Int32
 
         @extern \"C\"
-        fn unlibbed(x: Int32) -> Int32
+        def unlibbed(x: Int32) -> Int32
         ";
 
     let script = lower(source);
@@ -123,7 +123,7 @@ fn link_libraries_are_deduped_and_sorted() {
 #[test]
 fn link_libraries_empty_without_any_extern_c() {
     let source = "
-        fn helper -> Int
+        def helper -> Int
           1
         end
 
@@ -143,7 +143,7 @@ fn extern_c_with_cptr_param_lowers_pointee_into_irtype_cptr() {
     let source = "
         @extern \"C\"
         @link \"c\"
-        fn malloc(size: UInt64) -> CPtr<UInt8>
+        def malloc(size: UInt64) -> CPtr<UInt8>
         ";
 
     let script = lower(source);
@@ -166,7 +166,7 @@ fn last_link_wins_across_multiple_link_annotations() {
         @extern \"C\"
         @link \"a:foo\"
         @link \"b:bar\"
-        fn handle -> Int32
+        def handle -> Int32
         ";
 
     let script = lower(source);

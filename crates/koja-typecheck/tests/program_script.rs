@@ -38,13 +38,13 @@ fn script_body_resolves_top_level_expression() {
 
 #[test]
 fn script_body_with_helper_fn_resolves_call_through_packages() {
-    let source = "fn helper -> Int\n  1\nend\n\nhelper() + 1\n";
+    let source = "def helper -> Int\n  1\nend\n\nhelper() + 1\n";
 
     let checked = typecheck(source, ParseMode::Script);
     let int_id = global_id(&checked, "Int");
 
     let file = test_file(&checked);
-    assert_eq!(file.items.len(), 1, "expected helper fn item");
+    assert_eq!(file.items.len(), 1, "expected helper def item");
     let Item::Function(helper) = &file.items[0] else {
         panic!("expected Item::Function, got {:?}", file.items[0]);
     };
@@ -76,7 +76,7 @@ fn script_body_with_helper_fn_resolves_call_through_packages() {
 
 #[test]
 fn project_mode_file_keeps_body_none() {
-    let source = "fn main\n  2 + 2\nend\n";
+    let source = "def main\n  2 + 2\nend\n";
     let checked = typecheck(source, ParseMode::File);
 
     let file = test_file(&checked);

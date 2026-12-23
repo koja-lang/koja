@@ -6,11 +6,11 @@ enum M
 end
 
 impl Process<W, M, Int> for W
-  fn start(config: W) -> Result<Self, Process.StopReason>
+  def start(config: W) -> Result<Self, Process.StopReason>
     Result.Ok(W{})
   end
 
-  fn handle(self, msg: M, from: Option<ReplyTo<Int>>) -> Process.Step<Self>
+  def handle(self, msg: M, from: Option<ReplyTo<Int>>) -> Process.Step<Self>
     _ = ReplyTo.reply(from, 1)
 
     Process.Step.Continue(self)

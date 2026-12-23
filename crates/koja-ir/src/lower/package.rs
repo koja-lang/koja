@@ -259,7 +259,7 @@ fn extend_target_is_protocol(
 }
 
 /// Shared member-lowering loop for [`lower_impl`] and [`lower_extend`].
-/// `fn` members key at `<target_package>.<target_name>.<method>`,
+/// `def` members key at `<target_package>.<target_name>.<method>`,
 /// and type aliases are dropped.
 fn lower_block_members(
     target_package: &str,

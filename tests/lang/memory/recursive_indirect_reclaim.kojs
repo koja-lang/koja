@@ -1,6 +1,6 @@
 struct Rt
   @extern "C"
-  fn koja_rt_live_blocks -> Int64
+  def koja_rt_live_blocks -> Int64
 end
 
 enum Tree
@@ -8,7 +8,7 @@ enum Tree
   Branch(Tree, Tree)
 end
 
-fn build_tree(depth: Int) -> Tree
+def build_tree(depth: Int) -> Tree
   if depth == 0
     Tree.Leaf(1)
   else
@@ -16,14 +16,14 @@ fn build_tree(depth: Int) -> Tree
   end
 end
 
-fn sum_tree(tree: Tree) -> Int
+def sum_tree(tree: Tree) -> Int
   match tree
     Tree.Leaf(value) -> value
     Tree.Branch(left, right) -> sum_tree(left) + sum_tree(right)
   end
 end
 
-fn exercise -> Int
+def exercise -> Int
   tree = build_tree(5)
   copy = tree
   sum_tree(tree) + sum_tree(copy)
@@ -31,7 +31,7 @@ end
 
 # Copies share boxes (rc++), and dropping either owner in either
 # order must release every block exactly once.
-fn exercise_shared -> Int
+def exercise_shared -> Int
   tree = build_tree(5)
   copy = tree
   copy = Tree.Branch(copy, Tree.Leaf(1))
@@ -45,7 +45,7 @@ end
 
 # Overwriting a boxed field of one copy must release only that
 # copy's reference, leaving the sharing copy intact.
-fn exercise_overwrite -> Int
+def exercise_overwrite -> Int
   alice = Person{name: "alice", spouse: Option.None}
   bob = Person{name: "bob", spouse: Option.Some(alice)}
   carol = bob
@@ -66,7 +66,7 @@ end
 # release every block exactly once.
 type Doc = Int | String | List<Doc> | Map<String, Doc> | Box<Doc>
 
-fn build_doc(depth: Int) -> Doc
+def build_doc(depth: Int) -> Doc
   if depth == 0
     return "leaf"
   end
@@ -79,7 +79,7 @@ fn build_doc(depth: Int) -> Doc
   items
 end
 
-fn count_fields(fields: Map<String, Doc>) -> Int
+def count_fields(fields: Map<String, Doc>) -> Int
   sum = 0
 
   for (_, item) in fields
@@ -89,7 +89,7 @@ fn count_fields(fields: Map<String, Doc>) -> Int
   sum
 end
 
-fn count_doc(doc: Doc) -> Int
+def count_doc(doc: Doc) -> Int
   match doc
     items: List<Doc> ->
       items.reduce(0, fn (sum: Int, item: Doc) -> Int sum + count_doc(item) end)
@@ -99,7 +99,7 @@ fn count_doc(doc: Doc) -> Int
   end
 end
 
-fn exercise_alias -> Int
+def exercise_alias -> Int
   doc = build_doc(3)
   copy = doc
   count_doc(doc) + count_doc(copy)

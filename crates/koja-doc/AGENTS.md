@@ -18,7 +18,7 @@ emits a `doc/<Pkg>/<Item>.html` tree alongside a root package roster
   doc-comment code blocks. Token classes mirror the website's Rouge lexer
   (`kojalang.org/_plugins/koja_lexer.rb`).
 - `search.rs`: emits `search-index.json`, one entry per item plus one per
-  method (deep-linked to `#fn-<name>`). Doubles as the AI-friendly bundle.
+  method (deep-linked to `#def-<name>`). Doubles as the AI-friendly bundle.
   Also owns the crate-internal `Symbol` enumeration that `terminal.rs`
   shares.
 - `terminal.rs`: `koja doc <symbol>` and `koja doc search` backend. Renders

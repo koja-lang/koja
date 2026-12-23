@@ -461,7 +461,7 @@ fn function_reference_constant_diagnoses() {
     // Unlike a field default, a constant does not admit `&name/arity`,
     // and its diagnostic does not list the shape.
     let source = "
-        fn plain(code: Int) -> Int
+        def plain(code: Int) -> Int
           code
         end
 
@@ -607,15 +607,15 @@ const LIB_CONSTANTS: &str = "
     @deprecated \"Use MAX instead.\"
     const OLD_MAX = 50
 
-    fn helper() -> Int
+    def helper() -> Int
       1
     end
 
-    priv fn hidden_helper() -> Int
+    priv def hidden_helper() -> Int
       2
     end
 
-    fn identity<T>(x: T) -> T
+    def identity<T>(x: T) -> T
       x
     end
 

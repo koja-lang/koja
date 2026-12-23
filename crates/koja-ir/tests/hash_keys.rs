@@ -66,13 +66,13 @@ fn conditional_impl_key_instantiates_hash_and_equals_without_a_call_site() {
         end
 
         impl Hash for Pair<A: Hash, B: Hash>
-          fn hash(self) -> Int
+          def hash(self) -> Int
             self.a.hash().bxor(self.b.hash())
           end
         end
 
         impl Equality for Pair<A: Equality, B: Equality>
-          fn equals?(self, other: Pair<A, B>) -> Bool
+          def equals?(self, other: Pair<A, B>) -> Bool
             self.a == other.a and self.b == other.b
           end
         end

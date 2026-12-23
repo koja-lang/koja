@@ -209,7 +209,7 @@ test "a client handshake rejects a protocol name it cannot encode"
 end
 
 # A protocol name of `size` bytes.
-priv fn name_of_size(size: Int) -> String
+priv def name_of_size(size: Int) -> String
   name = ""
 
   while name.byte_length() < size
@@ -219,7 +219,7 @@ priv fn name_of_size(size: Int) -> String
   name
 end
 
-priv fn run_echo_roundtrip(
+priv def run_echo_roundtrip(
   port: Int,
   server_config: TLSConfig,
   client_config: TLSConfig,
@@ -271,7 +271,7 @@ priv fn run_echo_roundtrip(
   assert server_seen == "hello over tls"
 end
 
-priv fn serve_tls_attempt(listener: TCPListener, config: TLSConfig)
+priv def serve_tls_attempt(listener: TCPListener, config: TLSConfig)
   -> Result<String, String>
 
   raw =
@@ -302,7 +302,7 @@ end
 
 # Completes the handshake, then waits for the client to hang up
 # without ever writing.
-priv fn serve_tls_silent(listener: TCPListener, config: TLSConfig)
+priv def serve_tls_silent(listener: TCPListener, config: TLSConfig)
   -> Result<String, String>
 
   raw =
@@ -330,7 +330,7 @@ priv fn serve_tls_silent(listener: TCPListener, config: TLSConfig)
   Result.Ok(outcome)
 end
 
-priv fn serve_tls_echo(listener: TCPListener, config: TLSConfig)
+priv def serve_tls_echo(listener: TCPListener, config: TLSConfig)
   -> Result<String, String>
 
   raw =
@@ -363,7 +363,7 @@ priv fn serve_tls_echo(listener: TCPListener, config: TLSConfig)
   Result.Ok(data)
 end
 
-priv fn net_message(e: IOError | TLSError | String.ConversionError) -> String
+priv def net_message(e: IOError | TLSError | String.ConversionError) -> String
   match e
     io_error: IOError -> io_error.message()
     tls_error: TLSError -> tls_error.message()
@@ -371,7 +371,7 @@ priv fn net_message(e: IOError | TLSError | String.ConversionError) -> String
   end
 end
 
-priv fn read_test_certificate -> Result<Certificate, String>
+priv def read_test_certificate -> Result<Certificate, String>
   text =
     match File.read(TLS_TEST_CERT_PATH)
       Result.Ok(pem) -> pem
@@ -384,7 +384,7 @@ priv fn read_test_certificate -> Result<Certificate, String>
   end
 end
 
-priv fn server_test_config -> Result<TLSConfig, String>
+priv def server_test_config -> Result<TLSConfig, String>
   cert =
     match read_test_certificate()
       Result.Ok(c) -> c

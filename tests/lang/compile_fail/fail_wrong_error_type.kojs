@@ -6,7 +6,7 @@ enum OtherError
   AlsoNope
 end
 
-fn caller() -> Int ! MyError
+def caller() -> Int ! MyError
   fail OtherError.AlsoNope
 end
 

@@ -54,7 +54,7 @@ const PRELUDE: &str = "
       Nope
     end
 
-    fn parse(s: String) -> Int ! MyError
+    def parse(s: String) -> Int ! MyError
       if s == \"1\"
         1
       else
@@ -98,7 +98,7 @@ fn fallible_signature_lifts_to_result() {
 #[test]
 fn explicit_result_spelling_is_not_fallible() {
     let source = "
-        fn wrapped() -> Result<Int, String>
+        def wrapped() -> Result<Int, String>
           Result.Ok(1)
         end
 
@@ -120,7 +120,7 @@ fn fallible_union_error_lifts_into_result() {
           Timeout
         end
 
-        fn combined() -> Int ! ParseError | NetError
+        def combined() -> Int ! ParseError | NetError
           1
         end
 
@@ -148,11 +148,11 @@ fn function_type(params: Vec<ResolvedType>, ret: ResolvedType) -> ResolvedType {
 #[test]
 fn function_type_error_lifts_to_result() {
     let source = "
-        fn short(f: (String -> Int ! MyError)) -> Int
+        def short(f: (String -> Int ! MyError)) -> Int
           0
         end
 
-        fn long(f: (String -> Result<Int, MyError>)) -> Int
+        def long(f: (String -> Result<Int, MyError>)) -> Int
           0
         end
 
@@ -172,17 +172,17 @@ fn function_type_error_lifts_to_result() {
 #[test]
 fn function_type_with_only_an_error_lifts_to_result_of_unit() {
     let source = "
-        fn note(s: String) ! MyError
+        def note(s: String) ! MyError
           if s == \"\"
             fail MyError.Nope
           end
         end
 
-        fn short(f: (String -> ! MyError)) -> Int
+        def short(f: (String -> ! MyError)) -> Int
           0
         end
 
-        fn long(f: (String -> () ! MyError)) -> Int
+        def long(f: (String -> () ! MyError)) -> Int
           0
         end
 
@@ -210,11 +210,11 @@ fn function_type_union_error_lifts_into_result() {
           Timeout
         end
 
-        fn short(f: (-> Int ! ParseError | NetError)) -> Int
+        def short(f: (-> Int ! ParseError | NetError)) -> Int
           0
         end
 
-        fn long(f: (-> Result<Int, ParseError | NetError>)) -> Int
+        def long(f: (-> Result<Int, ParseError | NetError>)) -> Int
           0
         end
 
@@ -230,11 +230,11 @@ fn function_type_union_error_lifts_into_result() {
 #[test]
 fn arrow_function_type_equals_the_old_spelling() {
     let source = "
-        fn arrow(f: (String, Int -> Bool)) -> Int
+        def arrow(f: (String, Int -> Bool)) -> Int
           0
         end
 
-        fn old(f: fn (String, Int) -> Bool) -> Int
+        def old(f: fn (String, Int) -> Bool) -> Int
           0
         end
 
@@ -256,7 +256,7 @@ fn function_type_error_mismatch_is_diagnosed() {
           Bad
         end
 
-        fn run(f: (String -> Int ! OtherError)) -> Int
+        def run(f: (String -> Int ! OtherError)) -> Int
           0
         end
 
@@ -292,7 +292,7 @@ fn explicit_return_wraps_in_ok() {
           Nope
         end
 
-        fn double(n: Int) -> Int ! MyError
+        def double(n: Int) -> Int ! MyError
           return n * 2
         end
 
@@ -316,7 +316,7 @@ fn unit_success_appends_ok_unit_on_fall_off() {
           Nope
         end
 
-        fn note() -> () ! MyError
+        def note() -> () ! MyError
           x = 1
         end
 
@@ -351,7 +351,7 @@ fn bare_error_signature_lifts_to_result_of_unit() {
           Nope
         end
 
-        fn note(flag: Bool) ! MyError
+        def note(flag: Bool) ! MyError
           if not flag
             fail MyError.Nope
           end
@@ -383,7 +383,7 @@ fn bare_return_in_unit_success_wraps_ok_unit() {
           Nope
         end
 
-        fn quit(flag: Bool) -> () ! MyError
+        def quit(flag: Bool) -> () ! MyError
           if flag
             return
           end
@@ -415,7 +415,7 @@ fn bare_return_in_unit_success_wraps_ok_unit() {
 #[test]
 fn try_desugars_to_match_and_types_as_ok() {
     let source = "
-        fn caller() -> Int ! MyError
+        def caller() -> Int ! MyError
           n = try parse(\"1\")
           n + 1
         end
@@ -438,7 +438,7 @@ fn try_desugars_to_match_and_types_as_ok() {
 #[test]
 fn fail_desugars_to_return_err() {
     let source = "
-        fn boom() -> Int ! MyError
+        def boom() -> Int ! MyError
           fail MyError.Nope
         end
 
@@ -473,14 +473,14 @@ fn try_and_fail_widen_errors_into_declared_union() {
           Timeout
         end
 
-        fn fetch(ok: Bool) -> String ! NetError
+        def fetch(ok: Bool) -> String ! NetError
           if not ok
             fail NetError.Timeout
           end
           \"1\"
         end
 
-        fn digit(s: String) -> Int ! ParseError
+        def digit(s: String) -> Int ! ParseError
           if s == \"1\"
             1
           else
@@ -488,7 +488,7 @@ fn try_and_fail_widen_errors_into_declared_union() {
           end
         end
 
-        fn combined(ok: Bool) -> Int ! ParseError | NetError
+        def combined(ok: Bool) -> Int ! ParseError | NetError
           body = try fetch(ok)
           try digit(body)
         end
@@ -516,7 +516,7 @@ fn try_and_rescue_propagate_a_narrower_union() {
           Denied
         end
 
-        fn narrow(mode: Int) -> Int ! ParseError | NetError
+        def narrow(mode: Int) -> Int ! ParseError | NetError
           if mode == 1
             fail ParseError.Bad
           end
@@ -528,7 +528,7 @@ fn try_and_rescue_propagate_a_narrower_union() {
           mode
         end
 
-        fn wide_try(mode: Int) -> Int ! ParseError | NetError | AuthError
+        def wide_try(mode: Int) -> Int ! ParseError | NetError | AuthError
           if mode == 3
             fail AuthError.Denied
           end
@@ -536,7 +536,7 @@ fn try_and_rescue_propagate_a_narrower_union() {
           try narrow(mode)
         end
 
-        fn wide_rescue(mode: Int) -> Int ! ParseError | NetError | AuthError
+        def wide_rescue(mode: Int) -> Int ! ParseError | NetError | AuthError
           narrow(mode) rescue e -> fail e
         end
 
@@ -555,7 +555,7 @@ fn rescue_types_as_subject_ok_type() {
 #[test]
 fn rescue_binder_carries_the_error_type() {
     let source = "
-        fn describe(e: MyError) -> Int
+        def describe(e: MyError) -> Int
           0
         end
 
@@ -572,7 +572,7 @@ fn rescue_handler_may_fail() {
           AlsoNope
         end
 
-        fn translated() -> Int ! OtherError
+        def translated() -> Int ! OtherError
           parse(\"2\") rescue _ -> fail OtherError.AlsoNope
         end
 
@@ -587,7 +587,7 @@ fn try_in_closure_targets_the_closure_channel() {
     // `fail` inside the closure resolve against the closure's own
     // `Result` return type.
     let source = "
-        fn run() -> Int
+        def run() -> Int
           double = fn (n: Int) -> Result<Int, MyError>
             if n > 10
               fail MyError.Nope
@@ -624,7 +624,7 @@ fn assert_forwarded_call(statement: Option<&Statement>) {
 #[test]
 fn trailing_try_of_same_result_type_forwards() {
     let source = "
-        fn twice(s: String) -> Int ! MyError
+        def twice(s: String) -> Int ! MyError
           try parse(s)
         end
 
@@ -646,7 +646,7 @@ fn trailing_try_of_same_result_type_forwards() {
 #[test]
 fn explicit_return_try_of_same_result_type_forwards() {
     let source = "
-        fn twice(s: String) -> Int ! MyError
+        def twice(s: String) -> Int ! MyError
           if s == \"2\"
             return try parse(\"1\")
           end
@@ -671,11 +671,11 @@ fn explicit_return_try_of_same_result_type_forwards() {
 #[test]
 fn trailing_try_of_unit_success_forwards_without_ok_unit() {
     let source = "
-        fn check(s: String) ! MyError
+        def check(s: String) ! MyError
           try validate(s)
         end
 
-        fn validate(s: String) ! MyError
+        def validate(s: String) ! MyError
           if s != \"1\"
             fail MyError.Nope
           end
@@ -696,7 +696,7 @@ fn trailing_try_with_narrower_error_type_keeps_the_match() {
           Timeout
         end
 
-        fn combined(s: String) -> Int ! MyError | NetError
+        def combined(s: String) -> Int ! MyError | NetError
           try parse(s)
         end
 
@@ -715,7 +715,7 @@ fn trailing_try_in_closure_does_not_forward() {
     // Closures have no `!` spelling, so their trailing `try` keeps
     // the unwrapping match and types as the subject's Ok type.
     let source = "
-        fn run() -> Int
+        def run() -> Int
           unwrap = fn (s: String) -> Result<Int, MyError>
             Result.Ok(try parse(s))
           end
@@ -730,7 +730,7 @@ fn trailing_try_in_closure_does_not_forward() {
 #[test]
 fn non_trailing_try_is_not_forwarded() {
     let source = "
-        fn plus_one(s: String) -> Int ! MyError
+        def plus_one(s: String) -> Int ! MyError
           n = try parse(s)
           n + 1
         end
@@ -750,7 +750,7 @@ fn non_trailing_try_is_not_forwarded() {
 #[test]
 fn try_without_channel_is_rejected() {
     let source = "
-        fn caller() -> Int
+        def caller() -> Int
           try parse(\"1\")
         end
 
@@ -766,7 +766,7 @@ fn try_without_channel_is_rejected() {
 #[test]
 fn try_on_non_result_is_rejected() {
     let source = "
-        fn caller() -> Int ! MyError
+        def caller() -> Int ! MyError
           try 42
         end
 
@@ -782,7 +782,7 @@ fn try_on_non_result_is_rejected() {
 #[test]
 fn try_on_option_hints_or_err() {
     let source = "
-        fn caller(o: Option<Int>) -> Int ! MyError
+        def caller(o: Option<Int>) -> Int ! MyError
           try o
         end
 
@@ -798,7 +798,7 @@ fn try_on_option_hints_or_err() {
 #[test]
 fn fail_without_channel_is_rejected() {
     let source = "
-        fn caller() -> Int
+        def caller() -> Int
           fail MyError.Nope
         end
 
@@ -818,7 +818,7 @@ fn fail_that_does_not_widen_is_rejected() {
           AlsoNope
         end
 
-        fn caller() -> Int ! MyError
+        def caller() -> Int ! MyError
           fail OtherError.AlsoNope
         end
 
@@ -834,7 +834,7 @@ fn fail_that_does_not_widen_is_rejected() {
 #[test]
 fn embedded_fail_is_rejected() {
     let source = "
-        fn caller(flag: Bool) -> Int ! MyError
+        def caller(flag: Bool) -> Int ! MyError
           flag ? 1 : fail MyError.Nope
         end
 
@@ -850,7 +850,7 @@ fn embedded_fail_is_rejected() {
 #[test]
 fn rescue_on_non_result_is_rejected() {
     let source = "
-        fn caller() -> Int
+        def caller() -> Int
           42 rescue _ -> 0
         end
 
@@ -866,7 +866,7 @@ fn rescue_on_non_result_is_rejected() {
 #[test]
 fn rescue_handler_type_mismatch_names_the_handler() {
     let source = "
-        fn caller() -> String
+        def caller() -> String
           parse(\"2\") rescue _ -> \"zero\"
         end
 
@@ -881,7 +881,7 @@ fn rescue_handler_type_mismatch_names_the_handler() {
 #[test]
 fn hand_wrapped_return_gets_auto_wrap_hint() {
     let source = "
-        fn caller() -> Int ! MyError
+        def caller() -> Int ! MyError
           return Result.Ok(5)
         end
 
@@ -897,7 +897,7 @@ fn hand_wrapped_return_gets_auto_wrap_hint() {
 #[test]
 fn hand_wrapped_trailing_gets_auto_wrap_hint() {
     let source = "
-        fn caller() -> Int ! MyError
+        def caller() -> Int ! MyError
           Result.Ok(5)
         end
 

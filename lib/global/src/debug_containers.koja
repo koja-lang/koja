@@ -3,7 +3,7 @@ impl Debug for Option<T>
   Renders `Option.Some(v)` as `Some(<v.format()>)` and
   `Option.None` as `None`.
   """
-  fn format(self) -> String
+  def format(self) -> String
     match self
       Option.Some(value) -> "Some(" <> value.format() <> ")"
       Option.None -> "None"
@@ -16,7 +16,7 @@ impl Debug for Result<T, E>
   Renders `Result.Ok(v)` as `Ok(<v.format()>)` and
   `Result.Err(e)` as `Err(<e.format()>)`.
   """
-  fn format(self) -> String
+  def format(self) -> String
     match self
       Result.Ok(value) -> "Ok(" <> value.format() <> ")"
       Result.Err(error) -> "Err(" <> error.format() <> ")"
@@ -29,7 +29,7 @@ impl Debug for List<T>
   Renders the list as `[a, b, c]`, with each element rendered through
   its own `Debug.format`. Empty lists render as `[]`.
   """
-  fn format(self) -> String
+  def format(self) -> String
     result = "["
     first = true
 
@@ -51,7 +51,7 @@ impl Debug for Map<K, V>
   Renders the map as `[key: value, ...]`.
   Entry order is unspecified.
   """
-  fn format(self) -> String
+  def format(self) -> String
     result = "["
     first = true
 
@@ -73,7 +73,7 @@ impl Debug for Set<T>
   Renders the set as `[value, ...]`.
   Element order is unspecified.
   """
-  fn format(self) -> String
+  def format(self) -> String
     result = "["
     first = true
 

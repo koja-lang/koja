@@ -7,7 +7,7 @@ end
 
 # `Kernel.exit` is typed `Never`, so an arm ending in it joins with
 # the `String` arm without a dummy tail value.
-fn describe(n: Int) -> String
+def describe(n: Int) -> String
   match n
     0 -> "zero"
     _ -> Kernel.exit(42)
@@ -15,7 +15,7 @@ fn describe(n: Int) -> String
 end
 
 struct App: Process<App, AppMsg, String>
-  fn start(config: App) -> Result<Self, StopReason>
+  def start(config: App) -> Result<Self, StopReason>
     IO.puts(describe(0))
     IO.puts("before exit")
     IO.puts(describe(1))
@@ -23,11 +23,11 @@ struct App: Process<App, AppMsg, String>
     Result.Ok(config)
   end
 
-  fn handle(self, msg: AppMsg, from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: AppMsg, from: Option<ReplyTo<String>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     StopReason.Normal
   end
 end

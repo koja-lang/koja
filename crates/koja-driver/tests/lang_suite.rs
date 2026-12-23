@@ -1371,7 +1371,7 @@ fn write_temp_project(tag: &str) -> PathBuf {
         "[project]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
     )
     .unwrap();
-    fs::write(root.join("src/lib.koja"), "fn answer -> Int\n  42\nend\n").unwrap();
+    fs::write(root.join("src/lib.koja"), "def answer -> Int\n  42\nend\n").unwrap();
     root
 }
 
@@ -1412,7 +1412,7 @@ fn lang_check_includes_test_sources() {
     let root = write_temp_project("check-test-sources");
     fs::write(
         root.join("test/broken_test.koja"),
-        "fn broken -> Int\n  \"not an int\"\nend\n",
+        "def broken -> Int\n  \"not an int\"\nend\n",
     )
     .unwrap();
 

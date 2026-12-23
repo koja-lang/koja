@@ -28,7 +28,7 @@ fn alias_to_global_struct_resolves_locally() {
     // redundant-self-alias carve-out applies).
     typecheck_file(
         "alias Global.List as MyList\n\
-         fn make -> MyList<Int>\n  List.new()\nend\n",
+         def make -> MyList<Int>\n  List.new()\nend\n",
     );
 }
 
@@ -36,7 +36,7 @@ fn alias_to_global_struct_resolves_locally() {
 fn alias_with_as_renames_locally() {
     let checked = typecheck_file(
         "alias Crypto.SHA256 as Hasher\n\
-         fn run(data: Binary) -> Binary\n  Hasher.digest(data)\nend\n",
+         def run(data: Binary) -> Binary\n  Hasher.digest(data)\nend\n",
     );
     assert!(
         checked.diagnostics.is_empty(),
@@ -49,7 +49,7 @@ fn alias_with_as_renames_locally() {
 fn alias_default_local_name() {
     let checked = typecheck_file(
         "alias Crypto.SHA256\n\
-         fn run(data: Binary) -> Binary\n  SHA256.digest(data)\nend\n",
+         def run(data: Binary) -> Binary\n  SHA256.digest(data)\nend\n",
     );
     assert!(
         checked.diagnostics.is_empty(),
@@ -62,7 +62,7 @@ fn alias_default_local_name() {
 fn alias_unknown_package_diagnoses() {
     assert_file_fails_with(
         "alias Nope.Thing as Thing\n\
-         fn main\n  1\nend\n",
+         def main\n  1\nend\n",
         &["alias target `Nope.Thing` is not a registered declaration"],
     );
 }
@@ -71,7 +71,7 @@ fn alias_unknown_package_diagnoses() {
 fn alias_unknown_type_diagnoses() {
     assert_file_fails_with(
         "alias Crypto.NoSuchType\n\
-         fn main\n  1\nend\n",
+         def main\n  1\nend\n",
         &["alias target `Crypto.NoSuchType` is not a registered declaration"],
     );
 }
@@ -80,7 +80,7 @@ fn alias_unknown_type_diagnoses() {
 fn alias_path_too_short_diagnoses() {
     assert_file_fails_with(
         "alias Foo\n\
-         fn main\n  1\nend\n",
+         def main\n  1\nend\n",
         &["alias path must be `Package.Name`"],
     );
 }
@@ -96,7 +96,7 @@ fn alias_multi_segment_target_falls_through_when_unregistered() {
     // without code movement once the registry carries those entries.
     assert_file_fails_with(
         "alias Crypto.SHA256.Inner as Inner\n\
-         fn main\n  1\nend\n",
+         def main\n  1\nend\n",
         &["alias target `Crypto.SHA256.Inner` is not a registered declaration"],
     );
 }
@@ -106,7 +106,7 @@ fn alias_duplicate_local_name_diagnoses() {
     assert_file_fails_with(
         "alias Crypto.SHA256 as Hasher\n\
          alias Crypto.SHA1 as Hasher\n\
-         fn main\n  1\nend\n",
+         def main\n  1\nend\n",
         &["duplicate alias `Hasher`"],
     );
 }
@@ -115,7 +115,7 @@ fn alias_duplicate_local_name_diagnoses() {
 fn alias_shadowing_global_is_error() {
     assert_file_fails_with(
         "alias Crypto.SHA256 as Int\n\
-         fn main\n  1\nend\n",
+         def main\n  1\nend\n",
         &["alias `Int` would shadow", "existing builtin `Int`"],
     );
 }
@@ -125,7 +125,7 @@ fn alias_shadowing_current_package_is_error() {
     assert_file_fails_with(
         "struct Foo\nend\n\
          alias Crypto.SHA256 as Foo\n\
-         fn main\n  1\nend\n",
+         def main\n  1\nend\n",
         &["alias `Foo` would shadow", "TestApp.Foo"],
     );
 }
@@ -139,7 +139,7 @@ fn alias_to_self_is_redundant_but_not_shadow() {
     let checked = typecheck_file(
         "struct Foo\nend\n\
          alias TestApp.Foo as Foo\n\
-         fn main\n  Foo{}\nend\n",
+         def main\n  Foo{}\nend\n",
     );
     assert!(
         checked.diagnostics.is_empty(),
@@ -158,11 +158,11 @@ fn alias_is_file_private() {
             (
                 "a.koja",
                 "alias Crypto.SHA256 as Hasher\n\
-                 fn use_a(data: Binary) -> Binary\n  Hasher.digest(data)\nend\n",
+                 def use_a(data: Binary) -> Binary\n  Hasher.digest(data)\nend\n",
             ),
             (
                 "b.koja",
-                "fn use_b(data: Binary) -> Binary\n  Hasher.digest(data)\nend\n",
+                "def use_b(data: Binary) -> Binary\n  Hasher.digest(data)\nend\n",
             ),
         ],
         ParseMode::File,
@@ -185,7 +185,7 @@ fn dotted_static_call_resolves_without_alias() {
     // gate. Post-PR-B `classify_receiver` walks the FieldAccess
     // chain and `lookup_type` finds the qualified entry directly.
     let checked =
-        typecheck_file("fn run(data: Binary) -> Binary\n  Crypto.SHA256.digest(data)\nend\n");
+        typecheck_file("def run(data: Binary) -> Binary\n  Crypto.SHA256.digest(data)\nend\n");
     assert!(
         checked.diagnostics.is_empty(),
         "expected no diagnostics, got {:?}",
@@ -202,7 +202,7 @@ fn dotted_type_in_signature_resolves_without_alias() {
     // value, so the receiver is exercised purely as a type
     // annotation.
     let checked =
-        typecheck_file("fn touch(crypto: Crypto.SHA256) -> Crypto.SHA256\n  crypto\nend\n");
+        typecheck_file("def touch(crypto: Crypto.SHA256) -> Crypto.SHA256\n  crypto\nend\n");
     assert!(
         checked.diagnostics.is_empty(),
         "expected no diagnostics, got {:?}",
@@ -218,7 +218,7 @@ fn dotted_static_call_unknown_path_diagnoses() {
     // about dotted names. Pinned so removing the dotted gate
     // doesn't silently swallow real "you typo'd a package name"
     // errors.
-    let failure = typecheck_file_fail("fn main\n  No.Such.Thing.foo()\nend\n");
+    let failure = typecheck_file_fail("def main\n  No.Such.Thing.foo()\nend\n");
     let messages = diagnostic_messages(&failure);
     assert!(
         messages
@@ -243,8 +243,8 @@ fn type_param_shadows_alias_inside_function() {
     // type parameter, not the aliased struct.
     let checked = typecheck_file(
         "alias Crypto.SHA256 as T\n\
-         fn identity<T>(value: T) -> T\n  value\nend\n\
-         fn main\n  identity(1)\nend\n",
+         def identity<T>(value: T) -> T\n  value\nend\n\
+         def main\n  identity(1)\nend\n",
     );
     assert!(
         checked.diagnostics.is_empty(),
@@ -261,15 +261,15 @@ fn type_param_shadows_alias_inside_function() {
 const LIB: &str = "
     const MAX: Int = 10
 
-    fn greet(name: String) -> String
+    def greet(name: String) -> String
       \"hi #{name}\"
     end
 
-    fn greet(name: String, punct: String) -> String
+    def greet(name: String, punct: String) -> String
       \"hi #{name}#{punct}\"
     end
 
-    priv fn hidden -> Int
+    priv def hidden -> Int
       1
     end
 
@@ -277,7 +277,7 @@ const LIB: &str = "
     end
 
     extend Counter
-      fn zero -> Int
+      def zero -> Int
         0
       end
     end
@@ -317,7 +317,7 @@ fn assert_with_lib_fails(source: &str, needles: &[&str]) {
 fn alias_function_call_resolves() {
     let checked = typecheck_file(
         "alias Test.require\n\
-         fn run(outcome: Result<Int, String>) -> Int ! Test.Failure\n  try require(outcome)\nend\n",
+         def run(outcome: Result<Int, String>) -> Int ! Test.Failure\n  try require(outcome)\nend\n",
     );
     assert!(
         checked.diagnostics.is_empty(),
@@ -330,8 +330,8 @@ fn alias_function_call_resolves() {
 fn alias_function_with_as_call_and_reference() {
     let checked = typecheck_file(
         "alias JSON.decode as parse\n\
-         fn run(text: String) -> JSON.Value ! String\n  try parse(text)\nend\n\
-         fn pick -> fn (String) -> Result<JSON.Value, String>\n  &parse/1\nend\n",
+         def run(text: String) -> JSON.Value ! String\n  try parse(text)\nend\n\
+         def pick -> fn (String) -> Result<JSON.Value, String>\n  &parse/1\nend\n",
     );
     assert!(
         checked.diagnostics.is_empty(),
@@ -345,7 +345,7 @@ fn alias_function_covers_every_arity() {
     assert_with_lib_ok(
         "
         alias Lib.greet
-        fn run -> String
+        def run -> String
           greet(\"a\") <> greet(\"b\", \"!\")
         end
         ",
@@ -357,7 +357,7 @@ fn alias_function_wrong_arity_names_the_target() {
     assert_with_lib_fails(
         "
         alias Lib.greet
-        fn run -> String
+        def run -> String
           greet()
         end
         ",
@@ -370,7 +370,7 @@ fn alias_constant_reads_through() {
     assert_with_lib_ok(
         "
         alias Lib.MAX
-        fn run -> Int
+        def run -> Int
           MAX + 1
         end
         ",
@@ -382,7 +382,7 @@ fn alias_function_bare_read_requires_explicit_reference() {
     assert_with_lib_fails(
         "
         alias Lib.greet
-        fn run -> Int
+        def run -> Int
           greet
           1
         end
@@ -396,7 +396,7 @@ fn alias_function_with_uppercase_as_is_error() {
     assert_with_lib_fails(
         "
         alias Lib.greet as Greet
-        fn run -> Int
+        def run -> Int
           1
         end
         ",
@@ -409,7 +409,7 @@ fn alias_type_with_lowercase_as_is_error() {
     assert_with_lib_fails(
         "
         alias Lib.Counter as counter
-        fn run -> Int
+        def run -> Int
           1
         end
         ",
@@ -422,7 +422,7 @@ fn alias_constant_with_lowercase_as_is_error() {
     assert_with_lib_fails(
         "
         alias Lib.MAX as max
-        fn run -> Int
+        def run -> Int
           1
         end
         ",
@@ -435,7 +435,7 @@ fn alias_to_method_is_error() {
     assert_with_lib_fails(
         "
         alias Lib.Counter.zero
-        fn run -> Int
+        def run -> Int
           1
         end
         ",
@@ -448,7 +448,7 @@ fn alias_to_private_function_cross_package_is_error() {
     assert_with_lib_fails(
         "
         alias Lib.hidden
-        fn run -> Int
+        def run -> Int
           1
         end
         ",
@@ -461,10 +461,10 @@ fn alias_function_shadowing_same_package_function_is_error() {
     assert_with_lib_fails(
         "
         alias Lib.greet
-        fn greet(name: String) -> String
+        def greet(name: String) -> String
           name
         end
-        fn run -> Int
+        def run -> Int
           1
         end
         ",
@@ -477,7 +477,7 @@ fn local_binding_wins_over_function_alias() {
     assert_with_lib_ok(
         "
         alias Lib.greet
-        fn run(greet: fn (String) -> String) -> String
+        def run(greet: fn (String) -> String) -> String
           greet(\"a\")
         end
         ",

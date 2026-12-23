@@ -13,7 +13,7 @@
 //! Project-mode files keep their function items on `File.items`.
 //! Script-mode files keep their top-level statements on `File.body`.
 //! Both shapes share the same sub-passes. There is no synthetic
-//! `fn main` wrapper.
+//! `def main` wrapper.
 //!
 //! # Module layout
 //!

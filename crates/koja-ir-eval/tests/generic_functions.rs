@@ -17,7 +17,7 @@ fn identity_function_returns_each_concrete_call_site_value() {
     assert_eq!(
         evaluate_script(&dedent(
             "
-            fn id<T>(x: T) -> T
+            def id<T>(x: T) -> T
               x
             end
 
@@ -29,7 +29,7 @@ fn identity_function_returns_each_concrete_call_site_value() {
     assert_eq!(
         evaluate_script(&dedent(
             "
-            fn id<T>(x: T) -> T
+            def id<T>(x: T) -> T
               x
             end
 
@@ -44,11 +44,11 @@ fn identity_function_returns_each_concrete_call_site_value() {
 fn generic_function_calling_another_generic_threads_through_runtime() {
     let value = evaluate_script(&dedent(
         "
-        fn id<T>(x: T) -> T
+        def id<T>(x: T) -> T
           x
         end
 
-        fn passthrough<U>(y: U) -> U
+        def passthrough<U>(y: U) -> U
           id(y)
         end
 
@@ -66,7 +66,7 @@ fn method_on_generic_struct_dispatches_under_mangled_symbol() {
           a: T
           b: U
 
-          fn first(self) -> T
+          def first(self) -> T
             self.a
           end
         end

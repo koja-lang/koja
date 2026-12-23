@@ -145,13 +145,13 @@ fn struct_construction_long_multiline() {
 fn ternary_expression() {
     assert_fmt(
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           y = x > 0 ? x : -x
           y
         end
         ",
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           y = x > 0 ? x : -x
           y
         end
@@ -163,7 +163,7 @@ fn ternary_expression() {
 fn tuple_syntax_round_trips() {
     assert_unchanged(
         r#"
-        fn split(pair: (Int, String)) -> String
+        def split(pair: (Int, String)) -> String
           (n, name) = pair
 
           match (n, name)
@@ -275,7 +275,7 @@ fn short_broken_list_collapses_to_one_line() {
 fn try_and_fail_round_trip() {
     assert_unchanged(
         "
-        fn caller(flag: Bool) -> Int ! MyError
+        def caller(flag: Bool) -> Int ! MyError
           if not flag
             fail MyError.Nope
           end
@@ -291,7 +291,7 @@ fn try_and_fail_round_trip() {
 fn short_rescue_stays_inline() {
     assert_unchanged(
         "
-        fn caller(s: String) -> Int
+        def caller(s: String) -> Int
           parse(s) rescue _ -> 0
         end
         ",
@@ -302,13 +302,13 @@ fn short_rescue_stays_inline() {
 fn long_rescue_breaks_onto_continuation_line() {
     assert_fmt(
         "
-        fn connect(config: Config) -> Connection ! Error
+        def connect(config: Config) -> Connection ! Error
           socket = TCPSocket.connect(config.host, config.port) rescue e -> fail Error.ConnectFailed(e.message())
           handshake(socket)
         end
         ",
         "
-        fn connect(config: Config) -> Connection ! Error
+        def connect(config: Config) -> Connection ! Error
           socket = TCPSocket.connect(config.host, config.port)
             rescue e -> fail Error.ConnectFailed(e.message())
           handshake(socket)

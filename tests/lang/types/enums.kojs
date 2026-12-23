@@ -12,7 +12,7 @@ enum Tagged
   Text(String)
 end
 
-fn opposite(dir: Direction) -> String
+def opposite(dir: Direction) -> String
   match dir
     North -> "south"
     South -> "north"
@@ -21,7 +21,7 @@ fn opposite(dir: Direction) -> String
   end
 end
 
-fn describe(v: Tagged) -> Int
+def describe(v: Tagged) -> Int
   match v
     Tagged.Integer(n) -> n
     Tagged.Text(_) -> 0
@@ -71,7 +71,7 @@ struct Classifier
 end
 
 extend Classifier
-  fn classify(self, opt: Option<TokenKind>) -> String
+  def classify(self, opt: Option<TokenKind>) -> String
     # Regression for GAPS "Nested enum pattern matching with literal
     # payloads". Matching `Option.None` against an arm whose pattern is
     # `Option.Some(<literal-payload-shape>)` previously segfaulted because
@@ -89,7 +89,7 @@ extend Classifier
     end
   end
 
-  fn pair_kind(self, p: IntPair) -> String
+  def pair_kind(self, p: IntPair) -> String
     # Multi-arg tuple variant with literal in one slot has the same
     # gating requirement. The field projection for the second slot must
     # not execute when the first slot's literal compare already failed.

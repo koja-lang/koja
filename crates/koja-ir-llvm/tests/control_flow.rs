@@ -23,7 +23,7 @@ fn if_else_merge_emits_phi_for_int_arms() {
     // payload. LLVM emission lowers that to a `phi i64` with one
     // incoming per arm.
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if true
             7
           else
@@ -49,7 +49,7 @@ fn cond_merge_emits_phi_with_incoming_per_arm() {
     // with their tail value as the per-edge arg. LLVM phi sees one
     // incoming per branch.
     let source = "
-        fn pick -> Int
+        def pick -> Int
           cond
             true -> 1
             false -> 2
@@ -92,7 +92,7 @@ fn if_else_with_both_arms_diverging_emits_unreachable_merge_phi() {
     // only by name (no actual edge), and the function's natural
     // exit is via the arms' own Returns.
     let source = "
-        fn diverge -> Int
+        def diverge -> Int
           if true
             return 1
           else
@@ -114,7 +114,7 @@ fn ternary_emits_phi_for_int_arms() {
     // emitter sees the same IR shape and produces a `phi i64`
     // with one incoming per arm.
     let source = "
-        fn pick -> Int
+        def pick -> Int
           true ? 7 : 9
         end
 
@@ -134,7 +134,7 @@ fn if_else_with_diverging_arm_still_emits_phi_with_one_incoming() {
     // permits 1+ incomings per phi). The merge-block param's
     // BlockParam-to-phi translation runs unchanged.
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if false
             return 1
           else
@@ -161,7 +161,7 @@ fn match_int_chain_emits_chained_test_blocks_and_merge_phi() {
     // subject comes through a function parameter so LLVM's builder
     // can't constant-fold the comparisons away.
     let source = "
-        fn pick(n: Int) -> Int
+        def pick(n: Int) -> Int
           match n
             1 -> 10
             2 -> 20
@@ -187,7 +187,7 @@ fn match_string_literal_arm_emits_length_aware_equality_test() {
     // The subject comes through a function parameter so the call
     // cannot be constant-folded.
     let source = "
-        fn pick(s: String) -> Int
+        def pick(s: String) -> Int
           match s
             \"hi\" -> 1
             _ -> 0
@@ -212,7 +212,7 @@ fn match_binding_arm_emits_local_alloca_and_store() {
     // alloca/store shape so regressions in pattern-binding lowering
     // surface here.
     let source = "
-        fn pick(n: Int) -> Int
+        def pick(n: Int) -> Int
           match n
             x -> x + 1
           end
@@ -240,7 +240,7 @@ fn match_enum_unit_arm_emits_tag_gep_and_load() {
           Green
         end
 
-        fn pick(c: Color) -> Int
+        def pick(c: Color) -> Int
           match c
             Color.Red -> 1
             Color.Green -> 2
@@ -271,7 +271,7 @@ fn match_enum_tuple_payload_emits_field_gep_chain() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Box.Some(x) -> x
             Box.None -> 0
@@ -295,7 +295,7 @@ fn match_guarded_arm_emits_dedicated_guard_block_with_cond_branch() {
     // becomes the cond on a `br i1 ..., body, fall_through`, and
     // the merge block picks up an extra incoming via `phi`.
     let source = "
-        fn pick(n: Int) -> Int
+        def pick(n: Int) -> Int
           match n
             x when x > 0 -> 10
             _ -> 20
@@ -326,7 +326,7 @@ fn match_struct_destructure_emits_field_extracts_and_no_tag_check() {
           y: Int
         end
 
-        fn add(p: Point) -> Int
+        def add(p: Point) -> Int
           match p
             Point{x: a, y: b} -> a + b
           end
@@ -359,7 +359,7 @@ fn match_enum_struct_destructure_emits_payload_field_geps_per_variant() {
           Circle{r: Int}
         end
 
-        fn area(s: Shape) -> Int
+        def area(s: Shape) -> Int
           match s
             Shape.Rect{w: w, h: h} -> w * h
             Shape.Circle{r: r} -> r * r
@@ -390,7 +390,7 @@ fn match_exhaustive_enum_emits_unreachable_trap_block() {
           Green
         end
 
-        fn pick(c: Color) -> Int
+        def pick(c: Color) -> Int
           match c
             Color.Red -> 1
             Color.Green -> 2
@@ -419,7 +419,7 @@ fn match_constructor_shorthand_emits_same_tag_check_as_enum_tuple() {
           None
         end
 
-        fn unwrap(b: Box) -> Int
+        def unwrap(b: Box) -> Int
           match b
             Some(x) -> x
             None -> 0

@@ -37,7 +37,7 @@ packages. `Connection.connect` in `postgres/src/connection.koja` is
 representative. This is the shipped code:
 
 ```koja
-fn connect(config: Config) -> Result<Connection, Error>
+def connect(config: Config) -> Result<Connection, Error>
   socket =
     match TCPSocket.connect(config.host, config.port)
       Result.Ok(s) -> s
@@ -77,7 +77,7 @@ The boilerplate decomposes into three distinct pains:
 The same function under this design:
 
 ```koja
-fn connect(config: Config) -> Connection ! Error
+def connect(config: Config) -> Connection ! Error
   socket = TCPSocket.connect(config.host, config.port)
     rescue e -> fail Error.ConnectFailed(e.message())
 
@@ -156,7 +156,7 @@ a channel is control flow that cannot sit still:
    an ordinary closure returning an ordinary value and `map` works
    today, monomorphized.
 3. **Generic code over fallibility.**
-   `fn retry<T, E>(op: fn () -> Result<T, E>, attempts: Int)` is
+   `def retry<T, E>(op: fn () -> Result<T, E>, attempts: Int)` is
    writable with zero new machinery, while abstracting over a
    primitive channel is again effect polymorphism.
 
@@ -179,8 +179,8 @@ carry.
 ### `!` return notation
 
 ```koja
-fn connect(config: Config) -> Connection ! Error
-fn fetch_limits(url: String) -> Limits ! HTTP.Error | NumericConversionError
+def connect(config: Config) -> Connection ! Error
+def fetch_limits(url: String) -> Limits ! HTTP.Error | NumericConversionError
 ```
 
 `! E` appears only in return-type position. `E` is any type usable
@@ -247,7 +247,7 @@ This is the existing "member widens automatically" coercion, applied
 at the `try` / `fail` boundary:
 
 ```koja
-fn fetch_limits(url: String) -> Limits ! HTTP.Error | NumericConversionError
+def fetch_limits(url: String) -> Limits ! HTTP.Error | NumericConversionError
   response = try HTTP.get(url)     # HTTP.Error widens into the union
   try Limits.parse(response.body)  # NumericConversionError widens too
 end
@@ -358,12 +358,12 @@ enum Failure
   Untrue(String)          # check: the described predicate was false
 end
 
-fn assert_eq<T: Equality & Debug>(actual: T, expected: T) ! Failure
-fn assert_ne<T: Equality & Debug>(actual: T, expected: T) ! Failure
-fn assert_ok<T, E: Debug>(outcome: Result<T, E>) -> T ! Failure
-fn assert_err<T: Debug, E>(outcome: Result<T, E>) -> E ! Failure
-fn assert_some<T>(option: Option<T>, what: String) -> T ! Failure
-fn check(condition: Bool, message: String) ! Failure
+def assert_eq<T: Equality & Debug>(actual: T, expected: T) ! Failure
+def assert_ne<T: Equality & Debug>(actual: T, expected: T) ! Failure
+def assert_ok<T, E: Debug>(outcome: Result<T, E>) -> T ! Failure
+def assert_err<T: Debug, E>(outcome: Result<T, E>) -> E ! Failure
+def assert_some<T>(option: Option<T>, what: String) -> T ! Failure
+def check(condition: Bool, message: String) ! Failure
 ```
 
 The helpers dogfood the feature (`assert_ok` is one `rescue` line and
@@ -372,7 +372,7 @@ integration test above becomes ~13 lines:
 
 ```koja
 @test "connects with trust auth and runs SELECT"
-fn test_trust_select ! Failure | Postgres.Error
+def test_trust_select ! Failure | Postgres.Error
   conn = try connect_trust()
 
   (conn, outcome) = conn.query("SELECT 1 AS one, 'two' AS two")
@@ -405,7 +405,7 @@ test: six propagation matches, two mapping matches, and two
 protocol-dispatch matches. The shipped code:
 
 ```koja
-priv fn sasl_authenticate(
+priv def sasl_authenticate(
   socket: TCPSocket,
   buffer: Binary,
   config: Config,
@@ -486,7 +486,7 @@ Under this design, 75 lines become ~46, and the only surviving `match`
 blocks are the ones dispatching on protocol message shape:
 
 ```koja
-priv fn sasl_authenticate(
+priv def sasl_authenticate(
   socket: TCPSocket,
   buffer: Binary,
   config: Config,

@@ -17,23 +17,23 @@ struct Trace.Attribute: BoolLiteral, FloatLiteral, IntLiteral, StringLiteral
   @doc """
   Wraps a runtime value as an attribute.
   """
-  fn from(value: Bool | Float | Int | String) -> Trace.Attribute
+  def from(value: Bool | Float | Int | String) -> Trace.Attribute
     Trace.Attribute{value: value}
   end
 
-  fn from_bool(value: Bool) -> Trace.Attribute
+  def from_bool(value: Bool) -> Trace.Attribute
     Trace.Attribute{value: value}
   end
 
-  fn from_float(value: Float) -> Trace.Attribute
+  def from_float(value: Float) -> Trace.Attribute
     Trace.Attribute{value: value}
   end
 
-  fn from_int(value: Int) -> Trace.Attribute
+  def from_int(value: Int) -> Trace.Attribute
     Trace.Attribute{value: value}
   end
 
-  fn from_string(value: String) -> Trace.Attribute
+  def from_string(value: String) -> Trace.Attribute
     Trace.Attribute{value: value}
   end
 end
@@ -72,7 +72,7 @@ struct Trace.Parent
   Builds a parent from a 16-byte trace id, an 8-byte span id, and the
   sampled flag. Fails when either id has the wrong length.
   """
-  fn new(trace_id: Binary, span_id: Binary, sampled: Bool)
+  def new(trace_id: Binary, span_id: Binary, sampled: Bool)
     -> Trace.Parent ! Trace.Error
 
     (trace_hi, trace_lo) =
@@ -98,14 +98,14 @@ struct Trace.Parent
   @doc """
   The 8-byte span id, big end first.
   """
-  fn span_id(self) -> Binary
+  def span_id(self) -> Binary
     <<self.span::64>>
   end
 
   @doc """
   The 16-byte trace id, big end first.
   """
-  fn trace_id(self) -> Binary
+  def trace_id(self) -> Binary
     <<self.trace_hi::64, self.trace_lo::64>>
   end
 end
@@ -193,7 +193,7 @@ struct Trace.Span
   Sets attribute `key` on the open span. A later call with the same
   key replaces the value.
   """
-  fn attribute(self, key: String, value: Trace.Attribute)
+  def attribute(self, key: String, value: Trace.Attribute)
     if self.handle < 0
       return
     end
@@ -207,7 +207,7 @@ struct Trace.Span
   Whether this handle records. False for the no-op handle an
   unsampled context produces.
   """
-  fn recording?(self) -> Bool
+  def recording?(self) -> Bool
     self.handle >= 0
   end
 
@@ -215,7 +215,7 @@ struct Trace.Span
   Sets how the span ended. The last call before the closure returns
   wins.
   """
-  fn status(self, status: Trace.Status)
+  def status(self, status: Trace.Status)
     if self.handle < 0
       return
     end
@@ -265,7 +265,7 @@ struct Trace
   The calling process's context, the value to inject into an outgoing
   `traceparent` header. The same as `Process.context()`.
   """
-  fn current -> Process.Context
+  def current -> Process.Context
     Process.context()
   end
 
@@ -273,7 +273,7 @@ struct Trace
   Runs `work` inside an `Internal` span named `name` at the start of a
   new sampled trace. The same as `root` with default `RootOptions`.
   """
-  fn root<R>(name: String, work: (Trace.Span -> R)) -> R
+  def root<R>(name: String, work: (Trace.Span -> R)) -> R
     root(name, Trace.RootOptions{}, work)
   end
 
@@ -285,7 +285,7 @@ struct Trace
   The context the process carried is ignored as a parent and put back
   when `work` returns.
   """
-  fn root<R>(name: String, options: Trace.RootOptions, work: (Trace.Span -> R))
+  def root<R>(name: String, options: Trace.RootOptions, work: (Trace.Span -> R))
     -> R
 
     saved = Process.context()
@@ -315,7 +315,7 @@ struct Trace
   Runs `work` inside an `Internal` span named `name`, a child of the
   calling process's context.
   """
-  fn span<R>(name: String, work: (Trace.Span -> R)) -> R
+  def span<R>(name: String, work: (Trace.Span -> R)) -> R
     span(name, Trace.SpanKind.Internal, work)
   end
 
@@ -324,7 +324,7 @@ struct Trace
   calling process's context. Under an unsampled context the closure
   runs at once with a no-op handle and nothing is recorded.
   """
-  fn span<R>(name: String, kind: Trace.SpanKind, work: (Trace.Span -> R)) -> R
+  def span<R>(name: String, kind: Trace.SpanKind, work: (Trace.Span -> R)) -> R
     saved = Process.context()
 
     if not saved.sampled?()
@@ -335,7 +335,7 @@ struct Trace
   end
 
   # A context in the same trace as `parent` with a fresh span id.
-  priv fn child_of(parent: Process.Context) -> Process.Context
+  priv def child_of(parent: Process.Context) -> Process.Context
     Process.Context{
       flags: parent.flags,
       span: TraceRuntime.span_id(),
@@ -346,13 +346,13 @@ struct Trace
 
   # The span id word `span` as bytes, or `Option.None` when it is zero and
   # names no span.
-  priv fn parent_span_id(span: Int) -> Option<Binary>
+  priv def parent_span_id(span: Int) -> Option<Binary>
     span == 0 ? Option.None : Option.Some(<<span::64>>)
   end
 
   # Installs `context`, runs `work`, restores `saved`, and exports the
   # span when `context` is sampled.
-  priv fn run<R>(
+  priv def run<R>(
     name: String,
     kind: Trace.SpanKind,
     saved: Process.Context,
@@ -403,14 +403,14 @@ struct Trace.Export
   How many finished spans the runtime has dropped because the queue
   was full.
   """
-  fn dropped -> Int
+  def dropped -> Int
     TraceRuntime.export_dropped()
   end
 
   @doc """
   The oldest queued span, or `Option.None` when the queue is empty.
   """
-  fn pop -> Option<Trace.SpanRecord>
+  def pop -> Option<Trace.SpanRecord>
     TraceRuntime.export_pop()
   end
 end
@@ -422,29 +422,29 @@ end
 @experimental
 priv struct TraceRuntime
   @intrinsic
-  fn export_dropped -> Int
+  def export_dropped -> Int
 
   @intrinsic
-  fn export_pop -> Option<Trace.SpanRecord>
+  def export_pop -> Option<Trace.SpanRecord>
 
   @intrinsic
-  fn export_push(record: Trace.SpanRecord)
+  def export_push(record: Trace.SpanRecord)
 
   @intrinsic
-  fn install(context: Process.Context)
+  def install(context: Process.Context)
 
   @intrinsic
-  fn span_close(handle: Int) -> Trace.SpanRecord
+  def span_close(handle: Int) -> Trace.SpanRecord
 
   @intrinsic
-  fn span_id -> Int
+  def span_id -> Int
 
   @intrinsic
-  fn span_open(record: Trace.SpanRecord) -> Int
+  def span_open(record: Trace.SpanRecord) -> Int
 
   @intrinsic
-  fn span_put(handle: Int, record: Trace.SpanRecord)
+  def span_put(handle: Int, record: Trace.SpanRecord)
 
   @intrinsic
-  fn span_take(handle: Int) -> Trace.SpanRecord
+  def span_take(handle: Int) -> Trace.SpanRecord
 end

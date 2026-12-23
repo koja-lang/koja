@@ -17,11 +17,11 @@ p.x.print()
 # methods
 
 extend Point
-  fn distance_squared(self) -> Int
+  def distance_squared(self) -> Int
     self.x * self.x + self.y * self.y
   end
 
-  fn translate(self, dx: Int, dy: Int) -> Point
+  def translate(self, dx: Int, dy: Int) -> Point
     Point{x: self.x + dx, y: self.y + dy}
   end
 end
@@ -65,7 +65,7 @@ enum Shape
   Dot
 end
 
-fn area(shape: Shape) -> Int
+def area(shape: Shape) -> Int
   match shape
     Shape.Rect{width: w, height: h} -> w * h
     Shape.Dot -> 0

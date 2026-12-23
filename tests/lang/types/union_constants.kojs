@@ -26,21 +26,21 @@ const MEMBER: Null = Null{}
 const COPY: Value = MEMBER
 const WIDER: Bool | Int | String = LIMIT
 
-fn describe(value: Value) -> String
+def describe(value: Value) -> String
   match value
     flag: Bool -> "bool #{flag}"
     nothing: Null -> "null"
   end
 end
 
-fn label(value: Int | String) -> String
+def label(value: Int | String) -> String
   match value
     n: Int -> "int #{n}"
     s: String -> "string #{s}"
   end
 end
 
-fn from_function -> Value
+def from_function -> Value
   NOTHING
 end
 

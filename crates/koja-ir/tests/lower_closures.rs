@@ -372,7 +372,7 @@ fn heap_capture_copies_into_env_via_local_read() {
         end
         0
 
-        fn len(s: String) -> Int
+        def len(s: String) -> Int
           0
         end
         ";
@@ -443,11 +443,11 @@ fn closure_typed_local_call_lowers_to_call_closure() {
 #[test]
 fn fn_as_value_synthesizes_captureless_wrapper_and_emits_make_closure() {
     let source = "
-        fn add(x: Int, y: Int) -> Int
+        def add(x: Int, y: Int) -> Int
           x + y
         end
 
-        fn apply(f: fn (Int, Int) -> Int, x: Int, y: Int) -> Int
+        def apply(f: fn (Int, Int) -> Int, x: Int, y: Int) -> Int
           f(x, y)
         end
 
@@ -502,11 +502,11 @@ fn fn_as_value_synthesizes_captureless_wrapper_and_emits_make_closure() {
 #[test]
 fn fn_as_value_wrapper_is_cached_across_repeated_references() {
     let source = "
-        fn add(x: Int, y: Int) -> Int
+        def add(x: Int, y: Int) -> Int
           x + y
         end
 
-        fn apply(f: fn (Int, Int) -> Int, x: Int, y: Int) -> Int
+        def apply(f: fn (Int, Int) -> Int, x: Int, y: Int) -> Int
           f(x, y)
         end
 

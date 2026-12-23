@@ -203,7 +203,7 @@ fn default_out_of_range_literal_diagnoses() {
 fn function_call_default_diagnoses() {
     assert_script_fails_with(
         "
-        fn compute() -> Int
+        def compute() -> Int
           1
         end
 
@@ -272,7 +272,7 @@ fn aliased_name_in_default_resolves_at_every_site() {
                   accent: Color = Color.Red
                 end
 
-                fn local() -> Theme
+                def local() -> Theme
                   Theme{}
                 end
                 ",
@@ -281,7 +281,7 @@ fn aliased_name_in_default_resolves_at_every_site() {
                 "Consumer",
                 "consumer.koja",
                 "
-                fn remote() -> TestApp.Theme
+                def remote() -> TestApp.Theme
                   TestApp.Theme{}
                 end
                 ",
@@ -342,7 +342,7 @@ fn cross_package_struct_literal_default_fills() {
                 "Consumer",
                 "consumer.koja",
                 "
-                fn build() -> TestApp.Trace
+                def build() -> TestApp.Trace
                   TestApp.Trace{}
                 end
                 ",
@@ -386,7 +386,7 @@ fn failed_default_with_omitting_site_diagnoses_once_at_the_declaration() {
               mode: Missing = Missing.Fast
             end
 
-            fn build() -> Config
+            def build() -> Config
               Config{}
             end
             ",
@@ -424,7 +424,7 @@ fn cross_package_default_resolves_in_declaring_package() {
                 PACKAGE,
                 "main.koja",
                 "
-                fn build() -> Lib.Job
+                def build() -> Lib.Job
                   Lib.Job{}
                 end
                 ",
@@ -458,7 +458,7 @@ fn cross_package_constant_default_holds_generic_unit_variant() {
                   tracer: Lib.Tracer = Lib.Tracer.NOOP
                 end
 
-                fn build() -> Trace
+                def build() -> Trace
                   Trace{}
                 end
                 ",
@@ -538,11 +538,11 @@ fn deprecated_enum_in_default_warns_at_declaration_not_per_site() {
 #[test]
 fn function_reference_default_fills_with_global_target() {
     let source = "
-        fn plain_error(code: Int, message: String) -> String
+        def plain_error(code: Int, message: String) -> String
           \"#{code}: #{message}\"
         end
 
-        fn ignore(code: Int) -> ()
+        def ignore(code: Int) -> ()
         end
 
         struct Config
@@ -576,7 +576,7 @@ fn function_reference_default_fills_with_global_target() {
 fn function_reference_default_signature_mismatch_diagnoses() {
     assert_script_fails_with(
         "
-        fn plain(code: Int) -> Int
+        def plain(code: Int) -> Int
           code
         end
 
@@ -629,14 +629,14 @@ fn closure_literal_default_diagnoses() {
 
 #[test]
 fn type_private_function_reference_default_diagnoses() {
-    // A default resolves with no enclosing type, so a `priv fn` on
+    // A default resolves with no enclosing type, so a `priv def` on
     // the struct is out of reach even from the struct's own field.
     assert_script_fails_with(
         "
         struct Config
           hook: fn (Int) -> Int = &Config.helper/1
 
-          priv fn helper(code: Int) -> Int
+          priv def helper(code: Int) -> Int
             code
           end
         end
@@ -657,7 +657,7 @@ fn cross_package_function_reference_default_resolves_in_declaring_package() {
                 "Lib",
                 "lib.koja",
                 "
-                fn plain_error(code: Int, message: String) -> String
+                def plain_error(code: Int, message: String) -> String
                   \"#{code}: #{message}\"
                 end
 
@@ -671,7 +671,7 @@ fn cross_package_function_reference_default_resolves_in_declaring_package() {
                 PACKAGE,
                 "main.koja",
                 "
-                fn build() -> Lib.Config
+                def build() -> Lib.Config
                   Lib.Config{}
                 end
                 ",
@@ -685,7 +685,7 @@ fn cross_package_function_reference_default_resolves_in_declaring_package() {
 #[test]
 fn enum_struct_variant_function_reference_default_fills() {
     let source = "
-        fn plain(code: Int) -> Int
+        def plain(code: Int) -> Int
           code
         end
 
@@ -715,7 +715,7 @@ fn enum_struct_variant_function_reference_default_fills() {
 fn public_struct_default_naming_private_function_diagnoses() {
     assert_script_fails_with(
         "
-        priv fn plain(code: Int) -> Int
+        priv def plain(code: Int) -> Int
           code
         end
 
@@ -755,7 +755,7 @@ fn public_struct_default_naming_private_constant_diagnoses() {
 fn public_enum_variant_default_naming_private_function_diagnoses() {
     assert_script_fails_with(
         "
-        priv fn plain(code: Int) -> Int
+        priv def plain(code: Int) -> Int
           code
         end
 
@@ -777,7 +777,7 @@ fn private_struct_default_may_name_private_items() {
     // A private owner is unreachable from other packages, so nothing
     // on its header leaks.
     let source = "
-        priv fn plain(code: Int) -> Int
+        priv def plain(code: Int) -> Int
           code
         end
 

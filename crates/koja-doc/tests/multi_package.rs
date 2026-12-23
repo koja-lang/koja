@@ -38,26 +38,26 @@ fn overloads_keep_distinct_pages_and_member_anchors() {
         "MyApp",
         PackageKind::Project,
         "
-        fn choose(value: Int) -> Int
+        def choose(value: Int) -> Int
           value
         end
 
-        fn choose(left: Int, right: Int) -> Int
+        def choose(left: Int, right: Int) -> Int
           left + right
         end
 
-        fn even?(value: Int) -> Bool
+        def even?(value: Int) -> Bool
           value == 0
         end
 
         struct Counter
           value: Int
 
-          fn add(self, value: Int) -> Int
+          def add(self, value: Int) -> Int
             self.value + value
           end
 
-          fn add(self, left: Int, right: Int) -> Int
+          def add(self, left: Int, right: Int) -> Int
             self.value + left + right
           end
         end
@@ -94,8 +94,8 @@ fn overloads_keep_distinct_pages_and_member_anchors() {
 
     let counter = &package.structs[0];
     let html = render_struct(counter, package, &project);
-    assert!(html.contains("fn-add-2"));
-    assert!(html.contains("fn-add-3"));
+    assert!(html.contains("def-add-2"));
+    assert!(html.contains("def-add-3"));
 }
 
 fn build_project() -> DocProject {
@@ -113,13 +113,13 @@ fn build_project() -> DocProject {
 
         extend Counter
           @doc \"Bump the counter by one.\"
-          fn bump
+          def bump
             self.count + 1
           end
         end
 
         @doc \"Top-level helper.\"
-        fn greet(name: String) -> String
+        def greet(name: String) -> String
           \"hi, #{name}\"
         end
         ",
@@ -137,7 +137,7 @@ fn build_project() -> DocProject {
 
         extend SHA256
           @doc \"Finalize the digest.\"
-          fn digest
+          def digest
             self.state
           end
         end
@@ -162,7 +162,7 @@ fn build_project() -> DocProject {
         PackageKind::Dependency,
         "
         @doc \"Helper utility.\"
-        fn assist
+        def assist
           1
         end
         ",
@@ -226,7 +226,7 @@ fn nested_types_keep_full_names_and_deprecation_metadata() {
 
           @doc \"Formats an address.\"
           protocol Format
-            fn format_address(self, address: IPAddress) -> String
+            def format_address(self, address: IPAddress) -> String
           end
 
           @doc \"The unspecified address.\"
@@ -245,13 +245,13 @@ fn nested_types_keep_full_names_and_deprecation_metadata() {
 
         @doc \"Parses an address.\"
         protocol IPAddress.Parse
-          fn parse_address(self, text: String) -> IPAddress
+          def parse_address(self, text: String) -> IPAddress
         end
 
         extend IPAddress.Version
           @doc \"Returns the old version label.\"
           @deprecated \"Use `label` instead.\"
-          fn legacy(self) -> String
+          def legacy(self) -> String
             \"old\"
           end
         end
@@ -264,7 +264,7 @@ fn nested_types_keep_full_names_and_deprecation_metadata() {
         "
         extend Net.IPAddress.Version
           @doc \"Returns an external label.\"
-          fn external_label(self) -> String
+          def external_label(self) -> String
             \"external\"
           end
         end
@@ -348,7 +348,7 @@ fn nested_types_keep_full_names_and_deprecation_metadata() {
         panic!("expected nested type hit");
     };
     assert!(version_doc.contains("> **Deprecated**\n>\n> Use `AddressFamily` instead."));
-    assert!(version_doc.contains("### `fn legacy(self) -> String`"));
+    assert!(version_doc.contains("### `def legacy(self) -> String`"));
     assert!(version_doc.contains("> **Deprecated**\n>\n> Use `label` instead."));
 
     let SearchOutcome::Hits(legacy_doc) = terminal::search(&project, "IPAddress.Version.legacy")
@@ -381,13 +381,13 @@ fn experimental_metadata_reaches_extract_json_terminal_and_html() {
 
           @doc \"Ends the span.\"
           @experimental
-          fn finish(self) -> Int
+          def finish(self) -> Int
             self.id
           end
         end
 
         @doc \"A stable helper.\"
-        fn stable() -> Int
+        def stable() -> Int
           1
         end
         ",
@@ -441,13 +441,13 @@ fn experimental_metadata_reaches_extract_json_terminal_and_html() {
         "# Trace.Span (struct)\n\n> **Experimental**\n>\n> The span record shape is not final.\n"
     ));
     assert!(span_doc.contains(
-        "### `fn finish(self) -> Int`\n\n> **Experimental**\n>\n> May change in a later release.\n"
+        "### `def finish(self) -> Int`\n\n> **Experimental**\n>\n> May change in a later release.\n"
     ));
 
     let SearchOutcome::Hits(list) = terminal::search(&project, "fin") else {
         panic!("expected list");
     };
-    assert!(list.contains("- Trace.Span.finish/1 (fn, experimental): Ends the span.\n"));
+    assert!(list.contains("- Trace.Span.finish/1 (def, experimental): Ends the span.\n"));
 
     let html = render_struct(span, trace, &project);
     assert!(html.contains("class=\"experimental-badge\">experimental</span>"));
@@ -473,9 +473,9 @@ fn search_index_includes_items_and_methods() {
     assert!(json.contains("\"name\":\"Counter\""));
     assert!(json.contains("\"url\":\"MyApp/Counter.html\""));
     assert!(json.contains("\"name\":\"Counter.bump/0\""));
-    assert!(json.contains("\"url\":\"MyApp/Counter.html#fn-bump-0\""));
+    assert!(json.contains("\"url\":\"MyApp/Counter.html#def-bump-0\""));
     assert!(json.contains("\"pkg\":\"Crypto\""));
-    assert!(json.contains("\"url\":\"Crypto/SHA256.html#fn-digest-0\""));
+    assert!(json.contains("\"url\":\"Crypto/SHA256.html#def-digest-0\""));
     assert!(json.contains("\"pkg\":\"Helper\""));
     assert!(json.contains("\"url\":\"Helper/assist-0.html\""));
 }
@@ -519,22 +519,22 @@ fn private_functions_are_hidden_everywhere() {
         "Vis",
         PackageKind::Project,
         "
-        priv fn helper_top
+        priv def helper_top
           1
         end
 
-        fn public_top
+        def public_top
           1
         end
 
         struct Container
           count: Int
 
-          priv fn helper_decl
+          priv def helper_decl
             self.count
           end
 
-          fn public_decl
+          def public_decl
             self.count
           end
         end
@@ -543,21 +543,21 @@ fn private_functions_are_hidden_everywhere() {
           Red
           Blue
 
-          priv fn helper_enum
+          priv def helper_enum
             1
           end
 
-          fn public_enum
+          def public_enum
             2
           end
         end
 
         extend Container
-          priv fn helper_impl
+          priv def helper_impl
             self.count
           end
 
-          fn public_impl
+          def public_impl
             self.count
           end
         end
@@ -568,7 +568,7 @@ fn private_functions_are_hidden_everywhere() {
     let vis = project.find_package("Vis").expect("Vis present");
 
     let fn_names: Vec<&str> = vis.functions.iter().map(|f| f.name.as_str()).collect();
-    assert_eq!(fn_names, vec!["public_top"], "top-level priv fn leaked");
+    assert_eq!(fn_names, vec!["public_top"], "top-level priv def leaked");
 
     let container = vis
         .structs
@@ -620,11 +620,11 @@ fn private_decls_are_hidden_everywhere() {
         end
 
         priv protocol HiddenProto
-          fn op(self) -> Int
+          def op(self) -> Int
         end
 
         protocol OpenProto
-          fn op(self) -> Int
+          def op(self) -> Int
         end
 
         priv const HIDDEN_LIMIT: Int = 1
@@ -632,7 +632,7 @@ fn private_decls_are_hidden_everywhere() {
         const OPEN_LIMIT: Int = 1
 
         extend HiddenStruct
-          fn poke(self) -> Int
+          def poke(self) -> Int
             self.value
           end
         end
@@ -667,12 +667,12 @@ fn struct_page_links_methods_and_other_packages() {
         .expect("SHA256");
     let html = render_struct(sha, crypto, &project);
 
-    assert!(html.contains("id=\"fn-digest-0\""));
-    assert!(html.contains("href=\"#fn-digest-0\""));
+    assert!(html.contains("id=\"def-digest-0\""));
+    assert!(html.contains("href=\"#def-digest-0\""));
     assert!(html.contains("value=\"../MyApp/index.html\""));
     assert!(html.contains("data-root-prefix=\"../\""));
     // Signatures render pre-highlighted.
-    assert!(html.contains("<span class=\"kw\">fn</span>"));
+    assert!(html.contains("<span class=\"kw\">def</span>"));
     // Even a small page renders its "on this page" TOC.
     assert!(html.contains("On this page"));
 }
@@ -686,22 +686,24 @@ fn terminal_search_covers_exact_partial_and_none() {
     };
     assert!(full.starts_with("# MyApp.Counter (struct)\n"));
     assert!(full.contains("A counter for the app."));
-    assert!(full.contains("### `fn bump()`"));
+    assert!(full.contains("### `def bump()`"));
     assert!(
-        full.contains("## Also matched\n\n- MyApp.Counter.bump/0 (fn): Bump the counter by one.\n")
+        full.contains(
+            "## Also matched\n\n- MyApp.Counter.bump/0 (def): Bump the counter by one.\n"
+        )
     );
 
     let SearchOutcome::Hits(function) = terminal::search(&project, "Counter.bump") else {
         panic!("expected function hit");
     };
-    assert!(function.starts_with("# MyApp.Counter.bump/0 (fn)\n"));
-    assert!(function.contains("```koja\nfn bump()\n```"));
+    assert!(function.starts_with("# MyApp.Counter.bump/0 (def)\n"));
+    assert!(function.contains("```koja\ndef bump()\n```"));
 
     let SearchOutcome::Hits(list) = terminal::search(&project, "s") else {
         panic!("expected partial hits");
     };
     assert!(list.contains("- Crypto.SHA256 (struct): SHA-256 hasher."));
-    assert!(list.contains("- Helper.assist/0 (fn): Helper utility."));
+    assert!(list.contains("- Helper.assist/0 (def): Helper utility."));
 
     assert!(matches!(
         terminal::search(&project, "nope"),
@@ -721,15 +723,15 @@ fn big_struct_page_gets_on_this_page_toc() {
         struct Pool
           size: Int
 
-          fn checkout(self, timeout: Int) -> Int ! String
+          def checkout(self, timeout: Int) -> Int ! String
             self.size
           end
 
-          fn release(self) -> Int
+          def release(self) -> Int
             self.size
           end
 
-          fn stats(self) -> Int
+          def stats(self) -> Int
             self.size
           end
         end
@@ -743,7 +745,7 @@ fn big_struct_page_gets_on_this_page_toc() {
 
     assert!(html.contains("On this page"));
     assert!(html.contains("href=\"#fields\""));
-    assert!(html.contains("href=\"#fn-checkout-2\""));
+    assert!(html.contains("href=\"#def-checkout-2\""));
     // The fallible spelling survives into the rendered signature.
     assert!(html.contains("! <span class=\"ty\">String</span>"));
 }
@@ -762,20 +764,20 @@ fn build_conformance_project() -> DocProject {
         @doc \"Bit operations.\"
         protocol Bitwise
           @doc \"Returns the bitwise AND of `self` and `other`.\"
-          fn band(self, other: Self) -> Self
+          def band(self, other: Self) -> Self
         end
 
         @doc \"Equality comparison.\"
         protocol Equality
           @doc \"Returns `true` when `self` and `other` are equal.\"
-          fn equals?(self, other: Self) -> Bool
+          def equals?(self, other: Self) -> Bool
         end
 
         @doc \"A 64-bit integer.\"
         builtin Int
           @doc \"Adds one.\"
           @intrinsic
-          fn succ(self) -> Int
+          def succ(self) -> Int
         end
 
         @doc \"A growable list.\"
@@ -784,12 +786,12 @@ fn build_conformance_project() -> DocProject {
 
         impl Bitwise for Int
           @intrinsic
-          fn band(self, other: Int) -> Int
+          def band(self, other: Int) -> Int
         end
 
         impl Equality for List<T: Equality>
           @doc \"Compares element by element.\"
-          fn equals?(self, other: List<T>) -> Bool
+          def equals?(self, other: List<T>) -> Bool
             true
           end
         end
@@ -805,12 +807,12 @@ fn build_conformance_project() -> DocProject {
         struct Point: Equality
           x: Int
 
-          fn equals?(self, other: Point) -> Bool
+          def equals?(self, other: Point) -> Bool
             self.x == other.x
           end
 
           @doc \"Moves right.\"
-          fn shift(self) -> Point
+          def shift(self) -> Point
             self
           end
         end
@@ -820,7 +822,7 @@ fn build_conformance_project() -> DocProject {
           Light
           Dark
 
-          fn describe(self) -> String
+          def describe(self) -> String
             \"shade\"
           end
         end
@@ -828,12 +830,12 @@ fn build_conformance_project() -> DocProject {
         @doc \"Bit shifting.\"
         protocol Shifty
           @doc \"Shifts left by one.\"
-          fn shl(self) -> Self
+          def shl(self) -> Self
         end
 
         impl Shifty for Global.Int
           @doc \"App-local shifting.\"
-          fn shl(self) -> Int
+          def shl(self) -> Int
             self
           end
         end
@@ -880,7 +882,7 @@ fn header_conformance_moves_requirements_and_inherits_docs() {
     assert!(html.contains("id=\"conforms-to\""));
     assert!(html.contains("href=\"../Global/Equality.html\">Global.Equality</a>"));
     assert!(html.contains("id=\"impl-Global-Equality\""));
-    assert!(html.contains("id=\"fn-equals-q-2\""));
+    assert!(html.contains("id=\"def-equals-q-2\""));
     let conforms = html.find("id=\"conforms-to\"").unwrap();
     let functions = html.find("id=\"functions\"").unwrap();
     assert!(
@@ -934,8 +936,8 @@ fn impls_from_same_and_other_packages_land_on_the_target() {
     let html = render_builtin(int, global, &project);
     assert!(html.contains("href=\"../Global/Bitwise.html\">Global.Bitwise</a>"));
     assert!(html.contains("href=\"../MyApp/Shifty.html\">MyApp.Shifty</a>"));
-    assert!(html.contains("id=\"fn-band-2\""));
-    assert!(html.contains("id=\"fn-shl-1\""));
+    assert!(html.contains("id=\"def-band-2\""));
+    assert!(html.contains("id=\"def-shl-1\""));
 }
 
 #[test]
@@ -964,7 +966,7 @@ fn conditional_impl_renders_its_condition() {
         panic!("expected List hit");
     };
     assert!(text.contains("\n## Conforms to\n\n### Global.Equality where T: Equality\n"));
-    assert!(text.contains("\n#### `fn equals?(self, other: List<T>) -> Bool`\n"));
+    assert!(text.contains("\n#### `def equals?(self, other: List<T>) -> Bool`\n"));
 }
 
 #[test]
@@ -1021,14 +1023,14 @@ fn search_index_covers_conformance_functions() {
     let json = search_index_json(&project);
 
     assert!(json.contains("\"name\":\"Int.band/2\""));
-    assert!(json.contains("\"url\":\"Global/Int.html#fn-band-2\""));
+    assert!(json.contains("\"url\":\"Global/Int.html#def-band-2\""));
     assert!(json.contains("\"name\":\"Point.equals?/2\""));
-    assert!(json.contains("\"url\":\"MyApp/Point.html#fn-equals-q-2\""));
+    assert!(json.contains("\"url\":\"MyApp/Point.html#def-equals-q-2\""));
 
     let SearchOutcome::Hits(text) = terminal::search(&project, "Int.band") else {
         panic!("expected Int.band hit");
     };
-    assert!(text.starts_with("# Global.Int.band/2 (fn)\n"));
+    assert!(text.starts_with("# Global.Int.band/2 (def)\n"));
 }
 
 #[test]
@@ -1093,7 +1095,7 @@ fn field_defaults_render_function_references_as_written() {
         "MyApp",
         PackageKind::Project,
         "
-        fn plain(code: Int) -> Int
+        def plain(code: Int) -> Int
           code
         end
 

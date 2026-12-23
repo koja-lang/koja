@@ -25,7 +25,7 @@ fn count_calls(blocks: &[IRBasicBlock]) -> usize {
 #[test]
 fn zero_arg_call_lowers_to_single_call_instruction() {
     let source = "
-        fn answer -> Int
+        def answer -> Int
           42
         end
 
@@ -63,7 +63,7 @@ fn zero_arg_call_lowers_to_single_call_instruction() {
 #[test]
 fn arg_taking_callee_allocates_param_value_ids_before_body() {
     let source = "
-        fn take(x: Int) -> Int
+        def take(x: Int) -> Int
           7
         end
 
@@ -109,11 +109,11 @@ fn arg_taking_callee_allocates_param_value_ids_before_body() {
 #[test]
 fn nested_calls_chain_through_value_ids() {
     let source = "
-        fn a -> Int
+        def a -> Int
           1
         end
 
-        fn b -> Int
+        def b -> Int
           2
         end
 
@@ -166,7 +166,7 @@ fn returned_value_flows_through_call_terminator() {
     // Sanity that the Call's `dest` gets plumbed into the
     // terminator when the call is the trailing expression.
     let source = "
-        fn answer -> Int
+        def answer -> Int
           42
         end
 

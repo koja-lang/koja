@@ -66,7 +66,7 @@ fn finds_top_level_and_member_tests_in_source_order() {
             assert Stack{items: List.new()}.items.length() == 0
           end
 
-          fn helper(self) -> Int
+          def helper(self) -> Int
             1
           end
         end
@@ -89,7 +89,7 @@ fn finds_top_level_and_member_tests_in_source_order() {
 fn plain_functions_are_not_tests() {
     let lines = test_lines(
         "
-        fn helper -> Int
+        def helper -> Int
           1
         end
         ",

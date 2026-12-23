@@ -1,5 +1,5 @@
 struct SummaryTest
-  priv fn ms(milliseconds: Int) -> Duration
+  priv def ms(milliseconds: Int) -> Duration
     Duration.new(milliseconds, Duration.Unit.Milliseconds)
   end
 

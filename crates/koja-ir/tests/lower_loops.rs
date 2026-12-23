@@ -182,7 +182,7 @@ fn while_with_return_inside_body_terminates_function() {
     // The body block's terminator should be a Return, not a
     // back-edge Branch.
     let source = "
-        fn first_below(limit: Int) -> Int
+        def first_below(limit: Int) -> Int
           i = 0
           while i < limit
             return i
@@ -213,11 +213,11 @@ fn for_lowers_to_loop_plus_match() {
         end
 
         impl Enumeration<Int, Int> for Counter
-          fn cursor(self) -> Int
+          def cursor(self) -> Int
             self.start
           end
 
-          fn next(self, cursor: Int) -> Option<(Int, Int)>
+          def next(self, cursor: Int) -> Option<(Int, Int)>
             if cursor < self.finish
               Option.Some((cursor, cursor + 1))
             else
@@ -226,7 +226,7 @@ fn for_lowers_to_loop_plus_match() {
           end
         end
 
-        fn make_counter() -> Counter
+        def make_counter() -> Counter
           Counter{start: 0, finish: 3}
         end
 

@@ -106,7 +106,7 @@ fn uint8_band_emits_and_i8() {
     // `0xFF` flows in as `Const i8 -1`, exercising the typecheck
     // coercion record at lower time.
     let source = "
-        fn band_u8(x: UInt8, y: UInt8) -> UInt8
+        def band_u8(x: UInt8, y: UInt8) -> UInt8
           x.band(y)
         end
 
@@ -124,7 +124,7 @@ fn uint8_bsr_emits_logical_shift() {
     // to `ashr`). Pinned through a `UInt8`-typed wrapper so the
     // shift actually reaches the unsigned-emitter branch.
     let source = "
-        fn shifted(x: UInt8, n: Int) -> UInt8
+        def shifted(x: UInt8, n: Int) -> UInt8
           x.bsr(n)
         end
 
@@ -142,7 +142,7 @@ fn int32_bsl_emits_shl_with_truncated_shift_count() {
     // before feeding the count into `shl`. Pinned here so a
     // regression in the count-narrowing path fails this case.
     let source = "
-        fn shifted(x: Int32) -> Int32
+        def shifted(x: Int32) -> Int32
           x.bsl(8)
         end
 

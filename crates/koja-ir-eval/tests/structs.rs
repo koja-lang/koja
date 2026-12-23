@@ -159,7 +159,7 @@ fn inline_static_method_call_then_field_get_evaluates() {
           x: Int
           y: Int
 
-          fn origin -> Point
+          def origin -> Point
             Point{x: 0, y: 0}
           end
         end
@@ -184,7 +184,7 @@ fn impl_block_static_method_call_then_field_get_evaluates() {
         end
 
         extend Point
-          fn origin -> Point
+          def origin -> Point
             Point{x: 0, y: 0}
           end
         end
@@ -204,7 +204,7 @@ fn static_method_returning_int_evaluates_to_constant() {
         struct Point
           x: Int
 
-          fn answer -> Int
+          def answer -> Int
             42
           end
         end
@@ -223,7 +223,7 @@ fn inline_instance_method_reads_self_field() {
           x: Int
           y: Int
 
-          fn first(self) -> Int
+          def first(self) -> Int
             self.x
           end
         end
@@ -244,7 +244,7 @@ fn impl_block_instance_method_reads_self_field() {
         end
 
         extend Point
-          fn second(self) -> Int
+          def second(self) -> Int
             self.y
           end
         end
@@ -262,7 +262,7 @@ fn instance_method_with_explicit_arg_combines_self_and_arg() {
         struct Counter
           n: Int
 
-          fn add(self, delta: Int) -> Int
+          def add(self, delta: Int) -> Int
             self.n + delta
           end
         end
@@ -284,7 +284,7 @@ fn instance_method_self_field_then_field_get_chains() {
         struct Outer
           inner: Inner
 
-          fn unwrap(self) -> Inner
+          def unwrap(self) -> Inner
             self.inner
           end
         end

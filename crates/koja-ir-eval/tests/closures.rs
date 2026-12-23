@@ -70,7 +70,7 @@ fn heap_typed_capture_routes_through_env_and_runs_inside_body() {
     // env-allocation + capture-lookup contract end to end without
     // needing a real intrinsic.
     let source = "
-        fn length(_s: String) -> Int
+        def length(_s: String) -> Int
           3
         end
 
@@ -91,7 +91,7 @@ fn heap_capture_is_independent_and_survives_repeated_invocation() {
     // (eval reclaims via its host GC, but the value-semantics shape
     // must match the LLVM backend's rc path).
     let source = "
-        fn length(_s: String) -> Int
+        def length(_s: String) -> Int
           5
         end
 
@@ -109,11 +109,11 @@ fn heap_capture_is_independent_and_survives_repeated_invocation() {
 #[test]
 fn fn_as_value_adapter_dispatches_through_make_closure() {
     let source = "
-        fn add(x: Int, y: Int) -> Int
+        def add(x: Int, y: Int) -> Int
           x + y
         end
 
-        fn apply(f: fn (Int, Int) -> Int, x: Int, y: Int) -> Int
+        def apply(f: fn (Int, Int) -> Int, x: Int, y: Int) -> Int
           f(x, y)
         end
 
@@ -125,7 +125,7 @@ fn fn_as_value_adapter_dispatches_through_make_closure() {
 #[test]
 fn higher_order_function_invokes_user_closure_through_param_slot() {
     let source = "
-        fn apply(f: fn (Int) -> Int, x: Int) -> Int
+        def apply(f: fn (Int) -> Int, x: Int) -> Int
           f(x)
         end
 
@@ -141,7 +141,7 @@ fn higher_order_function_invokes_user_closure_through_param_slot() {
 #[test]
 fn short_closure_form_runs_with_capture() {
     let source = "
-        fn apply(f: fn (Int) -> Int, x: Int) -> Int
+        def apply(f: fn (Int) -> Int, x: Int) -> Int
           f(x)
         end
 
@@ -154,7 +154,7 @@ fn short_closure_form_runs_with_capture() {
 #[test]
 fn cross_package_function_value_invokes_through_local() {
     let dep = "
-        fn double(x: Int) -> Int
+        def double(x: Int) -> Int
           x * 2
         end
         ";
@@ -199,7 +199,7 @@ fn closure_equality_compares_body_then_captures() {
     // and two textually identical lambdas at different sites never
     // compare equal.
     let source = "
-        fn make(n: Int) -> fn (Int) -> Int
+        def make(n: Int) -> fn (Int) -> Int
           adder = fn (x: Int) -> Int
             x + n
           end
@@ -223,11 +223,11 @@ fn closure_equality_compares_body_then_captures() {
 #[test]
 fn named_function_references_compare_by_definition() {
     let source = "
-        fn double(x: Int) -> Int
+        def double(x: Int) -> Int
           x * 2
         end
 
-        fn triple(x: Int) -> Int
+        def triple(x: Int) -> Int
           x * 3
         end
 

@@ -3,7 +3,7 @@
 //! Pins:
 //! - empty / single-field / multi-field structs
 //! - default field values
-//! - inline methods (`fn`, `priv fn`, `@annotation fn`)
+//! - inline methods (`def`, `priv def`, `@annotation def`)
 //! - generic structs (`struct Box<T>`) and bounded generics
 //!   (`struct Set<T: Eq & Hash>`)
 //! - per-field type expressions resolve to the right shape
@@ -143,7 +143,7 @@ fn struct_with_inline_method() {
         struct Counter
           value: Int
 
-          fn current() -> Int
+          def current() -> Int
             self.value
           end
         end
@@ -162,7 +162,7 @@ fn struct_with_priv_method() {
         struct Counter
           value: Int
 
-          priv fn bump
+          priv def bump
             self.value + 1
           end
         end
@@ -180,7 +180,7 @@ fn struct_with_annotated_method() {
           value: Int
 
           @doc \"increment by one\"
-          fn bump
+          def bump
             self.value + 1
           end
         end
@@ -199,11 +199,11 @@ fn struct_methods_after_fields_interleave_correctly() {
           a: Int
           b: Int
 
-          fn sum() -> Int
+          def sum() -> Int
             self.a + self.b
           end
 
-          fn diff() -> Int
+          def diff() -> Int
             self.a - self.b
           end
         end
@@ -416,7 +416,7 @@ fn nested_struct_interleaves_with_fields_and_methods() {
             y: Int
           end
 
-          fn double() -> Int
+          def double() -> Int
             self.x * 2
           end
         end

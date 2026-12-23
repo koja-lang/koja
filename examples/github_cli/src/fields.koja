@@ -10,7 +10,7 @@ struct Fields
   @doc """
   Reads a boolean field; `false` when absent, null, or not a boolean.
   """
-  fn flag(value: Value, key: String) -> Bool
+  def flag(value: Value, key: String) -> Bool
     match JSON.get(value, key)
       Option.Some(b: Bool) -> b
       _ -> false
@@ -21,7 +21,7 @@ struct Fields
   Reads an integer field. Returns `0` when the field is absent, null,
   or not an integer.
   """
-  fn number(value: Value, key: String) -> Int
+  def number(value: Value, key: String) -> Int
     match JSON.get(value, key)
       Option.Some(n: JSON.Number) -> n.to_int() rescue _ -> 0
       _ -> 0
@@ -31,7 +31,7 @@ struct Fields
   @doc """
   Reads a string field; `""` when absent, null, or not a string.
   """
-  fn text(value: Value, key: String) -> String
+  def text(value: Value, key: String) -> String
     match JSON.get(value, key)
       Option.Some(s: String) -> s
       _ -> ""

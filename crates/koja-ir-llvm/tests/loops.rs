@@ -42,11 +42,11 @@ fn for_emits_loop_shape_and_calls_enumeration_functions() {
         end
 
         impl Enumeration<Int, Int> for Counter
-          fn cursor(self) -> Int
+          def cursor(self) -> Int
             self.start
           end
 
-          fn next(self, cursor: Int) -> Option<(Int, Int)>
+          def next(self, cursor: Int) -> Option<(Int, Int)>
             if cursor < self.finish
               Option.Some((cursor, cursor + 1))
             else

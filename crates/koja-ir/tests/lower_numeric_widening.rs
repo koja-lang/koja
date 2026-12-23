@@ -25,11 +25,11 @@ fn widen_pairs(function: &IRFunction) -> Vec<(&IRType, &IRType)> {
 #[test]
 fn int32_arg_into_int_param_lowers_to_numeric_widen() {
     let source = "
-        fn want_int(n: Int) -> Int
+        def want_int(n: Int) -> Int
           n
         end
 
-        fn caller(small: Int32) -> Int
+        def caller(small: Int32) -> Int
           want_int(small)
         end
 
@@ -47,7 +47,7 @@ fn int32_arg_into_int_param_lowers_to_numeric_widen() {
 #[test]
 fn float32_return_into_float_lowers_to_numeric_widen() {
     let source = "
-        fn promote(f: Float32) -> Float
+        def promote(f: Float32) -> Float
           f
         end
 
@@ -65,7 +65,7 @@ fn float32_return_into_float_lowers_to_numeric_widen() {
 #[test]
 fn tuple_element_widening_precedes_tuple_init() {
     let source = "
-        fn build(small: Int32) -> (Int, String)
+        def build(small: Int32) -> (Int, String)
           (small, \"wide\")
         end
 

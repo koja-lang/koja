@@ -9,50 +9,50 @@ builtin CPtr<T>
   Panics when `count` is negative.
   """
   @intrinsic
-  fn alloc(count: Int) -> CPtr<T>
+  def alloc(count: Int) -> CPtr<T>
 
   @doc """
   Returns a null pointer.
   """
   @intrinsic
-  fn null -> CPtr<T>
+  def null -> CPtr<T>
 
   @doc """
   Frees the memory at this pointer using C's free.
   """
   @intrinsic
-  fn free(self)
+  def free(self)
 
   @doc """
   Returns a pointer offset by `n` elements from this pointer.
   """
   @intrinsic
-  fn offset(self, n: Int) -> CPtr<T>
+  def offset(self, n: Int) -> CPtr<T>
 
   @doc """
   Reads the value at this pointer.
   """
   @intrinsic
-  fn read(self) -> T
+  def read(self) -> T
 
   @doc """
   Writes a value to this pointer.
   """
   @intrinsic
-  fn write(self, value: T)
+  def write(self, value: T)
 
   @doc """
   Returns `true` if this pointer is null.
   """
   @intrinsic
-  fn null?(self) -> Bool
+  def null?(self) -> Bool
 
   @doc """
   Returns the raw address as an `Int` bit pattern. A null pointer
   returns 0.
   """
   @intrinsic
-  fn address(self) -> Int
+  def address(self) -> Int
 end
 
 impl Equality for CPtr<T>
@@ -60,7 +60,7 @@ impl Equality for CPtr<T>
   Two pointers are equal when they hold the same address. The pointed-to
   values are not compared.
   """
-  fn equals?(self, other: CPtr<T>) -> Bool
+  def equals?(self, other: CPtr<T>) -> Bool
     self.address() == other.address()
   end
 end
@@ -70,7 +70,7 @@ impl Debug for CPtr<T>
   Renders the 64-bit address in lowercase hex,
   `CPtr(0x00006000023a4f10)`. A null pointer renders as `CPtr(0x0)`.
   """
-  fn format(self) -> String
+  def format(self) -> String
     self.null?()
       ? "CPtr(0x0)"
       : "CPtr(0x" <> Base.encode16(<<self.address()::64>>) <> ")"
@@ -86,7 +86,7 @@ extend CPtr<UInt8>
   is guaranteed to be live. Use `copy` for an owned pointer.
   """
   @intrinsic
-  fn borrow(bytes: Binary) -> CPtr<UInt8>
+  def borrow(bytes: Binary) -> CPtr<UInt8>
 
   @doc """
   Copies the payload of `bytes` into a freshly malloc'd buffer.
@@ -95,7 +95,7 @@ extend CPtr<UInt8>
   Use this when a C API retains the pointer past the call.
   """
   @intrinsic
-  fn copy(bytes: Binary) -> CPtr<UInt8>
+  def copy(bytes: Binary) -> CPtr<UInt8>
 
   @doc """
   Creates a `Binary` by copying `len` bytes from this pointer.
@@ -103,7 +103,7 @@ extend CPtr<UInt8>
   The caller retains ownership of the pointer. Panics when `len` is negative.
   """
   @intrinsic
-  fn to_binary(self, len: Int) -> Binary
+  def to_binary(self, len: Int) -> Binary
 
   @doc """
   Wraps this pointer in a `CString` by computing the length with `strlen`.
@@ -111,10 +111,10 @@ extend CPtr<UInt8>
   This does not allocate or transfer ownership. The pointer must address
   a valid null-terminated C string.
   """
-  fn to_cstring(self) -> CString
+  def to_cstring(self) -> CString
     CString{ptr: self, len: strlen(self)}
   end
 
   @extern "C"
-  priv fn strlen(s: CPtr<UInt8>) -> Int64
+  priv def strlen(s: CPtr<UInt8>) -> Int64
 end

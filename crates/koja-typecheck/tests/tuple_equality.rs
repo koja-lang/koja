@@ -3,7 +3,7 @@
 //! elements compare like any other value, so only an instantiation
 //! left out by a hand-written conditional impl rejects, and the
 //! structural `Equality` bound is element-conditional so
-//! `fn f<T: Equality>` follows the same rule.
+//! `def f<T: Equality>` follows the same rule.
 
 use koja_ast::util::dedent;
 
@@ -76,7 +76,7 @@ fn union_elements_compare() {
 fn equality_bound_admits_tuples_with_closure_and_union_elements() {
     let source = format!(
         "
-        fn equal<T: Equality>(left: T, right: T) -> Bool
+        def equal<T: Equality>(left: T, right: T) -> Bool
           left.equals?(right)
         end
         {CLOSURES}
@@ -96,7 +96,7 @@ const CONDITIONAL_BOX: &str = "
     end
 
     impl Equality for Box<T: Hash>
-      fn equals?(self, other: Self) -> Bool
+      def equals?(self, other: Self) -> Bool
         self.value.hash() == other.value.hash()
       end
     end
@@ -120,7 +120,7 @@ fn non_equality_element_diagnoses() {
 fn equality_bound_rejects_tuple_with_non_equality_element() {
     let source = format!(
         "
-        fn equal<T: Equality>(left: T, right: T) -> Bool
+        def equal<T: Equality>(left: T, right: T) -> Bool
           left.equals?(right)
         end
         {CONDITIONAL_BOX}
@@ -152,7 +152,7 @@ fn comparable_elements_still_compile() {
           x: Int
         end
 
-        fn equal<T: Equality>(left: T, right: T) -> Bool
+        def equal<T: Equality>(left: T, right: T) -> Bool
           left.equals?(right)
         end
 
@@ -169,7 +169,7 @@ fn debug_bound_still_admits_tuples_with_closure_elements() {
     // `Debug` stays unconditional: function elements render as "...".
     let source = format!(
         "
-        fn render<T: Debug>(value: T) -> String
+        def render<T: Debug>(value: T) -> String
           value.format()
         end
         {CLOSURES}

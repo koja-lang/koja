@@ -7,16 +7,16 @@ enum AppMsg
 end
 
 struct App: Process<App, AppMsg, String>
-  fn start(config: App) -> Result<Self, StopReason>
+  def start(config: App) -> Result<Self, StopReason>
     IO.puts("started")
     Result.Ok(config)
   end
 
-  fn handle(self, msg: AppMsg, from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: AppMsg, from: Option<ReplyTo<String>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn handle_signal(self, event: Lifecycle) -> Step<Self>
+  def handle_signal(self, event: Lifecycle) -> Step<Self>
     match event
       Lifecycle.Shutdown ->
         IO.puts("shutting down gracefully")

@@ -19,7 +19,7 @@ struct Client
   @doc """
   Fetches a repository by its `owner/name` path.
   """
-  fn repo(full_name: String) -> Repo ! String
+  def repo(full_name: String) -> Repo ! String
     value = try fetch("/repos/#{full_name}")
     Repo.from_json(value)
   end
@@ -27,7 +27,7 @@ struct Client
   @doc """
   Fetches a user's repositories, most recently updated first.
   """
-  fn repos(login: String) -> List<Repo> ! String
+  def repos(login: String) -> List<Repo> ! String
     value = try fetch("/users/#{login}/repos?sort=updated&per_page=20")
 
     match value
@@ -39,18 +39,18 @@ struct Client
   @doc """
   Fetches a user profile by login.
   """
-  fn user(login: String) -> User ! String
+  def user(login: String) -> User ! String
     value = try fetch("/users/#{login}")
     User.from_json(value)
   end
 
-  priv fn decode(body: String) -> Value ! String
+  priv def decode(body: String) -> Value ! String
     JSON.decode(body) rescue e -> fail "malformed JSON from GitHub: #{e}"
   end
 
   # The client fails with a union of four error types. A union has no
   # `message`, so the match picks the member and asks it.
-  priv fn error_message(e: HTTP.Error | SocketError | IOError | TLSError)
+  priv def error_message(e: HTTP.Error | SocketError | IOError | TLSError)
     -> String
 
     match e
@@ -61,7 +61,7 @@ struct Client
     end
   end
 
-  priv fn fetch(path: String) -> Value ! String
+  priv def fetch(path: String) -> Value ! String
     response = HTTP.request(Method.Get, "#{API_ROOT}#{path}", headers(), "")
       rescue e -> fail error_message(e)
 
@@ -83,7 +83,7 @@ struct Client
     end
   end
 
-  priv fn headers -> Headers
+  priv def headers -> Headers
     base =
       Headers.new()
       .set("Accept", "application/vnd.github+json")

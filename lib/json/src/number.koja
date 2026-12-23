@@ -22,7 +22,7 @@ struct Number: Equality, FloatLiteral, IntLiteral
   Compares by value. A number with an exponent of more than 18 digits
   compares by its text.
   """
-  fn equals?(self, other: Number) -> Bool
+  def equals?(self, other: Number) -> Bool
     if self.text == other.text
       return true
     end
@@ -36,14 +36,14 @@ struct Number: Equality, FloatLiteral, IntLiteral
   @doc """
   Writes a float literal as a JSON number.
   """
-  fn from_float(value: Float) -> Number
+  def from_float(value: Float) -> Number
     Number{text: "#{value}"}
   end
 
   @doc """
   Writes an integer literal as a JSON number.
   """
-  fn from_int(value: Int) -> Number
+  def from_int(value: Int) -> Number
     Number{text: "#{value}"}
   end
 
@@ -53,7 +53,7 @@ struct Number: Equality, FloatLiteral, IntLiteral
   `NumericConversionError.OutOfRange` when the magnitude is too large
   for a float.
   """
-  fn to_float(self) -> Float ! NumericConversionError
+  def to_float(self) -> Float ! NumericConversionError
     try self.text.to_float()
   end
 
@@ -64,7 +64,7 @@ struct Number: Equality, FloatLiteral, IntLiteral
   fraction, as in `1.5`, and with `NumericConversionError.OutOfRange`
   when the integer does not fit in 64 bits.
   """
-  fn to_int(self) -> Int ! NumericConversionError
+  def to_int(self) -> Int ! NumericConversionError
     (negative, digits, exponent) = try self.decimal()
 
     if digits.empty?()
@@ -100,7 +100,7 @@ struct Number: Equality, FloatLiteral, IntLiteral
   # exponent longer than `EXPONENT_DIGITS` fails the way `to_int`
   # reports it, with `OutOfRange` when positive and `InvalidFormat`
   # when negative.
-  priv fn decimal(self) -> (Bool, String, Int) ! NumericConversionError
+  priv def decimal(self) -> (Bool, String, Int) ! NumericConversionError
     bytes = self.text.to_binary()
     size = bytes.byte_size()
     negative = Number.byte_at?(bytes, 0, BYTE_MINUS)
@@ -182,7 +182,7 @@ struct Number: Equality, FloatLiteral, IntLiteral
   end
 
   # Whether `bytes` holds `expected` at `index`.
-  priv fn byte_at?(bytes: Binary, index: Int, expected: Int) -> Bool
+  priv def byte_at?(bytes: Binary, index: Int, expected: Int) -> Bool
     match bytes.at(index)
       Option.Some(found) -> found == expected
       Option.None -> false
@@ -191,7 +191,7 @@ struct Number: Equality, FloatLiteral, IntLiteral
 
   # The one form of a value for `decimal`. Zero has no sign and no
   # exponent.
-  priv fn normal(negative: Bool, digits: String, exponent: Int)
+  priv def normal(negative: Bool, digits: String, exponent: Int)
     -> (Bool, String, Int)
 
     digits.empty?() ? (false, "", 0) : (negative, digits, exponent)
@@ -199,7 +199,7 @@ struct Number: Equality, FloatLiteral, IntLiteral
 
   # The index of the first byte at or after `start` that is not a
   # digit.
-  priv fn skip_digits(bytes: Binary, start: Int) -> Int
+  priv def skip_digits(bytes: Binary, start: Int) -> Int
     i = start
 
     while i < bytes.byte_size()
@@ -216,7 +216,7 @@ struct Number: Equality, FloatLiteral, IntLiteral
   end
 
   # `digits` with no zero at the start, and the count of zeros removed.
-  priv fn strip_leading_zeros(digits: String) -> (String, Int)
+  priv def strip_leading_zeros(digits: String) -> (String, Int)
     bytes = digits.to_binary()
     size = bytes.byte_size()
     first = 0
@@ -230,7 +230,7 @@ struct Number: Equality, FloatLiteral, IntLiteral
 
   # `digits` with no zero at either end, and the count of zeros removed
   # from the end.
-  priv fn strip_zeros(digits: String) -> (String, Int)
+  priv def strip_zeros(digits: String) -> (String, Int)
     (digits, _) = Number.strip_leading_zeros(digits)
     bytes = digits.to_binary()
     size = bytes.byte_size()
@@ -245,7 +245,7 @@ struct Number: Equality, FloatLiteral, IntLiteral
 
   # The bytes from `start` up to, and not including, `stop` as a
   # String. Every caller cuts a run of ASCII bytes.
-  priv fn text(bytes: Binary, start: Int, stop: Int) -> String
+  priv def text(bytes: Binary, start: Int, stop: Int) -> String
     if stop <= start
       return ""
     end

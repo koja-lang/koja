@@ -1,7 +1,7 @@
 //! Coverage for `builtin` declarations.
 //!
 //! Pins:
-//! - empty bodies, inline functions (`fn`, `priv fn`, `@annotation fn`)
+//! - empty bodies, inline functions (`def`, `priv def`, `@annotation def`)
 //! - generic builtins (`builtin List<T>`)
 //! - field-shaped lines and nested types are parse errors
 
@@ -44,11 +44,11 @@ fn builtin_with_inline_functions() {
     let b = first_builtin(
         "
         builtin List<T>
-          fn length(self) -> Int
+          def length(self) -> Int
             0
           end
 
-          priv fn helper() -> Int
+          priv def helper() -> Int
             1
           end
         end
@@ -66,7 +66,7 @@ fn builtin_with_annotated_function() {
         "
         builtin String
           @doc \"the number of bytes\"
-          fn length(self) -> Int
+          def length(self) -> Int
             0
           end
         end

@@ -78,7 +78,7 @@ impl Backend {
                 })
                 .collect();
             let label = format!(
-                "fn {}({}) -> {}",
+                "def {}({}) -> {}",
                 function_name,
                 params_str.join(", "),
                 display_type(&sig.return_type, registry, DisplayStyle::Short)

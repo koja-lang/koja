@@ -43,11 +43,11 @@ end
 # routes the entry process's StopReason through `code()` to produce the
 # OS exit code. Not user API.
 priv protocol ExitStatus
-  fn code(self) -> Int
+  def code(self) -> Int
 end
 
 impl ExitStatus for Process.StopReason
-  fn code(self) -> Int
+  def code(self) -> Int
     match self
       Process.StopReason.Normal -> 0
       Process.StopReason.Shutdown -> 1
@@ -137,14 +137,14 @@ extend ReplyTo<R>
   otherwise. The result is advisory and most handlers ignore it.
   """
   @intrinsic
-  fn send(self, reply: R) -> ReplyTo.Delivery
+  def send(self, reply: R) -> ReplyTo.Delivery
 
   @doc """
   Replies to the caller if one is present. Returns `Option.None` when there was
   no caller, otherwise `Option.Some` of the delivery outcome. Most handlers
   ignore the result.
   """
-  fn reply(from: Option<ReplyTo<R>>, value: R) -> Option<ReplyTo.Delivery>
+  def reply(from: Option<ReplyTo<R>>, value: R) -> Option<ReplyTo.Delivery>
     match from
       Option.Some(r) -> Option.Some(r.send(value))
       Option.None -> Option.None
@@ -173,12 +173,12 @@ struct Ref<M, R>
   The type parameters are inferred from the annotation on the binding.
   """
   @intrinsic
-  fn self_ref -> Ref<M, R>
+  def self_ref -> Ref<M, R>
 
   @doc """
   Returns the process identifier for the given `Ref`.
   """
-  fn pid(self) -> Pid
+  def pid(self) -> Pid
     Pid{id: self.id}
   end
 
@@ -187,7 +187,7 @@ struct Ref<M, R>
   The handler receives `from = Option.None`.
   """
   @intrinsic
-  fn cast(self, msg: M)
+  def cast(self, msg: M)
 
   @doc """
   Sends a message and waits up to `timeout` milliseconds for a reply.
@@ -196,27 +196,27 @@ struct Ref<M, R>
   if the process is no longer running. Negative timeouts behave as zero.
   """
   @intrinsic
-  fn call(self, msg: M, timeout: Int) -> Result<R, Process.CallError>
+  def call(self, msg: M, timeout: Int) -> Result<R, Process.CallError>
 
   @doc """
   Sends a lifecycle signal to the process (e.g. `Lifecycle.Shutdown`).
   The signal is delivered to the process's `handle_signal` method.
   """
   @intrinsic
-  fn signal(self, event: Process.Lifecycle)
+  def signal(self, event: Process.Lifecycle)
 
   @doc """
   Immediately terminates the process. No signal is sent. The process
   is destroyed without a chance to run cleanup.
   """
   @intrinsic
-  fn kill(self)
+  def kill(self)
 
   @doc """
   Returns `true` if the process is still running.
   """
   @intrinsic
-  fn alive?(self) -> Bool
+  def alive?(self) -> Bool
 
   @doc """
   Schedules a message to be delivered to the process after `delay_ms`
@@ -225,7 +225,7 @@ struct Ref<M, R>
   and timeouts within a process loop. Negative delays behave as zero.
   """
   @intrinsic
-  fn send_after(self, msg: M, delay_ms: Int)
+  def send_after(self, msg: M, delay_ms: Int)
 end
 
 @doc """
@@ -239,19 +239,19 @@ protocol Process<C, M, R>
   child process context after spawn, before the receive loop begins.
   Fail with a `Process.StopReason` to abort startup.
   """
-  fn start(config: C) -> Self ! Process.StopReason
+  def start(config: C) -> Self ! Process.StopReason
 
   @doc """
   Handles a business message. Return `Process.Step.Continue(self)` to keep
   running with updated state, or `Process.Step.Done(reason)` to stop.
   """
-  fn handle(self, msg: M, from: Option<ReplyTo<R>>) -> Process.Step<Self>
+  def handle(self, msg: M, from: Option<ReplyTo<R>>) -> Process.Step<Self>
 
   @doc """
   Handles an OS lifecycle event (SIGTERM, SIGINT, SIGHUP). Default stops
   on Shutdown/Interrupt and continues on Reload.
   """
-  fn handle_signal(self, event: Process.Lifecycle) -> Process.Step<Self>
+  def handle_signal(self, event: Process.Lifecycle) -> Process.Step<Self>
     match event
       Process.Lifecycle.Shutdown ->
         Process.Step.Done(Process.StopReason.Shutdown)
@@ -269,7 +269,7 @@ protocol Process<C, M, R>
   after `start` succeeds, and schedules the process at that priority for
   the rest of its life. Defaults to `Normal`; override to raise or lower.
   """
-  fn priority(self) -> Process.Priority
+  def priority(self) -> Process.Priority
     Process.Priority.Normal
   end
 
@@ -278,7 +278,7 @@ protocol Process<C, M, R>
   lifecycle events to `handle_signal`. Can be overridden for custom
   loop behavior.
   """
-  fn run(self) -> Process.StopReason
+  def run(self) -> Process.StopReason
     receive
       envelope: (M, Option<ReplyTo<R>>) ->
         (msg, from) = envelope
@@ -328,21 +328,21 @@ struct Process.Context
   Whether the sampled bit is set. Spans record only under a sampled
   context.
   """
-  fn sampled?(self) -> Bool
+  def sampled?(self) -> Bool
     self.flags.band(1) == 1
   end
 
   @doc """
   The 8-byte span id, big end first. All zeros when no span is open.
   """
-  fn span_id(self) -> Binary
+  def span_id(self) -> Binary
     <<self.span::64>>
   end
 
   @doc """
   The 16-byte trace id, big end first. All zeros outside a trace.
   """
-  fn trace_id(self) -> Binary
+  def trace_id(self) -> Binary
     <<self.trace_hi::64, self.trace_lo::64>>
   end
 end
@@ -356,7 +356,7 @@ extend Process
   """
   @experimental
   @intrinsic
-  fn context -> Process.Context
+  def context -> Process.Context
 
   @doc """
   Registers the calling process as a watcher of `target`. When the
@@ -368,7 +368,7 @@ extend Process
   signal, and the returned `MonitorRef` cancels just that monitor.
   """
   @intrinsic
-  fn monitor(target: Pid) -> Process.MonitorRef
+  def monitor(target: Pid) -> Process.MonitorRef
 
   @doc """
   Removes the monitor identified by `reference`. Later exits of the
@@ -376,7 +376,7 @@ extend Process
   monitor already fired or was already removed.
   """
   @intrinsic
-  fn demonitor(reference: Process.MonitorRef)
+  def demonitor(reference: Process.MonitorRef)
 
   @doc """
   The process that spawned the calling process, or `Option.None` for
@@ -385,7 +385,7 @@ extend Process
   transitively tearing down the whole subtree.
   """
   @intrinsic
-  fn parent -> Option<Pid>
+  def parent -> Option<Pid>
 end
 
 @doc """
@@ -403,7 +403,7 @@ struct Task<R>: Process<Task<R>, (), R>
   ref = Task.async(fn () -> Int expensive_work() end)
   ```
   """
-  fn async(fun: (-> R)) -> Ref<(), R>
+  def async(fun: (-> R)) -> Ref<(), R>
     spawn Task.start(Task{work: fun})
   end
 
@@ -413,15 +413,15 @@ struct Task<R>: Process<Task<R>, (), R>
   and returns `CallError.ProcessDown` when the task process exited
   before replying.
   """
-  fn await(reference: Ref<(), R>) -> Result<R, Process.CallError>
+  def await(reference: Ref<(), R>) -> Result<R, Process.CallError>
     reference.call((), 5000)
   end
 
-  fn start(config: Task<R>) -> Self ! Process.StopReason
+  def start(config: Task<R>) -> Self ! Process.StopReason
     config
   end
 
-  fn run(self) -> Process.StopReason
+  def run(self) -> Process.StopReason
     result = self.work()
 
     receive
@@ -436,7 +436,7 @@ struct Task<R>: Process<Task<R>, (), R>
     end
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<R>>) -> Process.Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<R>>) -> Process.Step<Self>
     Process.Step.Continue(self)
   end
 end

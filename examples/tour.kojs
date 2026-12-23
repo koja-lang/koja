@@ -8,7 +8,7 @@ enum Shelter
   Tent
 end
 
-fn nightly_rate(shelter: Shelter) -> Int
+def nightly_rate(shelter: Shelter) -> Int
   match shelter
     Shelter.Cabin -> 90
     Shelter.Hut -> 45
@@ -21,7 +21,7 @@ struct Site
   capacity: Int
   shelter: Shelter
 
-  fn cost(self, nights: Int) -> Int
+  def cost(self, nights: Int) -> Int
     nightly_rate(self.shelter) * nights
   end
 end
@@ -51,7 +51,7 @@ IO.puts("Ridge costs #{costs} for one, two, and three nights")
 # A union is one of several types. A booking counts its guests or names them.
 type Guests = Int | List<String>
 
-fn head_count(guests: Guests) -> Int
+def head_count(guests: Guests) -> Int
   match guests
     count: Int -> count
     names: List<String> -> names.length()
@@ -64,7 +64,7 @@ enum BookingError
   TooManyGuests(Int)
 end
 
-fn find(sites: Map<String, Site>, name: String) -> Site ! BookingError
+def find(sites: Map<String, Site>, name: String) -> Site ! BookingError
   match sites.get(name)
     Option.Some(site) -> site
     Option.None -> fail BookingError.NotFound
@@ -72,7 +72,7 @@ fn find(sites: Map<String, Site>, name: String) -> Site ! BookingError
 end
 
 # `try` passes the error of a call on to the caller.
-fn book(sites: Map<String, Site>, name: String, guests: Guests)
+def book(sites: Map<String, Site>, name: String, guests: Guests)
   -> Site ! BookingError
 
   site = try find(sites, name)

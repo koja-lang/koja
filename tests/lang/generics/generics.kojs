@@ -1,10 +1,10 @@
 # generics
 
-fn identity<T>(x: T) -> T
+def identity<T>(x: T) -> T
   x
 end
 
-fn make_pair<A, B>(a: A, b: B) -> (A, B)
+def make_pair<A, B>(a: A, b: B) -> (A, B)
   (a, b)
 end
 
@@ -32,32 +32,32 @@ struct Duo<A, B>
   first: A
   second: B
 
-  fn new(first: A, second: B) -> Duo<A, B>
+  def new(first: A, second: B) -> Duo<A, B>
     Duo{first: first, second: second}
   end
 end
 
-fn duo<A, B>(first: A, second: B) -> Duo<A, B>
+def duo<A, B>(first: A, second: B) -> Duo<A, B>
   Duo{first: first, second: second}
 end
 
-fn static_duo(thing: Thing) -> Duo<Thing, Option<String>>
+def static_duo(thing: Thing) -> Duo<Thing, Option<String>>
   Duo.new(thing, Option.None)
 end
 
-fn free_duo -> Duo<Int, Option<String>>
+def free_duo -> Duo<Int, Option<String>>
   duo(1, Option.None)
 end
 
-fn optional -> Option<Int>
+def optional -> Option<Int>
   identity(Option.None)
 end
 
-fn failure -> Result<Int, String>
+def failure -> Result<Int, String>
   identity(Result.Err("failed"))
 end
 
-fn missing(count: Int) -> (Int, Result<Option<String>, String>)
+def missing(count: Int) -> (Int, Result<Option<String>, String>)
   if count == 0
     return (count, Result.Ok(Option.None))
   end
@@ -123,7 +123,7 @@ end
 struct Holder<T>
   subject: Int | List<T>
 
-  fn measure(self) -> Int
+  def measure(self) -> Int
     match self.subject
       n: Int -> n
       xs: List<T> -> xs.length()

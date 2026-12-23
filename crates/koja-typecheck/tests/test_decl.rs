@@ -24,7 +24,7 @@ const SOURCE: &str = "
     struct Stack
       items: List<Int>
 
-      fn push(self, item: Int) -> Stack
+      def push(self, item: Int) -> Stack
         Stack{items: self.items.append(item)}
       end
 
@@ -128,7 +128,7 @@ fn nested_struct_test_rides_the_hoist() {
 
 const MEMBER_SOURCE: &str = "
     protocol Named
-      fn name(self) -> String
+      def name(self) -> String
     end
 
     enum Color
@@ -140,7 +140,7 @@ const MEMBER_SOURCE: &str = "
     end
 
     impl Named for Color
-      fn name(self) -> String
+      def name(self) -> String
         \"red\"
       end
 
@@ -150,7 +150,7 @@ const MEMBER_SOURCE: &str = "
     end
 
     extend Color
-      fn shout(self) -> String
+      def shout(self) -> String
         \"RED\"
       end
 

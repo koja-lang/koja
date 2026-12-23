@@ -27,7 +27,7 @@ fn nested_constants_read_in_every_position() {
           const ZERO = Span{value: 0, unit: Span.Unit.Seconds}
           const limit = 100
 
-          fn zero?(self) -> Bool
+          def zero?(self) -> Bool
             self.value == Span.ZERO.value
           end
         end
@@ -41,7 +41,7 @@ fn nested_constants_read_in_every_position() {
           const DEFAULT = Color.Green
         end
 
-        fn take(s: Span) -> Int
+        def take(s: Span) -> Int
           s.value
         end
 
@@ -129,7 +129,7 @@ fn bare_name_does_not_resolve_inside_owner() {
 
           const ZERO = Span{value: 0}
 
-          fn zero?(self) -> Bool
+          def zero?(self) -> Bool
             self.value == ZERO.value
           end
         end
@@ -171,7 +171,7 @@ fn nested_constant_cannot_share_a_method_name() {
 
           const zero = 0
 
-          fn zero(self) -> Int
+          def zero(self) -> Int
             0
           end
         end

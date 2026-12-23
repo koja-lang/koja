@@ -2,15 +2,15 @@ alias Net.IPAddress
 alias Net.Socket
 
 struct App: Process<(), (), ()>
-  fn start(config: ()) -> Result<Self, Process.StopReason>
+  def start(config: ()) -> Result<Self, Process.StopReason>
     Result.Ok(App{})
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
     Process.Step.Continue(self)
   end
 
-  fn run(self) -> Process.StopReason
+  def run(self) -> Process.StopReason
     addresses =
       match Socket.resolve("localhost")
         Result.Ok(found) -> found

@@ -1,4 +1,4 @@
 @test "adds two numbers"
-fn test_add ! String
+def test_add ! String
   ()
 end

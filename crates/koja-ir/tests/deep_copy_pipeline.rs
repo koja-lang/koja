@@ -19,16 +19,16 @@ fn spawn_config_deep_copy_registers_glue() {
         end
 
         impl Process<Config, (), ()> for Worker
-          fn start(config: Config) -> Result<Self, StopReason>
+          def start(config: Config) -> Result<Self, StopReason>
             Result.Ok(Worker{})
           end
 
-          fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+          def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
             Step.Continue(self)
           end
         end
 
-        fn launch -> Ref<(), ()>
+        def launch -> Ref<(), ()>
           spawn Worker.start(Config{text: \"hello\"})
         end
         ",

@@ -49,7 +49,7 @@ fn server_source(port: u16, ready_path: &str) -> String {
         alias Net.TCPListener
         alias Net.TLSConfig
 
-        fn main -> String
+        def main -> String
           cert_text =
             match File.read("{cert_path}")
               Result.Ok(t) -> t
@@ -126,7 +126,7 @@ fn client_source(port: u16) -> String {
         alias Net.TCPSocket
         alias Net.TLSConfig
 
-        fn main -> String
+        def main -> String
           plain =
             match TCPSocket.connect_addr(SocketAddress{{ip: IPAddress.LOOPBACK, port: {port}}})
               Result.Ok(s) -> s

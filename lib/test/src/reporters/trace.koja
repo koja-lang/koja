@@ -17,11 +17,11 @@ struct TraceReporter
   skips: List<String> = []
   style: Style
 
-  fn new(options: Options) -> TraceReporter
+  def new(options: Options) -> TraceReporter
     TraceReporter{color: options.color, style: options.style}
   end
 
-  priv fn result_word(outcome: Outcome, palette: Palette) -> String
+  priv def result_word(outcome: Outcome, palette: Palette) -> String
     match outcome
       Outcome.Passed(_) -> palette.green("ok")
       Outcome.Failed(Failure.Skipped(_), _) -> palette.dim("skip")
@@ -33,11 +33,11 @@ struct TraceReporter
 end
 
 impl Reporter for TraceReporter
-  fn started(self, plan: Plan) -> Self
+  def started(self, plan: Plan) -> Self
     self
   end
 
-  fn spec_started(self, spec: Spec) -> Self
+  def spec_started(self, spec: Spec) -> Self
     if self.style == Style.Short
       return self
     end
@@ -55,7 +55,7 @@ impl Reporter for TraceReporter
     self
   end
 
-  fn spec_finished(self, spec: Spec, outcome: Outcome) -> Self
+  def spec_finished(self, spec: Spec, outcome: Outcome) -> Self
     match self.style
       Style.Pretty ->
         word = TraceReporter.result_word(outcome, Palette{color: self.color})
@@ -73,7 +73,7 @@ impl Reporter for TraceReporter
     self
   end
 
-  fn finished(self, summary: Summary) -> Self
+  def finished(self, summary: Summary) -> Self
     print_tail(self.failures, self.skips, summary, self.style, self.color)
     self
   end

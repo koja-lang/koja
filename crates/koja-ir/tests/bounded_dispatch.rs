@@ -1,4 +1,4 @@
-//! IR-lowering coverage for bounded dispatch. `fn show<T: Greeter>`
+//! IR-lowering coverage for bounded dispatch. `def show<T: Greeter>`
 //! calls `value.greet()`, and monomorphization rewrites the receiver
 //! to the concrete struct so `lower_method_call` resolves the impl
 //! method like an inherent one. Pins that each instantiation lowers
@@ -18,7 +18,7 @@ fn bounded_dispatch_monomorphizes_show_at_concrete_arg() {
     // `impl Greeter for Point` block.
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point
@@ -26,12 +26,12 @@ fn bounded_dispatch_monomorphizes_show_at_concrete_arg() {
         end
 
         impl Greeter for Point
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Point\"
           end
         end
 
-        fn show<T: Greeter>(value: T) -> String
+        def show<T: Greeter>(value: T) -> String
           value.greet()
         end
 
@@ -63,7 +63,7 @@ fn bounded_dispatch_distinct_concrete_args_mint_distinct_show_decls() {
     // the worklist.
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point
@@ -71,7 +71,7 @@ fn bounded_dispatch_distinct_concrete_args_mint_distinct_show_decls() {
         end
 
         impl Greeter for Point
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Point\"
           end
         end
@@ -81,12 +81,12 @@ fn bounded_dispatch_distinct_concrete_args_mint_distinct_show_decls() {
         end
 
         impl Greeter for Tag
-          fn greet(self) -> String
+          def greet(self) -> String
             self.label
           end
         end
 
-        fn show<T: Greeter>(value: T) -> String
+        def show<T: Greeter>(value: T) -> String
           value.greet()
         end
 
@@ -120,7 +120,7 @@ fn bounded_dispatch_generic_struct_receiver_resolves_through_substitution() {
     // the package.
     let source = "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Bag<T>
@@ -128,12 +128,12 @@ fn bounded_dispatch_generic_struct_receiver_resolves_through_substitution() {
         end
 
         impl Greeter for Bag<T>
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Bag\"
           end
         end
 
-        fn show<T: Greeter>(value: T) -> String
+        def show<T: Greeter>(value: T) -> String
           value.greet()
         end
 
@@ -157,7 +157,7 @@ fn bounded_dispatch_generic_struct_receiver_resolves_through_substitution() {
 fn parameterized_bound_dispatch_monomorphizes_protocol_arguments() {
     let source = "
         protocol Source<T>
-          fn first(self) -> T
+          def first(self) -> T
         end
 
         struct IntSource
@@ -165,12 +165,12 @@ fn parameterized_bound_dispatch_monomorphizes_protocol_arguments() {
         end
 
         impl Source<Int> for IntSource
-          fn first(self) -> Int
+          def first(self) -> Int
             self.value
           end
         end
 
-        fn read<T, E: Source<T>>(source: E, fallback: T) -> T
+        def read<T, E: Source<T>>(source: E, fallback: T) -> T
           source.first()
         end
 

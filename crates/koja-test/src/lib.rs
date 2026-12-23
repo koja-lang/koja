@@ -271,15 +271,15 @@ pub fn generate_harness(tests: &[TestCase]) -> String {
 end
 
 impl Process<(), Process.ExitSignal, ()> for {HARNESS_ENTRY}
-  fn start(config: ()) -> Self ! Process.StopReason
+  def start(config: ()) -> Self ! Process.StopReason
     {HARNESS_ENTRY}{{}}
   end
 
-  fn handle(self, msg: Process.ExitSignal, from: Option<ReplyTo<()>>) -> Process.Step<Self>
+  def handle(self, msg: Process.ExitSignal, from: Option<ReplyTo<()>>) -> Process.Step<Self>
     Process.Step.Continue(self)
   end
 
-  fn run(self) -> Process.StopReason
+  def run(self) -> Process.StopReason
     specs: List<Test.Spec> = [
 {specs}    ]
     runner = Test.run(Test.Plan{{specs: specs}}, Test.Options.from_env())

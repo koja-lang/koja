@@ -19,7 +19,7 @@ pub enum SearchOutcome {
 }
 
 /// Match `query` against every symbol in `project`, case-insensitive.
-/// An exact hit on `Name`, `Owner.fn`, or their package-qualified
+/// An exact hit on `Name`, `Owner.function`, or their package-qualified
 /// spellings renders the full doc. Several exact hits render a
 /// disambiguation list. Otherwise substring hits on names, then on
 /// doc bodies, render a match list.
@@ -422,9 +422,11 @@ mod tests {
         let text = hits(search(&project, "list"));
         assert!(text.starts_with("# Global.List<T> (builtin)\n"));
         assert!(text.contains("A growable list."));
-        assert!(text.contains("### `fn append(self, item: T) -> List<T>`"));
+        assert!(text.contains("### `def append(self, item: T) -> List<T>`"));
         assert!(text.contains("list.append(1)"));
-        assert!(text.contains("## Also matched\n\n- Global.List.append/2 (fn): Append an item.\n"));
+        assert!(
+            text.contains("## Also matched\n\n- Global.List.append/2 (def): Append an item.\n")
+        );
     }
 
     #[test]
@@ -465,8 +467,8 @@ mod tests {
     fn exact_function_hit_renders_signature_and_doc() {
         let project = sample_project();
         let text = hits(search(&project, "List.append"));
-        assert!(text.starts_with("# Global.List.append/2 (fn)\n"));
-        assert!(text.contains("```koja\nfn append(self, item: T) -> List<T>\n```"));
+        assert!(text.starts_with("# Global.List.append/2 (def)\n"));
+        assert!(text.contains("```koja\ndef append(self, item: T) -> List<T>\n```"));
         assert!(text.contains("Append an item."));
     }
 
@@ -491,7 +493,7 @@ mod tests {
         let project = sample_project();
         let text = hits(search(&project, "appe"));
         assert!(text.starts_with("1 match for \"appe\":"));
-        assert!(text.contains("- Global.List.append/2 (fn): Append an item.\n"));
+        assert!(text.contains("- Global.List.append/2 (def): Append an item.\n"));
     }
 
     #[test]

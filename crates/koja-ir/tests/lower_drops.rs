@@ -32,7 +32,7 @@ fn assert_no_drops(blocks: &[IRBasicBlock], name: &str) {
 #[test]
 fn reassigned_heap_local_emits_droplocal() {
     let source = "
-        fn taker(prefix: String) -> String
+        def taker(prefix: String) -> String
           s = prefix <> \"!\"
           s = \"literal\"
           s
@@ -48,7 +48,7 @@ fn reassigned_heap_local_emits_droplocal() {
 #[test]
 fn returned_heap_local_emits_droplocal() {
     let source = "
-        fn shout(prefix: String) -> String
+        def shout(prefix: String) -> String
           s = prefix <> \"!\"
           s
         end
@@ -63,7 +63,7 @@ fn returned_heap_local_emits_droplocal() {
 #[test]
 fn match_arms_writing_heap_emit_droplocal() {
     let source = "
-        fn render(c: String) -> String
+        def render(c: String) -> String
           result = \"\"
           match c
             \"a\" -> result = result <> \"A\"
@@ -83,7 +83,7 @@ fn match_arms_writing_heap_emit_droplocal() {
 #[test]
 fn cond_arms_writing_heap_emit_droplocal() {
     let source = "
-        fn classify(n: Int) -> String
+        def classify(n: Int) -> String
           result = \"\"
           cond
             n < 0 -> result = result <> \"neg\"
@@ -107,7 +107,7 @@ fn struct_field_init_from_heap_local_emits_droplocal() {
           body: String
         end
 
-        fn build -> Box
+        def build -> Box
           text = \"hi\" <> \"!\"
           Box{body: text}
         end
@@ -122,11 +122,11 @@ fn struct_field_init_from_heap_local_emits_droplocal() {
 #[test]
 fn heap_local_passed_as_arg_emits_droplocal() {
     let source = "
-        fn examine(s: String) -> Int
+        def examine(s: String) -> Int
           s.length()
         end
 
-        fn build -> Int
+        def build -> Int
           text = \"hi\" <> \"!\"
           examine(text)
         end
@@ -145,7 +145,7 @@ fn owned_string_comparison_operand_emits_dropvalue() {
     // it leaks (regression: `String.split`'s slice-and-compare loop
     // leaked one block per scanned character).
     let source = "
-        fn check(s: String) -> Bool
+        def check(s: String) -> Bool
           s <> \"!\" == \"hi!\"
         end
 
@@ -169,7 +169,7 @@ fn arm_scoped_heap_binding_dropped_at_join() {
     // The arm's tail must release it before branching to the merge
     // (regression: every HTTP.Parser `read_line` leaked its line).
     let source = "
-        fn make(n: Int, raw: String) -> Option<String>
+        def make(n: Int, raw: String) -> Option<String>
           match n > 0
             true ->
               line = raw <> \"!\"
@@ -216,7 +216,7 @@ fn heap_local_survives_join_with_returning_else_arm() {
     // release `s`. Before the fix, the read after the `if` saw freed
     // memory on the LLVM backend. The function exit releases `s`.
     let source = "
-        fn pick(flag: Bool, n: Int) -> Int
+        def pick(flag: Bool, n: Int) -> Int
           if flag
             s = \"item-\" <> \"#{n}\"
           else
@@ -243,7 +243,7 @@ fn heap_local_survives_join_with_returning_cond_arm() {
     // live after the join and no arm tail releases it. The function
     // exit releases it.
     let source = "
-        fn size(n: Int) -> Int
+        def size(n: Int) -> Int
           cond
             n > 10 -> return 0
             n > 5 -> s = \"mid-\" <> \"#{n}\"
@@ -271,7 +271,7 @@ fn heap_local_of_one_arm_is_dropped_when_no_else_bypasses_it() {
     // With no `else`, one path skips the body, so `s` does not
     // survive the join and the `then` arm tail releases it.
     let source = "
-        fn show(flag: Bool, n: Int) -> Int
+        def show(flag: Bool, n: Int) -> Int
           if flag
             s = \"item-\" <> \"#{n}\"
             s.print()
@@ -302,7 +302,7 @@ fn early_return_from_match_arm_releases_owned_subject() {
     // so the exit path must carry a DropValue for it (regression:
     // `String.trim_start` leaked one char per scanned byte).
     let source = "
-        fn first_word(s: String) -> String
+        def first_word(s: String) -> String
           match s <> \"!\"
             \" \" -> return \"space\"
             _ -> ()
@@ -337,7 +337,7 @@ fn pattern_bind_slot_is_never_dropped() {
     // without a Clone, so the slot borrows and no drop site may free
     // it (regression: arm-join drops double-freed every bind payload).
     let source = "
-        fn take(o: Option<String>) -> Int
+        def take(o: Option<String>) -> Int
           match o
             Option.Some(v) -> v.length()
             Option.None -> 0
@@ -368,14 +368,14 @@ fn union_widened_owned_arg_is_released_after_call() {
     // (regression: every `socket.write(serialized)` against a
     // `Binary | String` param leaked the widened string).
     let source = "
-        fn sink(data: Binary | String) -> Int
+        def sink(data: Binary | String) -> Int
           match data
             b: Binary -> b.byte_size()
             s: String -> s.length()
           end
         end
 
-        fn go(prefix: String) -> Int
+        def go(prefix: String) -> Int
           sink(prefix <> \"!\")
         end
 
@@ -402,7 +402,7 @@ fn union_widened_owned_arg_is_released_after_call() {
 #[test]
 fn scalar_program_emits_no_droplocal() {
     let source = "
-        fn add(a: Int, b: Int) -> Int
+        def add(a: Int, b: Int) -> Int
           a + b
         end
 

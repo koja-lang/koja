@@ -16,7 +16,7 @@ enum Parser.Error
   @doc """
   Returns a human-readable description of the error.
   """
-  fn message(self) -> String
+  def message(self) -> String
     match self
       Parser.Error.HeadersTooLarge -> "the head is larger than the limit"
       Parser.Error.Malformed(detail) -> "malformed message: " <> detail

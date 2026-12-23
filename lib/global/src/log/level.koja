@@ -26,7 +26,7 @@ enum Log.Level
   @doc """
   True when this level is as serious as `floor` or more so.
   """
-  fn at_least?(self, floor: Log.Level) -> Bool
+  def at_least?(self, floor: Log.Level) -> Bool
     rank(self) >= rank(floor)
   end
 
@@ -34,7 +34,7 @@ enum Log.Level
   Reads a level name such as `info` or `WARN`. Surrounding whitespace
   and letter case do not matter.
   """
-  fn parse(text: String) -> Log.Level ! Log.Level.ParseError
+  def parse(text: String) -> Log.Level ! Log.Level.ParseError
     match text.trim().downcase()
       "trace" -> Log.Level.Trace
       "debug" -> Log.Level.Debug
@@ -48,7 +48,7 @@ enum Log.Level
   @doc """
   The upper case name, as it appears in a text log line.
   """
-  fn to_string(self) -> String
+  def to_string(self) -> String
     match self
       Log.Level.Trace -> "TRACE"
       Log.Level.Debug -> "DEBUG"
@@ -64,7 +64,7 @@ end
 # mirrors it as `DEFAULT_LOG_LEVEL`. Package-private so `Log` can
 # compare a record against the floor word it reads.
 @experimental
-priv fn rank(level: Log.Level) -> Int
+priv def rank(level: Log.Level) -> Int
   match level
     Log.Level.Trace -> 0
     Log.Level.Debug -> 1

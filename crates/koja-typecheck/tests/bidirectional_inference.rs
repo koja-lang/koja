@@ -40,7 +40,7 @@ fn unit_variant_inferred_from_function_return_type() {
           None
         end
 
-        fn empty<T>() -> Maybe<T>
+        def empty<T>() -> Maybe<T>
           Maybe.None
         end
         ";
@@ -57,12 +57,12 @@ fn unit_variant_in_generic_static_call_arg_from_return_hint() {
           first: A
           second: B
 
-          fn new(first: A, second: B) -> Duo<A, B>
+          def new(first: A, second: B) -> Duo<A, B>
             Duo{first: first, second: second}
           end
         end
 
-        fn build(thing: Thing) -> Duo<Thing, Option<String>>
+        def build(thing: Thing) -> Duo<Thing, Option<String>>
           Duo.new(thing, Option.None)
         end
         ";
@@ -77,11 +77,11 @@ fn unit_variant_in_generic_free_call_arg_from_return_hint() {
           second: B
         end
 
-        fn pair<A, B>(first: A, second: B) -> Duo<A, B>
+        def pair<A, B>(first: A, second: B) -> Duo<A, B>
           Duo{first: first, second: second}
         end
 
-        fn build() -> Duo<Int, Option<String>>
+        def build() -> Duo<Int, Option<String>>
           pair(1, Option.None)
         end
         ";
@@ -91,11 +91,11 @@ fn unit_variant_in_generic_free_call_arg_from_return_hint() {
 #[test]
 fn expected_return_can_seed_one_param_while_an_arg_infers_another() {
     let source = "
-        fn keep_first<A, B>(first: Option<A>, _second: B) -> Option<A>
+        def keep_first<A, B>(first: Option<A>, _second: B) -> Option<A>
           first
         end
 
-        fn build() -> Option<Int>
+        def build() -> Option<Int>
           keep_first(Option.None, \"unused\")
         end
         ";
@@ -110,7 +110,7 @@ fn unit_variant_inferred_from_match_arm_in_function_tail() {
           None
         end
 
-        fn map_to_string<T>(m: Maybe<T>) -> Maybe<String>
+        def map_to_string<T>(m: Maybe<T>) -> Maybe<String>
           match m
             Maybe.Some(_) -> Maybe.Some(\"x\")
             Maybe.None -> Maybe.None
@@ -128,7 +128,7 @@ fn tuple_variant_partial_inference_filled_from_expected_first_param() {
           Err(E)
         end
 
-        fn always_err<T>(reason: String) -> Outcome<T, String>
+        def always_err<T>(reason: String) -> Outcome<T, String>
           Outcome.Err(reason)
         end
         ";
@@ -143,7 +143,7 @@ fn tuple_variant_partial_inference_in_match_arm() {
           Err(E)
         end
 
-        fn map_ok<T, E, U>(x: Outcome<T, E>, val: U) -> Outcome<U, E>
+        def map_ok<T, E, U>(x: Outcome<T, E>, val: U) -> Outcome<U, E>
           match x
             Outcome.Ok(_) -> Outcome.Ok(val)
             Outcome.Err(e) -> Outcome.Err(e)
@@ -161,7 +161,7 @@ fn ternary_arm_propagates_expected_type() {
           None
         end
 
-        fn cond_or_none(flag: Bool, val: Int) -> Maybe<Int>
+        def cond_or_none(flag: Bool, val: Int) -> Maybe<Int>
           flag ? Maybe.Some(val) : Maybe.None
         end
         ";
@@ -176,7 +176,7 @@ fn if_else_arm_propagates_expected_type() {
           None
         end
 
-        fn pick_or_none(flag: Bool, val: Int) -> Maybe<Int>
+        def pick_or_none(flag: Bool, val: Int) -> Maybe<Int>
           if flag
             Maybe.Some(val)
           else
@@ -195,7 +195,7 @@ fn cond_arm_propagates_expected_type() {
           None
         end
 
-        fn first_match(a: Bool, b: Bool, val: Int) -> Maybe<Int>
+        def first_match(a: Bool, b: Bool, val: Int) -> Maybe<Int>
           cond
             a -> Maybe.Some(val)
             b -> Maybe.Some(val)
@@ -214,7 +214,7 @@ fn nested_match_arm_inherits_outer_expected_type() {
           None
         end
 
-        fn collapse(outer: Maybe<Int>, inner: Maybe<Int>) -> Maybe<Int>
+        def collapse(outer: Maybe<Int>, inner: Maybe<Int>) -> Maybe<Int>
           match outer
             Maybe.None -> Maybe.None
             Maybe.Some(_) ->
@@ -236,7 +236,7 @@ fn return_value_inherits_function_return_type() {
           None
         end
 
-        fn early_none<T>(flag: Bool) -> Maybe<T>
+        def early_none<T>(flag: Bool) -> Maybe<T>
           if flag
             return Maybe.None
           end
@@ -248,7 +248,7 @@ fn return_value_inherits_function_return_type() {
 
 #[test]
 fn return_inside_closure_uses_closure_return_type_not_outer_fn() {
-    // The outer `fn` returns `Maybe<Int>`, the inner closure returns
+    // The outer `def` returns `Maybe<Int>`, the inner closure returns
     // `Maybe<String>`. The closure's `return Maybe.None` must pin the
     // unit variant against `Maybe<String>` (the closure's return),
     // not the outer fn's `Maybe<Int>`.
@@ -258,7 +258,7 @@ fn return_inside_closure_uses_closure_return_type_not_outer_fn() {
           None
         end
 
-        fn outer(flag: Bool) -> Maybe<Int>
+        def outer(flag: Bool) -> Maybe<Int>
           inner = fn (b: Bool) -> Maybe<String>
             if b
               return Maybe.None
@@ -284,7 +284,7 @@ fn unit_variant_without_expected_still_diagnoses() {
           None
         end
 
-        fn standalone()
+        def standalone()
           x = Maybe.None
         end
         ";
@@ -303,7 +303,7 @@ fn unit_variant_under_mismatched_expected_names_the_mismatch() {
           Just(T)
         end
 
-        fn weird<T>() -> Other<T>
+        def weird<T>() -> Other<T>
           Maybe.None
         end
         ";
@@ -319,7 +319,7 @@ fn unit_variant_under_mismatched_expected_names_the_mismatch() {
 #[test]
 fn generic_return_hint_widens_int_literal_arg_to_int32() {
     let source = "
-        fn identity<T>(x: T) -> T
+        def identity<T>(x: T) -> T
           x
         end
 
@@ -331,7 +331,7 @@ fn generic_return_hint_widens_int_literal_arg_to_int32() {
 #[test]
 fn generic_return_hint_widens_int_literal_arg_to_int8() {
     let source = "
-        fn identity<T>(x: T) -> T
+        def identity<T>(x: T) -> T
           x
         end
 
@@ -355,7 +355,7 @@ fn generic_return_hint_unrelated_to_arg_type_still_errors() {
     // got Int`) depending on the speculative-pre-seed fallback path.
     // Either is acceptable as long as SOME diagnostic fires.
     let source = "
-        fn identity<T>(x: T) -> T
+        def identity<T>(x: T) -> T
           x
         end
 
@@ -443,7 +443,7 @@ fn unit_variant_in_tuple_variant_payload_infers_from_annotation() {
 #[test]
 fn unit_variant_in_tuple_variant_payload_infers_from_return_type() {
     let source = "
-        fn lookup(n: Int, found: Result<Option<Int>, String>)
+        def lookup(n: Int, found: Result<Option<Int>, String>)
           -> (Int, Result<Option<(Int, String)>, String>)
 
           id =
@@ -491,7 +491,7 @@ fn empty_list_in_tuple_variant_payload_infers_from_annotation() {
 #[test]
 fn unit_variant_in_tuple_variant_payload_without_expected_still_diagnoses() {
     let source = "
-        fn standalone()
+        def standalone()
           x = Result.Ok(Option.None)
         end
         ";
@@ -506,7 +506,7 @@ fn generic_return_hint_inside_unit_body_does_not_widen_unrelated_call() {
     // `T = Unit` then conflict on the arg unify, so the fallback path
     // runs and the call types as `Int`.
     let source = "
-        fn identity<T>(value: T) -> T
+        def identity<T>(value: T) -> T
           value
         end
 
@@ -527,7 +527,7 @@ fn closure_body_variant_infers_from_annotated_binding() {
 #[test]
 fn closure_body_variant_infers_from_call_argument() {
     let source = "
-        fn take(rs: List<Result<Int, String>>) -> Int
+        def take(rs: List<Result<Int, String>>) -> Int
           rs.length()
         end
 
@@ -540,7 +540,7 @@ fn closure_body_variant_infers_from_call_argument() {
 #[test]
 fn closure_body_variant_infers_from_function_return() {
     let source = "
-        fn all(xs: List<Int>) -> List<Result<Int, String>>
+        def all(xs: List<Int>) -> List<Result<Int, String>>
           xs.map(x -> Result.Ok(x))
         end
         ";
@@ -561,11 +561,11 @@ fn closure_body_unit_variant_and_empty_list_infer_from_annotation() {
 #[test]
 fn block_closure_returns_infer_from_function_return() {
     let source = "
-        fn build<U>(n: Int, f: fn (Int) -> U) -> U
+        def build<U>(n: Int, f: fn (Int) -> U) -> U
           f(n)
         end
 
-        fn go() -> Result<Int, String>
+        def go() -> Result<Int, String>
           build(1, fn (x)
             if x > 5
               return Result.Err(\"big\")
@@ -591,11 +591,11 @@ fn unit_hint_does_not_pin_a_closure_return() {
     // The tail of a `Unit` body has the expected type `Unit`. That
     // hint must not make `return x` in the closure an error.
     let source = "
-        fn build<U>(n: Int, f: fn (Int) -> U) -> U
+        def build<U>(n: Int, f: fn (Int) -> U) -> U
           f(n)
         end
 
-        fn go()
+        def go()
           build(1, fn (x)
             if x > 5
               return x
@@ -610,11 +610,11 @@ fn unit_hint_does_not_pin_a_closure_return() {
 #[test]
 fn block_closure_return_mismatch_under_a_generic_hint_diagnoses() {
     let source = "
-        fn build<U>(n: Int, f: fn (Int) -> U) -> U
+        def build<U>(n: Int, f: fn (Int) -> U) -> U
           f(n)
         end
 
-        fn go() -> Int
+        def go() -> Int
           build(1, fn (x)
             if x > 5
               return \"s\"
@@ -641,7 +641,7 @@ fn closure_body_variant_without_expected_still_diagnoses() {
 #[test]
 fn short_closure_literal_body_widens_into_a_sized_return() {
     let source = "
-        fn pick32(f: fn (Int) -> Int32) -> Int32
+        def pick32(f: fn (Int) -> Int32) -> Int32
           f(1)
         end
 
@@ -655,7 +655,7 @@ fn short_closure_literal_body_widens_into_a_sized_return() {
 #[test]
 fn short_closure_body_widens_into_a_union_return() {
     let source = "
-        fn pick(f: fn (Int) -> Int | String) -> Int | String
+        def pick(f: fn (Int) -> Int | String) -> Int | String
           f(1)
         end
 
@@ -669,7 +669,7 @@ fn short_closure_body_widens_into_a_union_return() {
 #[test]
 fn short_closure_body_does_not_narrow_into_the_expected_return() {
     let source = "
-        fn pick32(f: fn (Int) -> Int32) -> Int32
+        def pick32(f: fn (Int) -> Int32) -> Int32
           f(1)
         end
 

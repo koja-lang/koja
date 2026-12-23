@@ -666,6 +666,50 @@ pub(super) fn closure_param_to_doc(cp: &ClosureParam) -> Doc {
     }
 }
 
+/// True when the head of a block closure prints with no parentheses, as
+/// `fn ->`, `fn x ->`, or `fn _ ->`. A return type, a parameter type,
+/// or a second parameter keeps the parentheses.
+pub(super) fn closure_head_is_bare(
+    params: &[ClosureParam],
+    return_type: Option<&TypeExpr>,
+) -> bool {
+    return_type.is_none()
+        && matches!(
+            params,
+            [] | [ClosureParam::Wildcard { .. }
+                | ClosureParam::Name {
+                    type_expr: None,
+                    ..
+                }]
+        )
+}
+
+/// The head of a block closure, from `fn` through the arrow or the
+/// return type. A closure with no return type prints the head of 0.22,
+/// which ends with the arrow. A closure with a return type keeps the
+/// head from before 0.22, as in `fn (x: Int) -> Int`.
+pub(super) fn closure_head_to_doc(params: &[ClosureParam], return_type: Option<&TypeExpr>) -> Doc {
+    let list = intersperse(
+        params.iter().map(closure_param_to_doc).collect(),
+        text(", "),
+    );
+    if let Some(return_type) = return_type {
+        return concat(vec![
+            text("fn ("),
+            list,
+            text(") -> "),
+            type_expr_to_doc(return_type),
+        ]);
+    }
+    if params.is_empty() {
+        return text("fn ->");
+    }
+    if closure_head_is_bare(params, return_type) {
+        return concat(vec![text("fn "), list, text(" ->")]);
+    }
+    concat(vec![text("fn ("), list, text(") ->")])
+}
+
 /// True for the `keyword ... end` constructs, which always span lines.
 pub(super) fn is_block_expr(expr: &Expr) -> bool {
     matches!(
@@ -682,14 +726,25 @@ pub(super) fn is_block_expr(expr: &Expr) -> bool {
 }
 
 /// Returns `true` if the expression is a closure whose single statement
-/// can render on one line (e.g. `fn (x: Int) -> Int x * 2 end`). A block
-/// or heredoc body always spans lines, so collapsing around it would
-/// fuse the signature with the block header.
+/// can render on one line (e.g. `fn x -> x * 2 end`). A block or heredoc
+/// body always spans lines, so collapsing around it would fuse the
+/// signature with the block header.
+///
+/// A head with parentheses and no return type never collapses. Its
+/// arrow ends the line, so the body cannot read as the return type of
+/// the head from before 0.22.
 pub(super) fn is_inline_closure(expr: &Expr) -> bool {
-    let ExprKind::Closure { body, .. } = &expr.kind else {
+    let ExprKind::Closure {
+        params,
+        return_type,
+        body,
+    } = &expr.kind
+    else {
         return false;
     };
-    matches!(&body[..], [stmt] if !stmt_renders_multiline(stmt))
+    let head_fits_one_line =
+        return_type.is_some() || closure_head_is_bare(params, return_type.as_ref());
+    head_fits_one_line && matches!(&body[..], [stmt] if !stmt_renders_multiline(stmt))
 }
 
 /// Returns `true` if the value survives heredoc form. The renderer trims

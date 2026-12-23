@@ -15,7 +15,7 @@ classify(one).print()
 two: Binary = <<0xAA::8, 0xBB::8>> <> <<>>
 classify(two).print()
 
-fn classify(buffer: Binary) -> Int
+def classify(buffer: Binary) -> Int
   match buffer
     <<b0::8, b1::8, rest: Binary>> -> b0 + b1 + rest.byte_size()
     _ -> -1
@@ -47,7 +47,7 @@ stress(data, 0).print()
 # Repeatedly allocate and drop a tail binding to surface heap corruption
 # from a mis-sized allocation.
 
-fn stress(data: Binary, count: Int) -> Int
+def stress(data: Binary, count: Int) -> Int
   if count > 50
     return count
   end

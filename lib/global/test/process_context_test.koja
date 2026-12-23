@@ -33,11 +33,11 @@ priv struct Probe: Process<(), ProbeMsg, Process.Context>
   remembered: Process.Context = Process.Context.ZERO
   spawned_with: Process.Context = Process.Context.ZERO
 
-  fn start(config: ()) -> Self ! Process.StopReason
+  def start(config: ()) -> Self ! Process.StopReason
     Probe{spawned_with: Process.context()}
   end
 
-  fn handle(self, msg: ProbeMsg, from: Option<ReplyTo<Process.Context>>)
+  def handle(self, msg: ProbeMsg, from: Option<ReplyTo<Process.Context>>)
     -> Process.Step<Self>
 
     match msg
@@ -67,7 +67,7 @@ end
 
 # Calls `Recall` until the timer message has landed, so the test does
 # not race the timer wheel.
-priv fn recall_when_remembered(probe: Ref<ProbeMsg, Process.Context>)
+priv def recall_when_remembered(probe: Ref<ProbeMsg, Process.Context>)
   -> Result<Process.Context, Process.CallError>
 
   attempts = 1000

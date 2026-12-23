@@ -24,7 +24,7 @@ fn nested_struct_and_method_mangle_with_full_path() {
         end
 
         extend Outer.Inner
-          fn doubled(self) -> Int
+          def doubled(self) -> Int
             self.x * 2
           end
         end
@@ -47,7 +47,7 @@ fn nested_protocol_impls_emit_one_method_per_protocol() {
           day: Int
 
           protocol Format
-            fn format_date(self, date: Date) -> String
+            def format_date(self, date: Date) -> String
           end
         end
 
@@ -56,7 +56,7 @@ fn nested_protocol_impls_emit_one_method_per_protocol() {
         end
 
         protocol Clock.Format
-          fn format_clock(self, clock: Clock) -> String
+          def format_clock(self, clock: Clock) -> String
         end
 
         enum ISO8601
@@ -64,18 +64,18 @@ fn nested_protocol_impls_emit_one_method_per_protocol() {
         end
 
         impl Date.Format for ISO8601
-          fn format_date(self, date: Date) -> String
+          def format_date(self, date: Date) -> String
             \"day #{date.day}\"
           end
         end
 
         impl Clock.Format for ISO8601
-          fn format_clock(self, clock: Clock) -> String
+          def format_clock(self, clock: Clock) -> String
             \"hour #{clock.hour}\"
           end
         end
 
-        fn render<F: Date.Format>(date: Date, formatter: F) -> String
+        def render<F: Date.Format>(date: Date, formatter: F) -> String
           formatter.format_date(date)
         end
 

@@ -162,18 +162,18 @@ mod tests {
     #[test]
     fn ranged_changes_apply_in_order() {
         let buffers = Buffers::default();
-        buffers.open(uri(), "fn run\n  1\nend\n".to_string(), 1);
+        buffers.open(uri(), "def run\n  1\nend\n".to_string(), 1);
         let revision = buffers.change(
             &uri(),
             2,
             vec![
                 change(Some(((1, 2), (1, 3))), "42"),
-                change(Some(((0, 3), (0, 6))), "main"),
+                change(Some(((0, 4), (0, 7))), "main"),
             ],
             PositionEncoding::Utf16,
         );
         assert_eq!(revision, Some(1));
-        assert_eq!(text(&buffers), "fn main\n  42\nend\n");
+        assert_eq!(text(&buffers), "def main\n  42\nend\n");
     }
 
     #[test]

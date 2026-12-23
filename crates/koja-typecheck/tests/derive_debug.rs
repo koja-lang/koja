@@ -223,7 +223,7 @@ fn user_supplied_debug_impl_suppresses_synthesis() {
         end
 
         impl Debug for Custom
-          fn format(self) -> String
+          def format(self) -> String
             \"custom\"
           end
         end

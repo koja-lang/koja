@@ -106,7 +106,7 @@ fn param_promotion_emits_alloca_and_initial_store_in_callee() {
     // `alloca` + initial `store` of the incoming param into the
     // slot, followed by a `load` for the body's read.
     let source = "
-        fn id(n: Int) -> Int
+        def id(n: Int) -> Int
           n
         end
 

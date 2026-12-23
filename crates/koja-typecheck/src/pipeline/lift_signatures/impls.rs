@@ -1073,7 +1073,7 @@ fn verify_protocol_conformance(
                      ({context})",
                     function.name,
                 ),
-                "mark it `priv fn` if it is an implementation helper, or declare it \
+                "mark it `priv def` if it is an implementation helper, or declare it \
                  in the type's own body",
                 function.span,
             ));

@@ -8,7 +8,7 @@
 
 struct Rt
   @extern "C"
-  fn koja_rt_live_blocks -> Int64
+  def koja_rt_live_blocks -> Int64
 end
 
 struct Committed
@@ -16,7 +16,7 @@ struct Committed
   waiting: List<Int>
 end
 
-fn admit(state: Result<Committed, String>, caller: Int) -> Committed
+def admit(state: Result<Committed, String>, caller: Int) -> Committed
   match state
     Result.Ok(committed) ->
       committed.waiting = committed.waiting.append(caller)
@@ -31,7 +31,7 @@ end
 # assigns through the bind. Both paths must stay sound. The mutating
 # path detaches, and the read-only path must not double-release the
 # subject's storage.
-fn tally(state: Result<Committed, String>, caller: Int) -> Int
+def tally(state: Result<Committed, String>, caller: Int) -> Int
   match state
     Result.Ok(committed) ->
       if caller > 49
@@ -45,7 +45,7 @@ fn tally(state: Result<Committed, String>, caller: Int) -> Int
   end
 end
 
-fn run(n: Int) -> Int
+def run(n: Int) -> Int
   state: Result<Committed, String> = Result.Ok(Committed{
     tag: "live",
     waiting: [1, 2],

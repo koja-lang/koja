@@ -33,7 +33,7 @@ enum File.Error
   # because `File` calls it to route a code between `File.Error` and
   # `IO.Error`. Not for callers to use.
   @doc false
-  fn from_code(code: Int) -> Option<FileError>
+  def from_code(code: Int) -> Option<FileError>
     # Mirrors `error_kind_code` in `crates/koja-runtime-posix/src/util.rs`.
 
     match code
@@ -51,14 +51,14 @@ enum File.Error
   # Builds the error from the negative value a failed runtime call
   # returns. Public only because `File` calls it. Not for callers to use.
   @doc false
-  fn from_failure(result: Int) -> FileError
+  def from_failure(result: Int) -> FileError
     FileError.from_code_or_unknown(-result)
   end
 
   @doc """
   Returns a human-readable description of the error.
   """
-  fn message(self) -> String
+  def message(self) -> String
     match self
       FileError.AlreadyExists -> "path already exists"
       FileError.DirectoryNotEmpty -> "directory is not empty"
@@ -73,7 +73,7 @@ enum File.Error
 
   # A code above `ERRNO_BASE` is the base plus the raw OS errno of an
   # unmapped cause. A code equal to the base is a failure with no errno.
-  priv fn from_code_or_unknown(code: Int) -> FileError
+  priv def from_code_or_unknown(code: Int) -> FileError
     errno = code > FileError.ERRNO_BASE ? code - FileError.ERRNO_BASE : 0
 
     match FileError.from_code(code)

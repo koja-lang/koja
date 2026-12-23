@@ -10,11 +10,11 @@ use common::{all_instructions, lower_script_source, script_function_names};
 fn overloads_emit_distinct_symbols_and_call_targets() {
     let script = lower_script_source(
         "
-        fn choose(value: Int) -> Int
+        def choose(value: Int) -> Int
           value
         end
 
-        fn choose(left: Int, right: Int) -> Int
+        def choose(left: Int, right: Int) -> Int
           left + right
         end
 
@@ -44,11 +44,11 @@ fn method_overloads_keep_self_in_arity() {
         struct Counter
           value: Int
 
-          fn add(self, value: Int) -> Int
+          def add(self, value: Int) -> Int
             self.value + value
           end
 
-          fn add(self, left: Int, right: Int) -> Int
+          def add(self, left: Int, right: Int) -> Int
             self.value + left + right
           end
         end
@@ -68,7 +68,7 @@ fn method_overloads_keep_self_in_arity() {
 fn default_adapter_and_named_reference_use_selected_arity() {
     let script = lower_script_source(
         "
-        fn add(left: Int, right: Int = 4) -> Int
+        def add(left: Int, right: Int = 4) -> Int
           left + right
         end
 
@@ -87,11 +87,11 @@ fn default_adapter_and_named_reference_use_selected_arity() {
 fn generic_overloads_monomorphize_without_colliding() {
     let script = lower_script_source(
         "
-        fn identity<T>(value: T) -> T
+        def identity<T>(value: T) -> T
           value
         end
 
-        fn identity<T>(first: T, second: T) -> T
+        def identity<T>(first: T, second: T) -> T
           second
         end
 

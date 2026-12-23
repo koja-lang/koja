@@ -64,7 +64,7 @@ use crate::package::{IRPackage, insert_package_function};
 ///
 /// `method_args` carries the method's own type-args when the
 /// template is a method that declares its own type parameters
-/// (e.g. `fn map<U>` on `Option<T>`). Empty for everything else:
+/// (e.g. `def map<U>` on `Option<T>`). Empty for everything else:
 /// struct/enum templates, top-level generic functions, and methods
 /// that only use their enclosing type's params. When non-empty,
 /// monomorphization substitutes the method body twice: once with
@@ -146,7 +146,7 @@ fn drain_synthesized_into_packages(
 }
 
 /// Map every function template's `GlobalRegistryId` to its AST
-/// node. Covers top-level `fn`s, inline methods on builtin, struct,
+/// node. Covers top-level `def`s, inline methods on builtin, struct,
 /// and enum decls, and methods in `impl` / `extend` blocks (the
 /// latter may target another package).
 /// An indexed function template: the AST node plus the path of the

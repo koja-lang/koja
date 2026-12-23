@@ -11,11 +11,11 @@ struct Ponger
 end
 
 impl Process<Ponger, PingMsg, String> for Ponger
-  fn start(config: Ponger) -> Result<Self, StopReason>
+  def start(config: Ponger) -> Result<Self, StopReason>
     Result.Ok(config)
   end
 
-  fn handle(self, msg: PingMsg, from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: PingMsg, from: Option<ReplyTo<String>>) -> Step<Self>
     match msg
       PingMsg.Ping(name) ->
         ReplyTo.reply(from, "pong #{name}")
@@ -40,11 +40,11 @@ struct Coordinator
 end
 
 impl Process<Coordinator, CoordMsg, String> for Coordinator
-  fn start(config: Coordinator) -> Result<Self, StopReason>
+  def start(config: Coordinator) -> Result<Self, StopReason>
     Result.Ok(config)
   end
 
-  fn handle(self, msg: CoordMsg, from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: CoordMsg, from: Option<ReplyTo<String>>) -> Step<Self>
     match msg
       CoordMsg.RunTest ->
         p = spawn Ponger.start(Ponger{label: "ponger"})

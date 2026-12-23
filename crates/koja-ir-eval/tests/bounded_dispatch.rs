@@ -17,7 +17,7 @@ fn bounded_dispatch_returns_concrete_impl_method_value() {
     let value = evaluate_program(&dedent(
         "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point
@@ -25,16 +25,16 @@ fn bounded_dispatch_returns_concrete_impl_method_value() {
         end
 
         impl Greeter for Point
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Point\"
           end
         end
 
-        fn show<T: Greeter>(value: T) -> String
+        def show<T: Greeter>(value: T) -> String
           value.greet()
         end
 
-        fn main -> String
+        def main -> String
           show(Point{x: 1})
         end
         ",
@@ -47,7 +47,7 @@ fn bounded_dispatch_distinct_concrete_args_dispatch_to_distinct_impls() {
     let value = evaluate_program(&dedent(
         "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Point
@@ -55,7 +55,7 @@ fn bounded_dispatch_distinct_concrete_args_dispatch_to_distinct_impls() {
         end
 
         impl Greeter for Point
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Point\"
           end
         end
@@ -65,16 +65,16 @@ fn bounded_dispatch_distinct_concrete_args_dispatch_to_distinct_impls() {
         end
 
         impl Greeter for Tag
-          fn greet(self) -> String
+          def greet(self) -> String
             self.label
           end
         end
 
-        fn show<T: Greeter>(value: T) -> String
+        def show<T: Greeter>(value: T) -> String
           value.greet()
         end
 
-        fn main -> String
+        def main -> String
           a = show(Point{x: 1})
           b = show(Tag{label: \"hi\"})
           a
@@ -93,7 +93,7 @@ fn bounded_dispatch_through_generic_struct_receiver_runs_to_completion() {
     let value = evaluate_program(&dedent(
         "
         protocol Greeter
-          fn greet(self) -> String
+          def greet(self) -> String
         end
 
         struct Bag<T>
@@ -101,16 +101,16 @@ fn bounded_dispatch_through_generic_struct_receiver_runs_to_completion() {
         end
 
         impl Greeter for Bag<T>
-          fn greet(self) -> String
+          def greet(self) -> String
             \"Bag\"
           end
         end
 
-        fn show<T: Greeter>(value: T) -> String
+        def show<T: Greeter>(value: T) -> String
           value.greet()
         end
 
-        fn main -> String
+        def main -> String
           show(Bag{item: 1})
         end
         ",

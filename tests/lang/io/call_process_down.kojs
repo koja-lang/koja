@@ -3,11 +3,11 @@ alias Process.Step
 alias Process.StopReason
 
 struct Mute: Process<(), Int, Int>
-  fn start(config: ()) -> Result<Self, StopReason>
+  def start(config: ()) -> Result<Self, StopReason>
     Result.Ok(Mute{})
   end
 
-  fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
     Step.Continue(self)
   end
 end
@@ -16,17 +16,17 @@ end
 struct Reaper: Process<Ref<Int, Int>, (), ()>
   victim: Ref<Int, Int>
 
-  fn start(victim: Ref<Int, Int>) -> Result<Self, StopReason>
+  def start(victim: Ref<Int, Int>) -> Result<Self, StopReason>
     Result.Ok(Reaper{victim: victim})
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
     self.victim.kill()
     Step.Done(StopReason.Normal)
   end
 end
 
-fn report(label: String, result: Result<Int, CallError>, started: Instant)
+def report(label: String, result: Result<Int, CallError>, started: Instant)
   match result
     Result.Ok(_) ->
       IO.puts("#{label}: wrong reply")
@@ -51,11 +51,11 @@ enum ProbeMsg
 end
 
 struct Probe: Process<(), ProbeMsg, Int>
-  fn start(config: ()) -> Result<Self, StopReason>
+  def start(config: ()) -> Result<Self, StopReason>
     Result.Ok(Probe{})
   end
 
-  fn handle(self, msg: ProbeMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: ProbeMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
     # An already-dead callee resolves immediately, not at the timeout.
     dead = spawn Mute.start(())
     dead.kill()

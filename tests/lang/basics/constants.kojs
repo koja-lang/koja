@@ -29,7 +29,7 @@ const HEADING = Direction.North
 const ORIGIN = Point{x: 0, y: 0}
 const NOTHING: Option<Int> = Option.None
 
-fn direction_name(d: Direction) -> String
+def direction_name(d: Direction) -> String
   match d
     North -> "north"
     South -> "south"
@@ -44,7 +44,7 @@ end
 
 struct Rt
   @extern "C"
-  fn koja_rt_live_blocks -> Int64
+  def koja_rt_live_blocks -> Int64
 end
 
 struct Node
@@ -82,7 +82,7 @@ const ROOT: Outer = Outer{id: 7, inner: Inner{back: Option.None}}
 # A constant that is built at program start reads a static one.
 const PAIR: Node = Node{value: 2, next: Option.Some(LEAF)}
 
-fn depth(node: Node) -> Int
+def depth(node: Node) -> Int
   match node.next
     Option.Some(rest) -> 1 + depth(rest)
     Option.None -> 1
@@ -90,7 +90,7 @@ fn depth(node: Node) -> Int
 end
 
 # A write to a copy leaves the constant as it was.
-fn overwrite -> Int
+def overwrite -> Int
   copy = LEAF
   copy.next = Option.Some(Node{value: 9, next: Option.Some(LEAF)})
   depth(copy) + depth(LEAF)

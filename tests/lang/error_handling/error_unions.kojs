@@ -11,7 +11,7 @@ end
 
 type AppError = ParseError | NetError
 
-fn fetch(ok: Bool) -> String ! NetError
+def fetch(ok: Bool) -> String ! NetError
   if not ok
     fail NetError.Timeout
   end
@@ -19,7 +19,7 @@ fn fetch(ok: Bool) -> String ! NetError
   "1"
 end
 
-fn digit(s: String) -> Int ! ParseError
+def digit(s: String) -> Int ! ParseError
   if s == "1"
     1
   else
@@ -27,12 +27,12 @@ fn digit(s: String) -> Int ! ParseError
   end
 end
 
-fn combined(ok: Bool) -> Int ! AppError
+def combined(ok: Bool) -> Int ! AppError
   body = try fetch(ok)
   try digit(body)
 end
 
-fn route(outcome: Result<Int, AppError>) -> String
+def route(outcome: Result<Int, AppError>) -> String
   match outcome
     Result.Ok(v) ->
       "ok #{v}"
@@ -49,7 +49,7 @@ IO.puts(route(combined(true)))
 IO.puts(route(combined(false)))
 
 # A variant pattern matches through the union in the `Err` payload.
-fn detail(outcome: Result<Int, AppError>) -> String
+def detail(outcome: Result<Int, AppError>) -> String
   match outcome
     Result.Ok(v) -> "ok #{v}"
     Result.Err(ParseError.BadDigit(text)) -> "bad digit #{text}"
@@ -63,7 +63,7 @@ IO.puts(detail(Result.Err(ParseError.BadDigit("x"))))
 
 # `try` and `fail` inside a closure target the closure's own
 # Result return type.
-fn via_closure(n: Int) -> Int ! NetError
+def via_closure(n: Int) -> Int ! NetError
   doubled =
     fn (m: Int) -> Result<Int, NetError>
       if m > 10

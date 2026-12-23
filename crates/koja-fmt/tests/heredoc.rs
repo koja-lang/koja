@@ -41,7 +41,7 @@ fn first_string_value(source: &str) -> String {
 fn heredoc_broken_opener_round_trips() {
     assert_unchanged(
         r#"
-        fn scaffold -> String
+        def scaffold -> String
           content =
             """
             line one
@@ -58,7 +58,7 @@ fn heredoc_broken_opener_round_trips() {
 fn heredoc_glued_opener_round_trips() {
     assert_unchanged(
         r#"
-        fn scaffold -> String
+        def scaffold -> String
           content = """
           line one
           line two
@@ -110,7 +110,7 @@ fn heredoc_blank_lines_and_trailing_newline_round_trip() {
 fn heredoc_interpolation_round_trips() {
     assert_unchanged(
         r#"
-        fn greet(name: String) -> String
+        def greet(name: String) -> String
           """
           hello #{name}
           bye
@@ -126,7 +126,7 @@ fn heredoc_quotes_round_trip() {
     // run keeps its escaped third quote.
     assert_unchanged(
         r#"
-        fn f -> String
+        def f -> String
           """
           say "hi"
           a quoted run: ""\"
@@ -140,7 +140,7 @@ fn heredoc_quotes_round_trip() {
 fn heredoc_sole_call_argument_hugs() {
     assert_unchanged(
         r#"
-        fn f
+        def f
           IO.puts("""
           hello
           """)
@@ -151,7 +151,7 @@ fn heredoc_sole_call_argument_hugs() {
     // An exploded sole-heredoc argument list collapses to the hug.
     assert_fmt(
         r#"
-        fn f
+        def f
           IO.puts(
             """
             hello
@@ -160,7 +160,7 @@ fn heredoc_sole_call_argument_hugs() {
         end
         "#,
         r#"
-        fn f
+        def f
           IO.puts("""
           hello
           """)

@@ -8,7 +8,7 @@ fn wrapped_chain_in_statement_position_hangs_two() {
     // its continuation lines two past the statement start.
     assert_unchanged(
         r#"
-        fn f(text: String) -> Bool
+        def f(text: String) -> Bool
           text.contains?("-----BEGIN PRIVATE KEY-----")
             or text.contains?("-----BEGIN RSA PRIVATE KEY-----")
             or text.contains?("-----BEGIN EC PRIVATE KEY-----")
@@ -21,12 +21,12 @@ fn wrapped_chain_in_statement_position_hangs_two() {
 fn method_chain_short_stays_inline() {
     assert_fmt(
         r#"
-        fn f -> String
+        def f -> String
           "hello".upcase().trim()
         end
         "#,
         r#"
-        fn f -> String
+        def f -> String
           "hello".upcase().trim()
         end
         "#,
@@ -37,13 +37,13 @@ fn method_chain_short_stays_inline() {
 fn method_chain_long_breaks_per_call() {
     assert_fmt(
         r#"
-        fn build -> String
+        def build -> String
           sb = StringBuilder.new().add("GET").add(" ").add("/index.html").add(" HTTP/1.1\r\n").add("Host: ").add("example.com").add("\r\n")
           sb.build()
         end
         "#,
         r#"
-        fn build -> String
+        def build -> String
           sb =
             StringBuilder.new()
             .add("GET")
@@ -63,12 +63,12 @@ fn method_chain_long_breaks_per_call() {
 fn returned_chain_hangs_its_links() {
     assert_fmt(
         r#"
-        fn build -> String
+        def build -> String
           StringBuilder.new().add("GET").add(" ").add("/index.html").add(" HTTP/1.1\r\n").add("Host: ").add("example.com").build()
         end
         "#,
         r#"
-        fn build -> String
+        def build -> String
           StringBuilder.new()
             .add("GET")
             .add(" ")
@@ -86,13 +86,13 @@ fn returned_chain_hangs_its_links() {
 fn assigned_chain_with_broken_anchor_keeps_links_flush() {
     assert_fmt(
         r#"
-        fn f(settings: Settings) -> DbConfig
+        def f(settings: Settings) -> DbConfig
           db_config = DbConfig.new(settings.database.host, settings.database.port, settings.database.user, settings.database.name).with_password(settings.database.password).with_statement_cache_size(settings.database.statement_cache)
           db_config
         end
         "#,
         r#"
-        fn f(settings: Settings) -> DbConfig
+        def f(settings: Settings) -> DbConfig
           db_config =
             DbConfig.new(
               settings.database.host,
@@ -112,13 +112,13 @@ fn assigned_chain_with_broken_anchor_keeps_links_flush() {
 fn assigned_chain_that_fits_after_equals_stays_whole() {
     assert_fmt(
         r#"
-        fn f(settings: Settings) -> String
+        def f(settings: Settings) -> String
           connection_string = settings.database_url.trim().downcase().replace("postgresql", "postgres")
           connection_string
         end
         "#,
         r#"
-        fn f(settings: Settings) -> String
+        def f(settings: Settings) -> String
           connection_string =
             settings.database_url.trim().downcase().replace("postgresql", "postgres")
           connection_string
@@ -131,13 +131,13 @@ fn assigned_chain_that_fits_after_equals_stays_whole() {
 fn assigned_single_continuation_keeps_the_hug() {
     assert_fmt(
         r#"
-        fn f(settings: Config) -> DbConfig
+        def f(settings: Config) -> DbConfig
           config = DbConfig.new(settings.db_host, settings.db_port, settings.db_user, settings.db_name).with_password(settings.db_password)
           config
         end
         "#,
         r#"
-        fn f(settings: Config) -> DbConfig
+        def f(settings: Config) -> DbConfig
           config = DbConfig.new(
             settings.db_host,
             settings.db_port,
@@ -173,12 +173,12 @@ fn single_continuation_call_hugs_broken_args() {
     // dropping it onto its own line.
     assert_fmt(
         r#"
-        fn f(settings: Config) -> DbConfig
+        def f(settings: Config) -> DbConfig
           DbConfig.new(settings.db_host, settings.db_port, settings.db_user, settings.db_name).with_password(settings.db_password)
         end
         "#,
         r#"
-        fn f(settings: Config) -> DbConfig
+        def f(settings: Config) -> DbConfig
           DbConfig.new(
             settings.db_host,
             settings.db_port,
@@ -196,12 +196,12 @@ fn single_continuation_call_breaks_at_dot_when_anchor_fits() {
     // chain still breaks at the dot.
     assert_fmt(
         r#"
-        fn f(settings: Config) -> DbConfig
+        def f(settings: Config) -> DbConfig
           DbConfig.new(settings.db_host, settings.db_port).with_password(settings.extremely_long_database_password_field)
         end
         "#,
         r#"
-        fn f(settings: Config) -> DbConfig
+        def f(settings: Config) -> DbConfig
           DbConfig.new(settings.db_host, settings.db_port)
             .with_password(settings.extremely_long_database_password_field)
         end
@@ -213,7 +213,7 @@ fn single_continuation_call_breaks_at_dot_when_anchor_fits() {
 fn method_chain_block_gets_spacing() {
     assert_fmt(
         r#"
-        fn build(body: String) -> String
+        def build(body: String) -> String
           sb = StringBuilder.new().add("GET / HTTP/1.1\r\n").add("Host: example.com\r\n").add("\r\n")
           if not body.empty?()
             sb = sb.add(body)
@@ -222,7 +222,7 @@ fn method_chain_block_gets_spacing() {
         end
         "#,
         r#"
-        fn build(body: String) -> String
+        def build(body: String) -> String
           sb =
             StringBuilder.new()
             .add("GET / HTTP/1.1\r\n")
@@ -246,12 +246,12 @@ fn depth_two_chain_breaks_at_dots() {
     // closure argument is hugged rather than exploded.
     assert_fmt(
         r#"
-        fn run_user(args: List<String>) -> Result<String, String>
+        def run_user(args: List<String>) -> Result<String, String>
           require_arg(args, "<login>").map(login -> GitHub.user(login)).map_err(e -> render_error(e))
         end
         "#,
         r#"
-        fn run_user(args: List<String>) -> Result<String, String>
+        def run_user(args: List<String>) -> Result<String, String>
           require_arg(args, "<login>")
             .map(login -> GitHub.user(login))
             .map_err(e -> render_error(e))

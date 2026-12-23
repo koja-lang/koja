@@ -43,11 +43,11 @@ fn local_protocol_for_foreign_builtin_records_conformance() {
     let checked = typecheck_script(&dedent(
         "
         protocol Encodable
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
         end
 
         impl Encodable for String
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
             self
           end
         end
@@ -71,16 +71,16 @@ fn bound_discharged_by_cross_package_conformance() {
     typecheck_script(&dedent(
         "
         protocol Encodable
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
         end
 
         impl Encodable for String
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
             self
           end
         end
 
-        fn render<T: Encodable>(value: T) -> String
+        def render<T: Encodable>(value: T) -> String
           value.to_wire()
         end
 
@@ -94,11 +94,11 @@ fn bare_dot_call_resolves_on_foreign_conformance() {
     typecheck_script(&dedent(
         "
         protocol Encodable
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
         end
 
         impl Encodable for String
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
             self
           end
         end
@@ -119,10 +119,10 @@ fn foreign_protocol_for_foreign_type_conforms() {
                 "lib.koja",
                 "
                 protocol Marked
-                  fn marked?(self) -> Bool
+                  def marked?(self) -> Bool
                 end
 
-                fn any_marked?<T: Marked>(value: T) -> Bool
+                def any_marked?<T: Marked>(value: T) -> Bool
                   value.marked?()
                 end
                 ",
@@ -132,7 +132,7 @@ fn foreign_protocol_for_foreign_type_conforms() {
                 "main.kojs",
                 "
                 impl Lib.Marked for String
-                  fn marked?(self) -> Bool
+                  def marked?(self) -> Bool
                     true
                   end
                 end
@@ -167,11 +167,11 @@ fn duplicate_conformance_across_packages_diagnosed() {
                 "liba.koja",
                 "
                 protocol Marked
-                  fn tag(self) -> String
+                  def tag(self) -> String
                 end
 
                 impl Marked for LibB.Point
-                  fn tag(self) -> String
+                  def tag(self) -> String
                     \"from LibA\"
                   end
                 end
@@ -186,7 +186,7 @@ fn duplicate_conformance_across_packages_diagnosed() {
                 end
 
                 impl LibA.Marked for Point
-                  fn tag(self) -> String
+                  def tag(self) -> String
                     \"from LibB\"
                   end
                 end
@@ -206,11 +206,11 @@ fn foreign_generic_concrete_instantiation_conforms() {
     let checked = typecheck_script(&dedent(
         "
         protocol Encodable
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
         end
 
         impl Encodable for List<Int>
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
             \"list\"
           end
         end
@@ -243,16 +243,16 @@ fn bound_matches_only_the_conforming_instantiation() {
     typecheck_script(&dedent(
         "
         protocol Encodable
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
         end
 
         impl Encodable for List<Int>
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
             \"list\"
           end
         end
 
-        fn render<T: Encodable>(value: T) -> String
+        def render<T: Encodable>(value: T) -> String
           value.to_wire()
         end
 
@@ -266,16 +266,16 @@ fn bound_rejects_the_other_instantiation() {
     assert_script_fails_with(
         "
         protocol Encodable
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
         end
 
         impl Encodable for List<Int>
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
             \"list\"
           end
         end
 
-        fn render<T: Encodable>(value: T) -> String
+        def render<T: Encodable>(value: T) -> String
           value.to_wire()
         end
 
@@ -291,7 +291,7 @@ fn parameterized_stdlib_conformance_matches_every_instantiation() {
     // parameterized, so any instantiation discharges the bound.
     typecheck_script(&dedent(
         "
-        fn show<T: Debug>(value: T) -> String
+        def show<T: Debug>(value: T) -> String
           value.format()
         end
 
@@ -308,16 +308,16 @@ fn foreign_parameterized_target_accepted_as_blanket() {
     typecheck_script(&dedent(
         "
         protocol Encodable
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
         end
 
         impl Encodable for List<T>
-          fn to_wire(self) -> String
+          def to_wire(self) -> String
             \"list\"
           end
         end
 
-        fn render<T: Encodable>(value: T) -> String
+        def render<T: Encodable>(value: T) -> String
           value.to_wire()
         end
 
@@ -335,11 +335,11 @@ fn mixed_target_args_rejected() {
             "main.kojs",
             "
             protocol Encodable
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
             end
 
             impl Encodable for Map<String, V>
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
                 \"map\"
               end
             end
@@ -359,17 +359,17 @@ fn duplicate_concrete_instantiation_diagnosed() {
             "main.kojs",
             "
             protocol Encodable
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
             end
 
             impl Encodable for List<Int>
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
                 \"one\"
               end
             end
 
             impl Encodable for List<Int>
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
                 \"two\"
               end
             end
@@ -390,11 +390,11 @@ fn duplicate_concrete_instantiation_across_packages_diagnosed() {
                 "lib.koja",
                 "
                 protocol Encodable
-                  fn to_wire(self) -> String
+                  def to_wire(self) -> String
                 end
 
                 impl Encodable for List<Int>
-                  fn to_wire(self) -> String
+                  def to_wire(self) -> String
                     \"from Lib\"
                   end
                 end
@@ -405,7 +405,7 @@ fn duplicate_concrete_instantiation_across_packages_diagnosed() {
                 "main.kojs",
                 "
                 impl Lib.Encodable for List<Int>
-                  fn to_wire(self) -> String
+                  def to_wire(self) -> String
                     \"from app\"
                   end
                 end
@@ -431,17 +431,17 @@ fn distinct_instantiations_coexist_as_facts_but_collide_on_method_names() {
             "main.kojs",
             "
             protocol Encodable
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
             end
 
             impl Encodable for List<Int>
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
                 \"ints\"
               end
             end
 
             impl Encodable for List<String>
-              fn to_wire(self) -> String
+              def to_wire(self) -> String
                 \"strings\"
               end
             end
@@ -481,11 +481,11 @@ fn foreign_priv_target_rejected() {
                 "main.kojs",
                 "
                 protocol Encodable
-                  fn to_wire(self) -> String
+                  def to_wire(self) -> String
                 end
 
                 impl Encodable for Lib.Hidden
-                  fn to_wire(self) -> String
+                  def to_wire(self) -> String
                     \"hidden\"
                   end
                 end
@@ -510,11 +510,11 @@ fn same_named_methods_from_two_packages_collide() {
                 "liba.koja",
                 "
                 protocol Wire
-                  fn tag(self) -> String
+                  def tag(self) -> String
                 end
 
                 impl Wire for String
-                  fn tag(self) -> String
+                  def tag(self) -> String
                     \"wire\"
                   end
                 end
@@ -525,11 +525,11 @@ fn same_named_methods_from_two_packages_collide() {
                 "libb.koja",
                 "
                 protocol Label
-                  fn tag(self) -> String
+                  def tag(self) -> String
                 end
 
                 impl Label for String
-                  fn tag(self) -> String
+                  def tag(self) -> String
                     \"label\"
                   end
                 end

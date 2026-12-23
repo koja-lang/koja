@@ -21,7 +21,7 @@ fn libm_call_resolves_through_the_loader() {
     let source = "
         @extern \"C\"
         @link \"m\"
-        fn cos(x: Float64) -> Float64
+        def cos(x: Float64) -> Float64
 
         cos(0.0)
         ";
@@ -38,7 +38,7 @@ fn libc_call_resolves_through_the_running_process() {
     // truncates it to the declared `Int32`.
     let source = "
         @extern \"C\"
-        fn abs(x: Int32) -> Int32
+        def abs(x: Int32) -> Int32
 
         abs(-7)
         ";
@@ -52,7 +52,7 @@ fn non_finite_float_return_panics_like_llvm() {
     let source = "
         @extern \"C\"
         @link \"m\"
-        fn log(x: Float64) -> Float64
+        def log(x: Float64) -> Float64
 
         log(0.0)
         ";
@@ -70,9 +70,9 @@ fn non_finite_float_return_panics_like_llvm() {
 fn calling_unresolvable_extern_surfaces_extern_unresolved() {
     let source = "
         @extern \"C\"
-        fn koja_no_such_symbol_anywhere -> Int32
+        def koja_no_such_symbol_anywhere -> Int32
 
-        fn driver -> Int32
+        def driver -> Int32
           koja_no_such_symbol_anywhere()
         end
 
@@ -106,7 +106,7 @@ fn declaring_but_not_calling_an_unresolvable_extern_evaluates_normally() {
     let source = "
         @extern \"C\"
         @link \"koja_no_such_library\"
-        fn missing(x: Int32) -> Int32
+        def missing(x: Int32) -> Int32
 
         7
         ";
@@ -121,9 +121,9 @@ fn extern_error_message_names_the_library_and_the_llvm_backend() {
     let source = "
         @extern \"C\"
         @link \"koja_no_such_library:host_now\"
-        fn host_now -> Int64
+        def host_now -> Int64
 
-        fn driver -> Int64
+        def driver -> Int64
           host_now()
         end
 

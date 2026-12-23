@@ -76,7 +76,7 @@ impl<'a> TypeParamScope<'a> {
 
     /// Walk innermost-out and return the first owner whose kind owns
     /// a `Self` (protocols, structs, enums). Functions are skipped:
-    /// `Self` inside a top-level / inline `fn` looks past it to the
+    /// `Self` inside a top-level / inline `def` looks past it to the
     /// enclosing receiver.
     pub(crate) fn self_owner(&self) -> &'a [GlobalRegistryId] {
         self.owners
@@ -215,9 +215,9 @@ pub(super) fn resolve_return_signature(
 /// resolves to its implicit slot-0 type-param (protocols register
 /// with `["Self", ...declared]`). A struct/enum owner resolves to
 /// the type itself with each of its type-params projected as
-/// [`Resolution::TypeParam`] anchors so `fn make() -> Self` on
+/// [`Resolution::TypeParam`] anchors so `def make() -> Self` on
 /// `struct Pair<T, U>` reads as `Pair<T, U>`. Functions are skipped:
-/// `Self` inside a generic `fn` looks past the fn to its
+/// `Self` inside a generic `def` looks past the function to its
 /// enclosing struct/enum/impl.
 fn resolve_self(
     span: Span,

@@ -1,6 +1,6 @@
 //! `priv` visibility enforcement at reference sites.
 //!
-//! Two enforcement seams are pinned here. At call sites, every `priv fn`
+//! Two enforcement seams are pinned here. At call sites, every `priv def`
 //! carries a [`VisibilityScope`] in the registry (top-level `->`
 //! `PackagePrivate`, method `->` `TypePrivate(owner)`), and bare /
 //! method call resolution rejects callers that fall outside that
@@ -13,7 +13,7 @@
 //! same-package private type) is pinned at the end.
 //!
 //! Everything runs in script mode so use-site statements sit at top
-//! level without `fn main` wrappers. The enforcement seams live in
+//! level without `def main` wrappers. The enforcement seams live in
 //! collect / lift / resolve, which are mode-agnostic.
 //!
 //! [`VisibilityScope`]: koja_typecheck::registry::VisibilityScope
@@ -46,7 +46,7 @@ fn assert_private_reference_rejected(failure: &CheckFailure, kind_label: &str, i
 fn top_level_priv_callable_from_same_file() {
     typecheck_script(&dedent(
         "
-        priv fn double(x: Int) -> Int
+        priv def double(x: Int) -> Int
           x * 2
         end
 
@@ -62,7 +62,7 @@ fn top_level_priv_callable_across_files_in_same_package() {
             (
                 "helper.koja",
                 "
-            priv fn double(x: Int) -> Int
+            priv def double(x: Int) -> Int
               x * 2
             end
             ",
@@ -83,14 +83,14 @@ fn top_level_priv_callable_across_files_in_same_package() {
 fn top_level_priv_callable_from_method_in_same_package() {
     typecheck_script(&dedent(
         "
-        priv fn double(x: Int) -> Int
+        priv def double(x: Int) -> Int
           x * 2
         end
 
         struct Counter
           value: Int
 
-          fn boosted(self) -> Int
+          def boosted(self) -> Int
             double(self.value)
           end
         end
@@ -107,11 +107,11 @@ fn priv_method_callable_from_sibling_method_in_decl_block() {
         struct Counter
           value: Int
 
-          fn next(self) -> Int
+          def next(self) -> Int
             self.tick() + 1
           end
 
-          priv fn tick(self) -> Int
+          priv def tick(self) -> Int
             self.value + 1
           end
         end
@@ -123,7 +123,7 @@ fn priv_method_callable_from_sibling_method_in_decl_block() {
 
 #[test]
 fn priv_method_callable_across_impl_blocks_on_same_type() {
-    // `priv fn helper` is declared inside the struct decl, but the
+    // `priv def helper` is declared inside the struct decl, but the
     // calling method lives in a separate `impl Counter` block. Both
     // register under `TestApp.Counter`, so the visibility scope
     // covers both blocks.
@@ -132,13 +132,13 @@ fn priv_method_callable_across_impl_blocks_on_same_type() {
         struct Counter
           value: Int
 
-          priv fn helper(self) -> Int
+          priv def helper(self) -> Int
             self.value * 2
           end
         end
 
         extend Counter
-          fn doubled(self) -> Int
+          def doubled(self) -> Int
             self.helper()
           end
         end
@@ -155,13 +155,13 @@ fn priv_method_rejected_from_another_type() {
         struct Counter
           value: Int
 
-          priv fn helper(self) -> Int
+          priv def helper(self) -> Int
             self.value * 2
           end
         end
 
         struct Probe
-          fn poke -> Int
+          def poke -> Int
             Counter { value: 1 }.helper()
           end
         end
@@ -182,7 +182,7 @@ fn priv_method_rejected_from_top_level_code() {
         struct Counter
           value: Int
 
-          priv fn helper(self) -> Int
+          priv def helper(self) -> Int
             self.value * 2
           end
         end
@@ -207,7 +207,7 @@ fn priv_struct_usable_across_files_in_same_package() {
               value: Int
             end
 
-            priv fn bump(c: Counter) -> Counter
+            priv def bump(c: Counter) -> Counter
               Counter{value: c.value + 1}
             end
             ",
@@ -287,7 +287,7 @@ fn priv_type_alias_usable_across_files_in_same_package() {
             (
                 "main.kojs",
                 "
-            priv fn name_of(p: Pet) -> String
+            priv def name_of(p: Pet) -> String
               match p
                 c: Cat -> c.name
                 d: Dog -> d.name
@@ -311,7 +311,7 @@ fn priv_protocol_implementable_in_same_package() {
                 "lib.koja",
                 "
             priv protocol Marked
-              fn mark(self) -> Int
+              def mark(self) -> Int
             end
             ",
             ),
@@ -323,7 +323,7 @@ fn priv_protocol_implementable_in_same_package() {
             end
 
             impl Marked for Point
-              fn mark(self) -> Int
+              def mark(self) -> Int
                 self.x
               end
             end
@@ -343,7 +343,7 @@ const LIB_DECLS: &str = "
     priv struct Hidden
       value: Int
 
-      fn make -> Hidden
+      def make -> Hidden
         Hidden{value: 1}
       end
     end
@@ -356,7 +356,7 @@ const LIB_DECLS: &str = "
     priv type Secret = Int
 
     priv protocol Marked
-      fn mark(self) -> Int
+      def mark(self) -> Int
     end
 
     struct Open
@@ -388,7 +388,7 @@ fn priv_struct_construction_rejected_cross_package() {
 fn priv_struct_in_signature_rejected_cross_package() {
     let failure = check_lib_and_app(
         "
-        fn probe(h: Lib.Hidden) -> Int
+        def probe(h: Lib.Hidden) -> Int
           h.value
         end
         ",
@@ -420,7 +420,7 @@ fn priv_static_receiver_rejected_cross_package() {
 fn priv_type_alias_rejected_cross_package() {
     let failure = check_lib_and_app(
         "
-        fn probe(s: Lib.Secret) -> Int
+        def probe(s: Lib.Secret) -> Int
           0
         end
         ",
@@ -438,7 +438,7 @@ fn priv_protocol_impl_rejected_cross_package() {
         end
 
         impl Lib.Marked for Point
-          fn mark(self) -> Int
+          def mark(self) -> Int
             self.x
           end
         end
@@ -460,7 +460,7 @@ fn priv_extend_target_rejected_cross_package() {
     let failure = check_lib_and_app(
         "
         extend Lib.Hidden
-          fn poke(self) -> Int
+          def poke(self) -> Int
             self.value
           end
         end
@@ -478,7 +478,7 @@ fn priv_struct_pattern_rejected_cross_package() {
     // gate fires alongside the subject-mismatch diagnostic.
     let failure = check_lib_and_app(
         "
-        fn probe(x: Int) -> Int
+        def probe(x: Int) -> Int
           match x
             Lib.Hidden{value: v} -> v
           end
@@ -508,7 +508,7 @@ fn public_fn_param_of_priv_struct_leaks() {
           value: Int
         end
 
-        fn probe(h: Hidden) -> Int
+        def probe(h: Hidden) -> Int
           h.value
         end
         ",
@@ -528,7 +528,7 @@ fn public_fn_return_of_priv_struct_leaks() {
           value: Int
         end
 
-        fn make -> Hidden
+        def make -> Hidden
           Hidden{value: 1}
         end
         ",
@@ -548,7 +548,7 @@ fn public_fn_generic_arg_of_priv_struct_leaks() {
           value: Int
         end
 
-        fn find -> Option<Hidden>
+        def find -> Option<Hidden>
           Option.None
         end
         ",
@@ -626,7 +626,7 @@ fn public_protocol_method_of_priv_struct_leaks() {
         end
 
         protocol Producer
-          fn produce(self) -> Hidden
+          def produce(self) -> Hidden
         end
         ",
     ));
@@ -660,10 +660,10 @@ fn public_fn_bound_on_priv_protocol_leaks() {
     let failure = typecheck_script_fail(&dedent(
         "
         priv protocol Marked
-          fn mark(self) -> Int
+          def mark(self) -> Int
         end
 
-        fn tally<T: Marked>(x: T) -> Int
+        def tally<T: Marked>(x: T) -> Int
           x.mark()
         end
         ",
@@ -684,10 +684,10 @@ fn public_fn_parameterized_bound_on_priv_type_leaks() {
         end
 
         protocol Source<T>
-          fn first(self) -> T
+          def first(self) -> T
         end
 
-        fn tally<E: Source<Hidden>>(source: E) -> Int
+        def tally<E: Source<Hidden>>(source: E) -> Int
           0
         end
         ",
@@ -707,7 +707,7 @@ fn priv_fn_may_mention_priv_type() {
           value: Int
         end
 
-        priv fn bump(h: Hidden) -> Hidden
+        priv def bump(h: Hidden) -> Hidden
           Hidden{value: h.value + 1}
         end
 
@@ -726,11 +726,11 @@ fn public_method_on_priv_type_may_mention_it() {
         priv struct Hidden
           value: Int
 
-          fn make -> Hidden
+          def make -> Hidden
             Hidden{value: 1}
           end
 
-          fn doubled(self) -> Hidden
+          def doubled(self) -> Hidden
             Hidden{value: self.value * 2}
           end
         end

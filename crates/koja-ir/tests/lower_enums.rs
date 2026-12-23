@@ -255,7 +255,7 @@ fn inline_static_method_on_enum_lowers_into_package_function_map() {
           Red
           Blue
 
-          fn primary -> Color
+          def primary -> Color
             Color.Red
           end
         end
@@ -279,7 +279,7 @@ fn impl_block_on_enum_lowers_static_method_into_package_function_map() {
         end
 
         extend Color
-          fn primary -> Color
+          def primary -> Color
             Color.Red
           end
         end
@@ -301,7 +301,7 @@ fn static_method_call_on_enum_emits_call_against_qualified_symbol() {
           Red
           Blue
 
-          fn primary -> Color
+          def primary -> Color
             Color.Red
           end
         end

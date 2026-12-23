@@ -20,11 +20,11 @@ struct Echo
 end
 
 impl Process<(), EchoMsg, Process.Context> for Echo
-  fn start(config: ()) -> Result<Self, StopReason>
+  def start(config: ()) -> Result<Self, StopReason>
     Result.Ok(Echo{spawned_with: Process.context()})
   end
 
-  fn handle(self, msg: EchoMsg, from: Option<ReplyTo<Process.Context>>)
+  def handle(self, msg: EchoMsg, from: Option<ReplyTo<Process.Context>>)
     -> Step<Self>
 
     match msg
@@ -36,13 +36,13 @@ impl Process<(), EchoMsg, Process.Context> for Echo
   end
 end
 
-fn describe(context: Process.Context) -> String
+def describe(context: Process.Context) -> String
   span = context.span == 0 ? "none" : "set"
   trace = context.trace_hi == 0 and context.trace_lo == 0 ? "none" : "set"
   "sampled=#{context.sampled?()} span=#{span} trace=#{trace}"
 end
 
-fn ask(echo: Ref<EchoMsg, Process.Context>, msg: EchoMsg) -> Process.Context
+def ask(echo: Ref<EchoMsg, Process.Context>, msg: EchoMsg) -> Process.Context
   match echo.call(msg, 5000)
     Result.Ok(context) -> context
     Result.Err(error) -> Process.Context.ZERO

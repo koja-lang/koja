@@ -1,13 +1,13 @@
 struct NumberTest
-  priv fn to_int(text: String) -> Result<Int, NumericConversionError>
+  priv def to_int(text: String) -> Result<Int, NumericConversionError>
     Number{text: text}.to_int()
   end
 
-  priv fn to_float(text: String) -> Result<Float, NumericConversionError>
+  priv def to_float(text: String) -> Result<Float, NumericConversionError>
     Number{text: text}.to_float()
   end
 
-  priv fn equal?(left: String, right: String) -> Bool
+  priv def equal?(left: String, right: String) -> Bool
     Number{text: left} == Number{text: right}
   end
 

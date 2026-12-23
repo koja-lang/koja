@@ -181,7 +181,7 @@ test "Error.message describes each cause"
   assert Error.Timeout.message() == "request timed out"
 end
 
-priv fn expect_body_too_large(
+priv def expect_body_too_large(
   result: Result<Response, Error | SocketError | IOError | TLSError>,
 ) ! Test.Failure
 
@@ -193,7 +193,7 @@ priv fn expect_body_too_large(
   end
 end
 
-priv fn expect_invalid_url(url: String, expected: String) ! Test.Failure
+priv def expect_invalid_url(url: String, expected: String) ! Test.Failure
   match request(Method.Get, url, Headers.new(), "")
     Result.Err(Error.InvalidUrl(message)) -> assert message.contains?(expected)
     Result.Err(http_error: Error) ->
@@ -204,7 +204,7 @@ priv fn expect_invalid_url(url: String, expected: String) ! Test.Failure
   end
 end
 
-priv fn expect_response(
+priv def expect_response(
   result: Result<Response, Error | SocketError | IOError | TLSError>,
 ) -> Response ! Test.Failure
 
@@ -214,7 +214,7 @@ priv fn expect_response(
   end
 end
 
-priv fn failure_text(error: Error | SocketError | IOError | TLSError) -> String
+priv def failure_text(error: Error | SocketError | IOError | TLSError) -> String
   match error
     http_error: Error -> http_error.message()
     socket_error: SocketError -> socket_error.message()
@@ -223,7 +223,7 @@ priv fn failure_text(error: Error | SocketError | IOError | TLSError) -> String
   end
 end
 
-priv fn finish_server(
+priv def finish_server(
   listener: TCPListener,
   server: Ref<(), Result<Request, String>>,
 ) -> Request ! Test.Failure
@@ -243,13 +243,13 @@ end
 
 # A limit for a test that moves 16 MiB, which takes seconds on the
 # interpreter.
-priv fn long_patience -> Option<Duration>
+priv def long_patience -> Option<Duration>
   Option.Some(Duration.new(30, Duration.Unit.Seconds))
 end
 
 # Returns a body that is one byte larger than the 16 MiB limit of the
 # client.
-priv fn oversized_body -> Binary
+priv def oversized_body -> Binary
   body = <<120>>
   doubled = 0
 
@@ -262,11 +262,11 @@ priv fn oversized_body -> Binary
 end
 
 # A limit long enough that only a broken test reaches it.
-priv fn patience -> Option<Duration>
+priv def patience -> Option<Duration>
   Option.Some(Duration.new(5, Duration.Unit.Seconds))
 end
 
-priv fn read_request(socket: TCPSocket, buffer: Binary)
+priv def read_request(socket: TCPSocket, buffer: Binary)
   -> Result<Request, String>
 
   match whole_request(buffer)
@@ -293,7 +293,7 @@ end
 
 # Accepts one connection and reads one request. With a reply, writes
 # it and closes. With no reply, waits until the client closes.
-priv fn serve_once(listener: TCPListener, reply: Option<Binary>)
+priv def serve_once(listener: TCPListener, reply: Option<Binary>)
   -> Result<Request, String>
 
   socket =
@@ -323,7 +323,7 @@ priv fn serve_once(listener: TCPListener, reply: Option<Binary>)
   request
 end
 
-priv fn start_server(port: Int, reply: Option<Binary>)
+priv def start_server(port: Int, reply: Option<Binary>)
   -> (TCPListener, Ref<(), Result<Request, String>>) ! Test.Failure
 
   addr = SocketAddress{ip: IPAddress.LOOPBACK, port: port}

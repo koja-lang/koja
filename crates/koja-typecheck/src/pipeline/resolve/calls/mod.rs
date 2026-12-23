@@ -986,7 +986,7 @@ fn check_callee_visibility(
                         entry.identifier, resolver.package,
                     ),
                     format!(
-                        "`{}` is `priv fn`, callable only from package `{}`",
+                        "`{}` is `priv def`, callable only from package `{}`",
                         entry.identifier,
                         entry.identifier.package(),
                     ),
@@ -1008,7 +1008,7 @@ fn check_callee_visibility(
                         entry.identifier,
                     ),
                     format!(
-                        "`{}` is `priv fn`, callable only from methods on `{owner_label}`",
+                        "`{}` is `priv def`, callable only from methods on `{owner_label}`",
                         entry.identifier,
                     ),
                     call_span,
@@ -1310,7 +1310,7 @@ fn synthesize_local_call_params(fn_params: &[ResolvedType]) -> Vec<ResolvedParam
 #[cfg(test)]
 mod tests {
     //! Unit coverage for [`callee_is_visible`], the pure half of the
-    //! `priv fn` enforcement. Integration coverage lives in
+    //! `priv def` enforcement. Integration coverage lives in
     //! `tests/visibility.rs`. The cases here pin the decision matrix
     //! at the smallest possible API surface, including the
     //! cross-package `PackagePrivate` rejection path.

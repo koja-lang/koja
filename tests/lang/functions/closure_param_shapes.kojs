@@ -7,19 +7,19 @@ struct Point
   y: Int
 end
 
-fn apply_point(p: Point, f: (Point -> Int)) -> Int
+def apply_point(p: Point, f: (Point -> Int)) -> Int
   f(p)
 end
 
-fn apply_f32(x: Float32, f: (Float32 -> Float32)) -> Float32
+def apply_f32(x: Float32, f: (Float32 -> Float32)) -> Float32
   f(x)
 end
 
-fn apply_pair(pair: (Int, Bool), f: ((Int, Bool) -> Int)) -> Int
+def apply_pair(pair: (Int, Bool), f: ((Int, Bool) -> Int)) -> Int
   f(pair)
 end
 
-fn make_point(x: Int, f: (Int -> Point)) -> Point
+def make_point(x: Int, f: (Int -> Point)) -> Point
   f(x)
 end
 

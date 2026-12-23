@@ -6,11 +6,16 @@
 //! and a body. Bodies are omitted for `@extern` / `@intrinsic`
 //! signatures and, inside struct/enum/impl bodies, when the *next*
 //! token starts another function declaration.
+//!
+//! A declaration starts with `def`. The `fn` spelling from before
+//! 0.22 reports one error and then reads as `def`.
 
-use koja_ast::ast::{Annotation, Function, FunctionOrigin, Item, Param, TypeExpr, Visibility};
+use koja_ast::ast::{
+    Annotation, Diagnostic, Edit, Function, FunctionOrigin, Item, Param, TypeExpr, Visibility,
+};
 use koja_ast::token::TokenKind;
 
-use crate::parser::Parser;
+use crate::parser::{Parser, is_function_keyword};
 
 impl Parser {
     pub(crate) fn parse_function_item(
@@ -27,7 +32,8 @@ impl Parser {
         visibility: Visibility,
     ) -> Function {
         let start = self.current_span();
-        self.advance(); // fn
+        let old_spelling = self.report_old_function_keyword();
+        self.advance(); // def
 
         let name = self.expect_name();
         let type_params = self.parse_optional_type_params();
@@ -48,9 +54,9 @@ impl Parser {
             .iter()
             .any(|a| a.name == "extern" || a.name == "intrinsic");
         let body = if bodyless_marker
-            || self.at(&TokenKind::Fn)
+            || self.at_next_function(old_spelling)
             || self.at(&TokenKind::At)
-            || (self.at(&TokenKind::Priv) && matches!(self.peek_nth(1), TokenKind::Fn))
+            || (self.at(&TokenKind::Priv) && is_function_keyword(self.peek_nth(1)))
         {
             None
         } else if self.at(&TokenKind::End) {
@@ -76,9 +82,30 @@ impl Parser {
         }
     }
 
+    /// Reports the `fn` spelling of a function declaration, which
+    /// 0.22 removed, and returns whether the cursor is at it. The
+    /// caller then reads the declaration as if it started with `def`,
+    /// so one old line gives one error. The fix rewrites the keyword,
+    /// which is the whole difference between the two spellings.
+    pub(crate) fn report_old_function_keyword(&mut self) -> bool {
+        if !self.at_old_function_keyword() {
+            return false;
+        }
+        let span = self.current_span();
+        self.report(
+            Diagnostic::error_with_hint(
+                "a function declaration starts with `def`",
+                "write `def` in place of `fn`. `fn` makes a closure",
+                span,
+            )
+            .with_fix("Replace `fn` with `def`", vec![Edit::replace(span, "def")]),
+        );
+        true
+    }
+
     /// Parses the optional `-> T` return type and its optional `! E`
     /// error type. A bare `! E` with no return type declares a unit
-    /// success, so `fn run(args) ! String` means `-> () ! String`.
+    /// success, so `def run(args) ! String` means `-> () ! String`.
     pub(crate) fn parse_return_signature(&mut self) -> (Option<TypeExpr>, Option<TypeExpr>) {
         if self.eat(&TokenKind::Arrow).is_none() {
             if self.eat(&TokenKind::Bang).is_some() {

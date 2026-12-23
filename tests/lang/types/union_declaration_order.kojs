@@ -6,7 +6,7 @@
 type Scalar = Int | Text
 type Text = String | Bool
 
-fn kind(value: Scalar) -> String
+def kind(value: Scalar) -> String
   match value
     _n: Int -> "int"
     _s: String -> "string"
@@ -25,7 +25,7 @@ type Outer = Float | Middle
 type Middle = Int | Inner
 type Inner = String | Bool
 
-fn layer(value: Outer) -> String
+def layer(value: Outer) -> String
   match value
     _x: Float -> "float"
     _n: Int -> "int"
@@ -44,7 +44,7 @@ IO.puts(layer(1.5))
 type Tree = Int | Branch
 type Branch = String | List<Tree>
 
-fn size(tree: Tree) -> Int
+def size(tree: Tree) -> Int
   match tree
     _n: Int -> 1
     _s: String -> 1
@@ -63,7 +63,7 @@ IO.puts("#{size(tree)}")
 type Row = Int | List<Float | Cell>
 type Cell = String | Bool
 
-fn shape(row: Row) -> String
+def shape(row: Row) -> String
   match row
     _n: Int -> "int"
     cells: List<Float | Cell> -> "list of #{cells.length()}"

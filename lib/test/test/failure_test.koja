@@ -23,11 +23,11 @@ test "skip sends Failure.Skipped"
 end
 
 test "crashes is true for a body that panics"
-  assert crashes(fn () Kernel.panic("on purpose") end)
+  assert crashes(fn -> Kernel.panic("on purpose") end)
 end
 
 test "crashes is false for a body that returns"
-  assert not crashes(fn () () end)
+  assert not crashes(fn -> () end)
 end
 
 test "Debug renders an assertion in the short style"
@@ -62,14 +62,14 @@ test "Debug renders an assertion message"
   assert failure.format() == expected
 end
 
-priv fn needs_int(outcome: Result<Int, Base.Error>) -> Int ! Failure
+priv def needs_int(outcome: Result<Int, Base.Error>) -> Int ! Failure
   try require(outcome)
 end
 
-priv fn always_fails ! Failure
+priv def always_fails ! Failure
   fail "boom"
 end
 
-priv fn skips ! Failure
+priv def skips ! Failure
   try skip("no database")
 end

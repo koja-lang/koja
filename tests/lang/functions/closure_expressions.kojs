@@ -1,8 +1,8 @@
-fn apply(x: Int, f: (Int -> Int)) -> Int
+def apply(x: Int, f: (Int -> Int)) -> Int
   f(x)
 end
 
-fn apply_str(x: String, f: (String -> String)) -> String
+def apply_str(x: String, f: (String -> String)) -> String
   f(x)
 end
 
@@ -65,7 +65,7 @@ apply(3, clamp).print()
 
 # closure with no return annotation and an early return
 size =
-  fn (n: Int)
+  fn (n: Int) ->
     if n > 5
       return "big"
     end
@@ -78,7 +78,7 @@ size(3).print()
 
 # closure with no return annotation that ends with a return
 pick =
-  fn (n: Int)
+  fn (n: Int) ->
     if n > 5
       return 5
     end
@@ -91,7 +91,7 @@ apply(2, pick).print()
 
 # closure that returns from a loop
 first_over =
-  fn (limit: Int)
+  fn (limit: Int) ->
     i = 0
 
     loop
@@ -107,7 +107,7 @@ first_over(10).print()
 
 # unit closure with a bare return
 report =
-  fn (n: Int)
+  fn (n: Int) ->
     if n > 5
       return
     end
@@ -119,7 +119,7 @@ report(9)
 report(3)
 
 # closure argument with an early return
-[1, 7, 3].map(fn (x: Int)
+[1, 7, 3].map(fn (x: Int) ->
     if x > 5
       return 0
     end

@@ -13,7 +13,7 @@ end
 
 type Pet = Cat | Dog | Fish
 
-fn describe(pet: Pet) -> String
+def describe(pet: Pet) -> String
   match pet
     _ -> "a pet"
   end
@@ -21,7 +21,7 @@ end
 
 type SmallPet = Cat | Fish
 
-fn small_only(p: SmallPet) -> String
+def small_only(p: SmallPet) -> String
   match p
     _ -> "small"
   end

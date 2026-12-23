@@ -15,7 +15,7 @@ fn function_body(source: &str) -> Vec<Statement> {
 fn plain_assignment() {
     let body = function_body(
         "
-        fn run
+        def run
           x = 5
         end
         ",
@@ -37,7 +37,7 @@ fn plain_assignment() {
 fn typed_assignment() {
     let body = function_body(
         "
-        fn run
+        def run
           x: Int = 5
         end
         ",
@@ -59,7 +59,7 @@ fn typed_assignment() {
 fn dotted_lvalue_assignment() {
     let body = function_body(
         "
-        fn run
+        def run
           point.x = 5
         end
         ",
@@ -76,7 +76,7 @@ fn dotted_lvalue_assignment() {
 fn compound_add() {
     let body = function_body(
         "
-        fn run
+        def run
           x = 0
           x += 1
         end
@@ -92,7 +92,7 @@ fn compound_add() {
 fn compound_sub() {
     let body = function_body(
         "
-        fn run
+        def run
           x = 0
           x -= 1
         end
@@ -108,7 +108,7 @@ fn compound_sub() {
 fn compound_mul() {
     let body = function_body(
         "
-        fn run
+        def run
           x = 1
           x *= 2
         end
@@ -124,7 +124,7 @@ fn compound_mul() {
 fn compound_div() {
     let body = function_body(
         "
-        fn run
+        def run
           x = 4
           x /= 2
         end
@@ -140,7 +140,7 @@ fn compound_div() {
 fn return_with_value() {
     let body = function_body(
         "
-        fn run
+        def run
           return 42
         end
         ",
@@ -155,7 +155,7 @@ fn return_with_value() {
 fn return_without_value() {
     let body = function_body(
         "
-        fn run
+        def run
           return
         end
         ",
@@ -170,7 +170,7 @@ fn return_without_value() {
 fn break_statement() {
     let body = function_body(
         "
-        fn run
+        def run
           loop
             break
           end
@@ -191,7 +191,7 @@ fn break_statement() {
 fn return_and_break_remain_statements_in_match_arm() {
     let body = function_body(
         "
-        fn run
+        def run
           match value
             0 -> return 1
             _ ->

@@ -39,14 +39,14 @@ end
 
 type Pet = Cat | Dog
 
-fn describe(pet: Pet) -> String
+def describe(pet: Pet) -> String
   match pet
     c: Cat -> "cat #{c.name}"
     d: Dog -> "dog #{d.name}"
   end
 end
 
-fn pick_if(flag: Bool) -> Pet
+def pick_if(flag: Bool) -> Pet
   if flag
     Cat{name: "Tom"}
   else
@@ -54,7 +54,7 @@ fn pick_if(flag: Bool) -> Pet
   end
 end
 
-fn pick_cond(n: Int) -> Pet
+def pick_cond(n: Int) -> Pet
   cond
     n > 0 -> Cat{name: "Tom"}
     else -> Dog{name: "Rex"}
@@ -62,7 +62,7 @@ fn pick_cond(n: Int) -> Pet
 end
 
 # One arm is a member and the other arm is already the union.
-fn pick_match(flag: Bool, fallback: Pet) -> Pet
+def pick_match(flag: Bool, fallback: Pet) -> Pet
   match flag
     true -> Dog{name: "Rex"}
     false -> fallback
@@ -70,14 +70,14 @@ fn pick_match(flag: Bool, fallback: Pet) -> Pet
 end
 
 # The first arm yields its pattern binding.
-fn junior(pet: Pet) -> Pet
+def junior(pet: Pet) -> Pet
   match pet
     c: Cat -> c
     d: Dog -> Dog{name: "#{d.name} Jr"}
   end
 end
 
-fn words_or_count(flag: Bool) -> Int | List<String>
+def words_or_count(flag: Bool) -> Int | List<String>
   flag ? ["a", "b"] : 7
 end
 
@@ -122,7 +122,7 @@ IO.puts(dog.name)
 # is a full value of the alias.
 type Value = Bool | Int | String | List<Value>
 
-fn render(value: Value) -> String
+def render(value: Value) -> String
   match value
     truth: Bool ->
       truth ? "true" : "false"
@@ -153,7 +153,7 @@ other: Value = [inner, 3, [4, [5, "seven"]]]
 type Even = Int | List<Odd>
 type Odd = String | List<Even>
 
-fn size_even(even: Even) -> Int
+def size_even(even: Even) -> Int
   match even
     _n: Int -> 1
     items: List<Odd> ->
@@ -161,7 +161,7 @@ fn size_even(even: Even) -> Int
   end
 end
 
-fn size_odd(odd: Odd) -> Int
+def size_odd(odd: Odd) -> Int
   match odd
     _s: String -> 1
     items: List<Even> ->

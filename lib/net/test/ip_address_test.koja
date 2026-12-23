@@ -78,7 +78,7 @@ test "IPAddress rejects invalid text"
   end
 end
 
-priv fn assert_address_text(input: String, expected: String) ! Test.Failure
+priv def assert_address_text(input: String, expected: String) ! Test.Failure
   address = try require(IPAddress.parse(input))
 
   expected_version = input.contains?(":")

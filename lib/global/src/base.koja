@@ -35,7 +35,7 @@ struct Base
   @doc """
   Encodes `data` as lowercase hex, two characters per byte.
   """
-  fn encode16(data: Binary | String) -> String
+  def encode16(data: Binary | String) -> String
     bytes = to_bytes(data)
     hex = HEX_LOWER.to_binary()
     size = bytes.byte_size()
@@ -56,7 +56,7 @@ struct Base
   `InvalidLength` for odd-length input and `InvalidCharacter` for
   anything outside `0-9a-fA-F`.
   """
-  fn decode16(text: String) -> Binary ! BaseError
+  def decode16(text: String) -> Binary ! BaseError
     data = text.to_binary()
     size = data.byte_size()
 
@@ -90,7 +90,7 @@ struct Base
   Encodes `data` as base64 with the standard `+/` alphabet, padded
   with `=` to a multiple of four characters.
   """
-  fn encode64(data: Binary | String) -> String
+  def encode64(data: Binary | String) -> String
     encode64_with(to_bytes(data), false)
   end
 
@@ -98,7 +98,7 @@ struct Base
   Decodes base64 `text` using the standard `+/` alphabet. Padding is
   optional, but `=` may only appear at the end of the input.
   """
-  fn decode64(text: String) -> Binary ! BaseError
+  def decode64(text: String) -> Binary ! BaseError
     try decode64_with(text, false)
   end
 
@@ -106,7 +106,7 @@ struct Base
   Encodes `data` as base64 with the url-safe `-_` alphabet, padded
   with `=` to a multiple of four characters.
   """
-  fn url_encode64(data: Binary | String) -> String
+  def url_encode64(data: Binary | String) -> String
     encode64_with(to_bytes(data), true)
   end
 
@@ -114,11 +114,11 @@ struct Base
   Decodes base64 `text` using the url-safe `-_` alphabet. Padding is
   optional, but `=` may only appear at the end of the input.
   """
-  fn url_decode64(text: String) -> Binary ! BaseError
+  def url_decode64(text: String) -> Binary ! BaseError
     try decode64_with(text, true)
   end
 
-  priv fn encode64_with(data: Binary, url: Bool) -> String
+  priv def encode64_with(data: Binary, url: Bool) -> String
     alphabet = (url ? BASE64_URL : BASE64_STANDARD).to_binary()
     size = data.byte_size()
     out: Binary = <<>>
@@ -156,7 +156,7 @@ struct Base
     text(out)
   end
 
-  priv fn decode64_with(text: String, url: Bool) -> Binary ! BaseError
+  priv def decode64_with(text: String, url: Bool) -> Binary ! BaseError
     data = text.to_binary()
     size = data.byte_size()
 
@@ -182,7 +182,7 @@ struct Base
   # or characters missing from an unpadded final group, may only
   # appear at the end of the input, as `xx==` (one byte) or `xxx=`
   # (two bytes).
-  priv fn decode_quad(
+  priv def decode_quad(
     data: Binary,
     offset: Int,
     count: Int,
@@ -244,7 +244,7 @@ struct Base
 
   # Positions past `count` belong to an unpadded final group and
   # decode as if padded.
-  priv fn sextet_at(
+  priv def sextet_at(
     data: Binary,
     offset: Int,
     index: Int,
@@ -255,7 +255,7 @@ struct Base
     index >= count ? SEXTET_PAD : sextet(data.at(offset + index).or(0), url)
   end
 
-  priv fn sextet(byte: Int, url: Bool) -> Int
+  priv def sextet(byte: Int, url: Bool) -> Int
     cond
       byte >= 65 and byte <= 90 -> byte - 65
       byte >= 97 and byte <= 122 -> byte - 71
@@ -271,7 +271,7 @@ struct Base
 
   # Packs up to three bytes at `offset` into a 24-bit group. Missing
   # bytes read as zero.
-  priv fn combine(data: Binary, offset: Int, count: Int) -> Int
+  priv def combine(data: Binary, offset: Int, count: Int) -> Int
     b0 = data.at(offset).or(0)
     b1 = count > 1 ? data.at(offset + 1).or(0) : 0
     b2 = count > 2 ? data.at(offset + 2).or(0) : 0
@@ -279,7 +279,7 @@ struct Base
   end
 
   # Returns the value of a hex digit byte, or -1 for anything else.
-  priv fn hex_value(byte: Int) -> Int
+  priv def hex_value(byte: Int) -> Int
     cond
       byte >= 48 and byte <= 57 -> byte - 48
       byte >= 97 and byte <= 102 -> byte - 87
@@ -288,25 +288,25 @@ struct Base
     end
   end
 
-  priv fn sym(alphabet: Binary, index: Int) -> Int
+  priv def sym(alphabet: Binary, index: Int) -> Int
     alphabet.at(index).or(0)
   end
 
   # Normalizes encoder input, encoding a `String` as its UTF-8 bytes.
-  priv fn to_bytes(data: Binary | String) -> Binary
+  priv def to_bytes(data: Binary | String) -> Binary
     match data
       binary: Binary -> binary
       string: String -> string.to_binary()
     end
   end
 
-  priv fn invalid_character(data: Binary, index: Int) -> BaseError
+  priv def invalid_character(data: Binary, index: Int) -> BaseError
     byte = data.at(index).or(0)
     BaseError.InvalidCharacter(<<byte>>.to_string().or("?"))
   end
 
   # Encoder output is always ASCII, so the conversion cannot fail.
-  priv fn text(bytes: Binary) -> String
+  priv def text(bytes: Binary) -> String
     bytes.to_string().or("")
   end
 end

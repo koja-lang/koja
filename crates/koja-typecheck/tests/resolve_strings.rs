@@ -31,7 +31,7 @@ fn interpolation_exprs(string_expr: &Expr) -> Vec<&Expr> {
 #[test]
 fn string_literal_resolves_to_global_string() {
     let source = "
-        fn greeting -> String
+        def greeting -> String
           \"hello\"
         end
         ";
@@ -46,7 +46,7 @@ fn string_literal_resolves_to_global_string() {
 #[test]
 fn string_interpolation_with_explicit_format_left_unchanged() {
     let source = "
-        fn greeting -> String
+        def greeting -> String
           \"hello #{1.format()}\"
         end
         ";
@@ -78,7 +78,7 @@ fn string_interpolation_with_explicit_format_left_unchanged() {
 #[test]
 fn string_interpolation_int_wraps_in_format() {
     let source = "
-        fn greeting -> String
+        def greeting -> String
           \"n = #{42}\"
         end
         ";
@@ -113,7 +113,7 @@ fn string_interpolation_int_wraps_in_format() {
 #[test]
 fn string_interpolation_string_left_unwrapped() {
     let source = "
-        fn greeting -> String
+        def greeting -> String
           name = \"alice\"
           \"hello #{name}\"
         end
@@ -143,7 +143,7 @@ fn string_interpolation_struct_wraps_in_format() {
           y: Int
         end
 
-        fn render -> String
+        def render -> String
           p = Point{x: 1, y: 2}
           \"point is #{p}\"
         end
@@ -179,7 +179,7 @@ fn string_interpolation_without_format_method_diagnoses() {
     // closure-typed interp in `.format()` surfaces the structural
     // receiver's method-set diagnostic from the call resolver.
     let source = "
-        priv fn render -> String
+        priv def render -> String
           f = fn (x: Int) -> Int
             x
           end

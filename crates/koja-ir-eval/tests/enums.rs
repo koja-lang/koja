@@ -215,7 +215,7 @@ fn static_method_on_enum_returns_constructed_variant_value() {
           Red
           Blue
 
-          fn primary -> Color
+          def primary -> Color
             Color.Red
           end
         end

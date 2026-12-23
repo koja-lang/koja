@@ -1,4 +1,4 @@
-fn caller() -> Int ! String
+def caller() -> Int ! String
   try 42
 end
 

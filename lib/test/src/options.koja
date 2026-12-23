@@ -11,7 +11,7 @@ enum Style
   @doc """
   Reads a style name. Anything but `pretty` is `Short`.
   """
-  fn parse(name: String) -> Style
+  def parse(name: String) -> Style
     name == "pretty" ? Style.Pretty : Style.Short
   end
 end
@@ -40,7 +40,7 @@ struct Options
   `KOJA_TEST_REPORTER`, `KOJA_TEST_STYLE`, and `KOJA_TEST_TIMEOUT_MS`.
   A missing, empty, or unreadable variable keeps the field default.
   """
-  fn from_env -> Options
+  def from_env -> Options
     defaults = Options{}
 
     Options{
@@ -52,18 +52,18 @@ struct Options
     }
   end
 
-  priv fn env(key: String) -> Option<String>
+  priv def env(key: String) -> Option<String>
     match System.get_env(key)
       Option.Some(value) -> value.empty?() ? Option.None : Option.Some(value)
       Option.None -> Option.None
     end
   end
 
-  priv fn env_or(key: String, default: String) -> String
+  priv def env_or(key: String, default: String) -> String
     Options.env(key).or(default)
   end
 
-  priv fn timeout_from_env(default: Int) -> Int
+  priv def timeout_from_env(default: Int) -> Int
     match Options.env("KOJA_TEST_TIMEOUT_MS")
       Option.Some(text) -> Int.parse(text).or(default)
       Option.None -> default

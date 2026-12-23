@@ -1,7 +1,7 @@
 # protocols
 
 protocol Greeter
-  fn greet(self) -> String
+  def greet(self) -> String
 end
 
 struct Point
@@ -10,7 +10,7 @@ struct Point
 end
 
 impl Greeter for Point
-  fn greet(self) -> String
+  def greet(self) -> String
     "Point"
   end
 end
@@ -22,9 +22,9 @@ label.print()
 # default_impl
 
 protocol NamedGreeter<T>
-  fn greet(self, name: T) -> String
+  def greet(self, name: T) -> String
 
-  fn greet_twice(self, name: T) -> String
+  def greet_twice(self, name: T) -> String
     first = self.greet(name)
     "#{first} #{first}"
   end
@@ -34,7 +34,7 @@ struct HelloGreeter
 end
 
 impl NamedGreeter<String> for HelloGreeter
-  fn greet(self, name: String) -> String
+  def greet(self, name: String) -> String
     "Hello, #{name}!"
   end
 end
@@ -43,11 +43,11 @@ struct FancyGreeter
 end
 
 impl NamedGreeter<String> for FancyGreeter
-  fn greet(self, name: String) -> String
+  def greet(self, name: String) -> String
     "Greetings, #{name}!"
   end
 
-  fn greet_twice(self, name: String) -> String
+  def greet_twice(self, name: String) -> String
     "Greetings and salutations, #{name}!"
   end
 end
@@ -63,7 +63,7 @@ f.greet_twice("Koja").print()
 # priv_impl_helper
 
 # Type-private helpers may live inside a protocol impl block
-# alongside the methods they support. LANGUAGE.md says "priv fn helpers
+# alongside the methods they support. LANGUAGE.md says "priv def helpers
 # are allowed in impl blocks". Public extras are still rejected.
 
 struct Robot
@@ -71,11 +71,11 @@ struct Robot
 end
 
 impl Greeter for Robot
-  fn greet(self) -> String
+  def greet(self) -> String
     self.prefix() <> self.name
   end
 
-  priv fn prefix(self) -> String
+  priv def prefix(self) -> String
     "beep boop "
   end
 end
@@ -94,32 +94,32 @@ struct Cat
 end
 
 impl Greeter for Dog
-  fn greet(self) -> String
+  def greet(self) -> String
     "Woof! I'm #{self.name}"
   end
 end
 
 impl Greeter for Cat
-  fn greet(self) -> String
+  def greet(self) -> String
     "Meow! I'm #{self.name}"
   end
 end
 
-fn say_hello<T: Greeter>(animal: T) -> String
+def say_hello<T: Greeter>(animal: T) -> String
   animal.greet()
 end
 
 protocol Description
-  fn describe(self) -> String
+  def describe(self) -> String
 end
 
 impl Description for Dog
-  fn describe(self) -> String
+  def describe(self) -> String
     "Dog(#{self.name})"
   end
 end
 
-fn describe_and_greet<T: Greeter & Description>(animal: T) -> String
+def describe_and_greet<T: Greeter & Description>(animal: T) -> String
   animal.describe() <> " says " <> animal.greet()
 end
 

@@ -191,7 +191,7 @@ impl RegistryEntry {
 ///   enum, constant, type alias, protocol). Usable from any file
 ///   in the same package. The package name lives on the entry's
 ///   [`Identifier`] so it does not need to be repeated here.
-/// - `TypePrivate(type_id)`: `priv fn` declared inside a `struct` /
+/// - `TypePrivate(type_id)`: `priv def` declared inside a `struct` /
 ///   `enum` / `impl` body. Callable only from other methods on the
 ///   same target type, including across inherent and protocol-impl
 ///   blocks, since they all register at `[type, method]` and share
@@ -353,10 +353,10 @@ impl GlobalRegistry {
     /// params (not the enclosing struct/impl's) are read from the AST
     /// node. Chained type-param scopes are rebuilt at resolve time.
     ///
-    /// `visibility` captures the `priv fn` enforcement scope as a
-    /// [`VisibilityScope`]: `Public` for default `fn`, or the
+    /// `visibility` captures the `priv def` enforcement scope as a
+    /// [`VisibilityScope`]: `Public` for default `def`, or the
     /// `PackagePrivate` / `TypePrivate(type_id)` variant that
-    /// matches where the `priv fn` was declared. See
+    /// matches where the `priv def` was declared. See
     /// [`VisibilityScope`] for the mapping rule.
     pub(crate) fn insert_function(
         &mut self,

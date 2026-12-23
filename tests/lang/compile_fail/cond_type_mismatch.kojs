@@ -1,4 +1,4 @@
-fn pick(n: Int) -> String
+def pick(n: Int) -> String
   cond
     n > 0 ->
       "positive"

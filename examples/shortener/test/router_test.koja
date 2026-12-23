@@ -9,7 +9,7 @@ alias Trail.Router
 
 # A router over a stopped pool. Every checkout reports PoolDown, so a
 # test that passes against it never touched the database.
-priv fn offline_router -> Router
+priv def offline_router -> Router
   create =
     fn () -> Result<Connection, String>
       failed: Result<Connection, String> = Result.Err("no database in test")
@@ -21,7 +21,7 @@ priv fn offline_router -> Router
   build_router(pool)
 end
 
-priv fn request(method: Method, target: String, body: String) -> Request
+priv def request(method: Method, target: String, body: String) -> Request
   Request{
     body: body.to_binary(),
     headers: Headers.new(),

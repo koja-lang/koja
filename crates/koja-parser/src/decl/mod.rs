@@ -8,7 +8,7 @@
 //! - `constant`: `const NAME [: T] = expr`
 //! - `enum_decl`: `enum Name<...> ... end` with Unit / Tuple / Struct variants
 //! - `extend_block`: `extend Type ... end` for inherent methods (ambient visibility)
-//! - `function`: top-level `fn`, parameter lists, body presence
+//! - `function`: top-level `def`, parameter lists, body presence
 //! - `impl_block`: `impl Trait for Target ... end` for protocol conformance
 //! - `protocol`: `protocol Name<...> ... end` with required/default methods
 //! - `struct_decl`: `struct Name<...> ... end` with fields + inline methods

@@ -32,7 +32,7 @@ struct JsonReporter
   to stderr. A file that cannot be opened falls back to stderr with
   one warning.
   """
-  fn new(options: Options) -> JsonReporter
+  def new(options: Options) -> JsonReporter
     match options.out
       Option.Some(path) ->
         match File.open(path, File.Mode.Write)
@@ -54,14 +54,14 @@ struct JsonReporter
   @doc """
   The `started` event for `plan`.
   """
-  fn started_event(plan: Plan) -> Value
+  def started_event(plan: Plan) -> Value
     ["event": "started", "total": plan.total().to_json()]
   end
 
   @doc """
   The `spec_started` event for `spec`.
   """
-  fn spec_started_event(spec: Spec) -> Value
+  def spec_started_event(spec: Spec) -> Value
     [
       "event": "spec_started",
       "id": spec.id(),
@@ -73,7 +73,7 @@ struct JsonReporter
   @doc """
   The `spec_finished` event for `spec` and `outcome`.
   """
-  fn spec_finished_event(spec: Spec, outcome: Outcome) -> Value
+  def spec_finished_event(spec: Spec, outcome: Outcome) -> Value
     head: List<(String, Value)> = [
       ("event", "spec_finished"),
       ("id", spec.id()),
@@ -97,7 +97,7 @@ struct JsonReporter
   @doc """
   The `finished` event for `summary`.
   """
-  fn finished_event(summary: Summary) -> Value
+  def finished_event(summary: Summary) -> Value
     [
       "event": "finished",
       "passed": summary.passed.to_json(),
@@ -109,7 +109,7 @@ struct JsonReporter
     ]
   end
 
-  priv fn outcome_name(outcome: Outcome) -> String
+  priv def outcome_name(outcome: Outcome) -> String
     match outcome
       Outcome.Passed(_) -> "passed"
       Outcome.Failed(Failure.Skipped(_), _) -> "skipped"
@@ -119,7 +119,7 @@ struct JsonReporter
     end
   end
 
-  priv fn failure_value(failure: Failure) -> Value
+  priv def failure_value(failure: Failure) -> Value
     match failure
       Failure.Assertion(assertion) ->
         [
@@ -138,14 +138,14 @@ struct JsonReporter
     end
   end
 
-  priv fn optional(text: Option<String>) -> Value
+  priv def optional(text: Option<String>) -> Value
     match text
       Option.Some(value) -> value.to_json()
       Option.None -> JSON.NULL.to_json()
     end
   end
 
-  priv fn emit(self, value: Value)
+  priv def emit(self, value: Value)
     line = JSON.encode(value)
 
     match self.sink
@@ -165,22 +165,22 @@ enum JsonReporter.Sink
 end
 
 impl Reporter for JsonReporter
-  fn started(self, plan: Plan) -> Self
+  def started(self, plan: Plan) -> Self
     self.emit(JsonReporter.started_event(plan))
     self
   end
 
-  fn spec_started(self, spec: Spec) -> Self
+  def spec_started(self, spec: Spec) -> Self
     self.emit(JsonReporter.spec_started_event(spec))
     self
   end
 
-  fn spec_finished(self, spec: Spec, outcome: Outcome) -> Self
+  def spec_finished(self, spec: Spec, outcome: Outcome) -> Self
     self.emit(JsonReporter.spec_finished_event(spec, outcome))
     self
   end
 
-  fn finished(self, summary: Summary) -> Self
+  def finished(self, summary: Summary) -> Self
     self.emit(JsonReporter.finished_event(summary))
 
     match self.sink

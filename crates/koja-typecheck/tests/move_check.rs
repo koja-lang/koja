@@ -44,7 +44,7 @@ fn local_read_after_passing_to_call_is_clean() {
     // original local stays usable afterward.
     assert_clean(&dedent(
         r#"
-        fn consume(n: Int) -> Int
+        def consume(n: Int) -> Int
           n + 1
         end
 
@@ -59,7 +59,7 @@ fn local_read_after_passing_to_call_is_clean() {
 fn read_after_passing_and_reassigning_is_clean() {
     assert_clean(&dedent(
         r#"
-        fn consume(s: String) -> Int
+        def consume(s: String) -> Int
           s.length()
         end
 

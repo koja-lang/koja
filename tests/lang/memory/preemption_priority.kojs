@@ -14,19 +14,19 @@ struct Spinner
 end
 
 impl Process<Int, Int, Int> for Spinner
-  fn start(config: Int) -> Result<Self, StopReason>
+  def start(config: Int) -> Result<Self, StopReason>
     Result.Ok(Spinner{})
   end
 
-  fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn priority(self) -> Priority
+  def priority(self) -> Priority
     Priority.Low
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     n = 0
 
     loop
@@ -41,15 +41,15 @@ struct Worker
 end
 
 impl Process<Int, Int, Int> for Worker
-  fn start(config: Int) -> Result<Self, StopReason>
+  def start(config: Int) -> Result<Self, StopReason>
     Result.Ok(Worker{})
   end
 
-  fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     StopReason.Normal
   end
 end

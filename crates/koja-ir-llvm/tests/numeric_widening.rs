@@ -23,11 +23,11 @@ fn emit(source: &str) -> String {
 #[test]
 fn int32_widen_emits_sign_extension() {
     let source = "
-        fn want_int(n: Int) -> Int
+        def want_int(n: Int) -> Int
           n
         end
 
-        fn caller(small: Int32) -> Int
+        def caller(small: Int32) -> Int
           want_int(small)
         end
 
@@ -42,11 +42,11 @@ fn int32_widen_emits_sign_extension() {
 #[test]
 fn uint16_widen_emits_zero_extension() {
     let source = "
-        fn want_int(n: Int) -> Int
+        def want_int(n: Int) -> Int
           n
         end
 
-        fn caller(small: UInt16) -> Int
+        def caller(small: UInt16) -> Int
           want_int(small)
         end
 
@@ -61,7 +61,7 @@ fn uint16_widen_emits_zero_extension() {
 #[test]
 fn float32_widen_emits_fpext() {
     let source = "
-        fn promote(f: Float32) -> Float
+        def promote(f: Float32) -> Float
           f
         end
 

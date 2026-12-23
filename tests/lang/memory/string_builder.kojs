@@ -5,10 +5,10 @@
 
 struct Rt
   @extern "C"
-  fn koja_rt_live_blocks -> Int64
+  def koja_rt_live_blocks -> Int64
 end
 
-fn pieces(n: Int) -> List<String>
+def pieces(n: Int) -> List<String>
   out: List<String> = []
   i = 0
 
@@ -20,7 +20,7 @@ fn pieces(n: Int) -> List<String>
   out
 end
 
-fn by_concat(parts: List<String>) -> String
+def by_concat(parts: List<String>) -> String
   result = ""
 
   for part in parts
@@ -30,7 +30,7 @@ fn by_concat(parts: List<String>) -> String
   result
 end
 
-fn by_interpolation(parts: List<String>) -> String
+def by_interpolation(parts: List<String>) -> String
   result = ""
 
   for part in parts
@@ -40,7 +40,7 @@ fn by_interpolation(parts: List<String>) -> String
   result
 end
 
-fn by_chain(parts: List<String>) -> String
+def by_chain(parts: List<String>) -> String
   result = ""
 
   for part in parts
@@ -50,7 +50,7 @@ fn by_chain(parts: List<String>) -> String
   result
 end
 
-fn by_binary(parts: List<String>) -> Binary
+def by_binary(parts: List<String>) -> Binary
   result: Binary = <<>>
   sep: Binary = <<44>>
 
@@ -62,7 +62,7 @@ fn by_binary(parts: List<String>) -> Binary
 end
 
 # A saved alias must keep its value while the accumulator grows.
-fn shared_accumulator(parts: List<String>) -> Bool
+def shared_accumulator(parts: List<String>) -> Bool
   acc = "seed"
   saved = acc
 
@@ -75,7 +75,7 @@ end
 
 # Every builder must agree with `String.join`, and the shared
 # accumulator must keep its alias intact.
-fn consistent?(n: Int) -> Bool
+def consistent?(n: Int) -> Bool
   parts = pieces(n)
   joined = String.join(parts, "")
   chained = "," <> String.join(parts, ",")
@@ -86,7 +86,7 @@ fn consistent?(n: Int) -> Bool
   ok and shared_accumulator(parts)
 end
 
-fn exercise(n: Int) -> Int
+def exercise(n: Int) -> Int
   parts = pieces(n)
   total = by_concat(parts).byte_length()
   total += by_interpolation(parts).byte_length()

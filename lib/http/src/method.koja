@@ -18,7 +18,7 @@ enum Method
   Parses an uppercase HTTP method string into a Method value.
   Fails for unrecognized methods.
   """
-  fn from_string(s: String) -> Method ! String
+  def from_string(s: String) -> Method ! String
     match s
       "CONNECT" -> Method.Connect
       "DELETE" -> Method.Delete
@@ -37,7 +37,7 @@ enum Method
   @doc """
   Returns the uppercase string representation of this method.
   """
-  fn to_string(self) -> String
+  def to_string(self) -> String
     match self
       Method.Connect -> "CONNECT"
       Method.Delete -> "DELETE"

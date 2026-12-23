@@ -324,7 +324,7 @@ fn self_type_inside_protocol() {
     let p = first_protocol(
         "
         protocol Show
-          fn show(self) -> Self
+          def show(self) -> Self
         end
         ",
     );
@@ -338,7 +338,7 @@ fn self_type_inside_protocol() {
 fn unit_return_type() {
     let f = first_function(
         "
-        fn run() -> ()
+        def run() -> ()
           ()
         end
         ",

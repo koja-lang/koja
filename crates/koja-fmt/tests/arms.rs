@@ -6,7 +6,7 @@ use common::*;
 fn or_pattern_short_stays_inline() {
     assert_fmt(
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 | 2 | 3 -> 0
             _ -> x
@@ -14,7 +14,7 @@ fn or_pattern_short_stays_inline() {
         end
         ",
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 | 2 | 3 -> 0
             _ -> x
@@ -28,7 +28,7 @@ fn or_pattern_short_stays_inline() {
 fn or_pattern_long_wraps_with_trailing_pipe() {
     assert_fmt(
         r#"
-        fn f(s: String) -> Bool
+        def f(s: String) -> Bool
           match s
             "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" -> true
             _ -> false
@@ -36,7 +36,7 @@ fn or_pattern_long_wraps_with_trailing_pipe() {
         end
         "#,
         r#"
-        fn f(s: String) -> Bool
+        def f(s: String) -> Bool
           match s
             "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" |
             "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" |
@@ -55,7 +55,7 @@ fn or_pattern_long_wraps_with_trailing_pipe() {
 fn or_pattern_multiline_arms_have_blank_lines() {
     assert_fmt(
         r#"
-        fn f(s: String) -> Bool
+        def f(s: String) -> Bool
           match s
             "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" -> true
             "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" -> true
@@ -64,7 +64,7 @@ fn or_pattern_multiline_arms_have_blank_lines() {
         end
         "#,
         r#"
-        fn f(s: String) -> Bool
+        def f(s: String) -> Bool
           match s
             "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" |
             "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" |
@@ -87,14 +87,14 @@ fn or_pattern_multiline_arms_have_blank_lines() {
 #[test]
 fn cond_chain_with_not() {
     assert_fmt("
-        fn f(x: Int, y: Int) -> Bool
+        def f(x: Int, y: Int) -> Bool
           cond
             x > 0 and not x == 50 and y > 0 and not y == 50 or x == 999 or y == 999 or not x == y -> true
             else -> false
           end
         end
         ", "
-        fn f(x: Int, y: Int) -> Bool
+        def f(x: Int, y: Int) -> Bool
           cond
             x > 0 and not x == 50 and y > 0 and not y == 50 or x == 999 or y == 999
               or not x == y ->
@@ -110,14 +110,14 @@ fn cond_chain_with_not() {
 #[test]
 fn cond_and_chain_packs_like_fill() {
     assert_fmt("
-        fn f(x: Int, y: Int) -> Bool
+        def f(x: Int, y: Int) -> Bool
           cond
             x > 0 and x < 100 and y > 0 and y < 100 and x != y and x != 50 and y != 50 and x != 99 -> true
             else -> false
           end
         end
         ", "
-        fn f(x: Int, y: Int) -> Bool
+        def f(x: Int, y: Int) -> Bool
           cond
             x > 0 and x < 100 and y > 0 and y < 100 and x != y and x != 50 and y != 50
               and x != 99 ->
@@ -170,7 +170,7 @@ fn wrapped_match_guard_is_stable() {
 fn cond_or_chain_packs_like_fill() {
     assert_fmt(
         r#"
-        fn f(x: String) -> String
+        def f(x: String) -> String
           cond
             x == "alpha" or x == "bravo" or x == "charlie" or x == "delta" or x == "echo" or x == "foxtrot" or x == "golf" -> "nato"
             else -> "other"
@@ -178,7 +178,7 @@ fn cond_or_chain_packs_like_fill() {
         end
         "#,
         r#"
-        fn f(x: String) -> String
+        def f(x: String) -> String
           cond
             x == "alpha" or x == "bravo" or x == "charlie" or x == "delta"
               or x == "echo" or x == "foxtrot" or x == "golf" ->
@@ -199,7 +199,7 @@ fn match_long_single_expr_body_breaks_all_arms() {
     // its own line with blank lines between arms.
     assert_fmt(
         r#"
-        fn pick(x: Option<Int>) -> String
+        def pick(x: Option<Int>) -> String
           match x
             Option.Some(value) -> compute_the_chosen_label_for_the_final_display(value)
             Option.None -> "none"
@@ -207,7 +207,7 @@ fn match_long_single_expr_body_breaks_all_arms() {
         end
         "#,
         r#"
-        fn pick(x: Option<Int>) -> String
+        def pick(x: Option<Int>) -> String
           match x
             Option.Some(value) ->
               compute_the_chosen_label_for_the_final_display(value)
@@ -226,7 +226,7 @@ fn match_short_bodies_stay_inline() {
     // stays inline with no blank lines between arms.
     assert_fmt(
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 -> 10
             _ -> 0
@@ -234,7 +234,7 @@ fn match_short_bodies_stay_inline() {
         end
         ",
         "
-        fn f(x: Int) -> Int
+        def f(x: Int) -> Int
           match x
             1 -> 10
             _ -> 0
@@ -250,7 +250,7 @@ fn match_ternary_body_breaks_arms_consistently() {
     // sibling arm breaks consistently rather than staying inline.
     assert_fmt(
         r#"
-        fn scan_error(field: Int, rest: Binary) -> String
+        def scan_error(field: Int, rest: Binary) -> String
           match take_cstring(rest)
             Option.Some(pair) -> field == 77 ? pair.first : scan_error_more(pair.second)
             Option.None -> "error"
@@ -258,7 +258,7 @@ fn match_ternary_body_breaks_arms_consistently() {
         end
         "#,
         r#"
-        fn scan_error(field: Int, rest: Binary) -> String
+        def scan_error(field: Int, rest: Binary) -> String
           match take_cstring(rest)
             Option.Some(pair) ->
               field == 77 ? pair.first : scan_error_more(pair.second)

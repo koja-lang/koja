@@ -58,14 +58,14 @@ fn addition_literal() {
 
 #[test]
 fn function_add() {
-    let source = "fn add(a: Int, b: Int) -> Int\n  a + b\nend\n";
+    let source = "def add(a: Int, b: Int) -> Int\n  a + b\nend\n";
     let out = format_snippet(source);
     let expected = r#"File TestApp "/tmp/demo.koja" @1:1-4:1
   items
     Function add (Public) @1:1-3:4
       params
-        Regular a: Named Int @1:8-1:14
-        Regular b: Named Int @1:16-1:22
+        Regular a: Named Int @1:9-1:15
+        Regular b: Named Int @1:17-1:23
       return: Named Int
       body
         Binary Add @2:3-2:8
@@ -77,7 +77,7 @@ fn function_add() {
 
 #[test]
 fn parameterized_bound_prints_full_type_expression() {
-    let source = "fn first<T, E: Enumeration<T>>(source: E) -> T\n  source.first()\nend\n";
+    let source = "def first<T, E: Enumeration<T>>(source: E) -> T\n  source.first()\nend\n";
     let out = format_snippet(source);
     assert!(
         out.contains("Function first (Public)<T, E: Enumeration<T>>"),
@@ -98,7 +98,7 @@ enum Shape
   Rect(Int, Int)
 end
 
-fn describe(p: Point) -> Int
+def describe(p: Point) -> Int
   result = p.x + p.y
   cond
     result == 0 ->

@@ -38,7 +38,7 @@ fn script_local_reassignment_overwrites_slot() {
 #[test]
 fn param_reference_threads_arg_to_body() {
     let source = "
-        fn id(n: Int) -> Int
+        def id(n: Int) -> Int
           n
         end
 
@@ -52,7 +52,7 @@ fn param_reference_threads_arg_to_body() {
 #[test]
 fn param_reassignment_replaces_slot_in_callee() {
     let source = "
-        fn shadow(n: Int) -> Int
+        def shadow(n: Int) -> Int
           n = n + 1
           n
         end
@@ -70,11 +70,11 @@ fn nested_call_does_not_leak_callee_local_into_caller_frame() {
     // `helper`'s `n` are different slots. If frames bled together
     // we'd see `helper`'s value (5) instead of `caller`'s (1).
     let source = "
-        fn helper(n: Int) -> Int
+        def helper(n: Int) -> Int
           n
         end
 
-        fn caller -> Int
+        def caller -> Int
           x = 1
           helper(5)
           x

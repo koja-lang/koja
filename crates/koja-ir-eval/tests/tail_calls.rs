@@ -25,7 +25,7 @@ fn self_recursive_tail_call_runs_in_constant_stack() {
         struct Counter
           n: Int
 
-          fn count_down(self) -> Self
+          def count_down(self) -> Self
             if self.n <= 0
               return self
             end
@@ -34,7 +34,7 @@ fn self_recursive_tail_call_runs_in_constant_stack() {
           end
         end
 
-        fn main -> Int
+        def main -> Int
           c = Counter{n: 100000}
           result = c.count_down()
           result.n
@@ -53,7 +53,7 @@ fn self_recursive_tail_call_as_if_value_runs_in_constant_stack() {
         struct Counter
           n: Int
 
-          fn count_down(self) -> Int
+          def count_down(self) -> Int
             if self.n <= 0
               0
             else
@@ -62,7 +62,7 @@ fn self_recursive_tail_call_as_if_value_runs_in_constant_stack() {
           end
         end
 
-        fn main -> Int
+        def main -> Int
           Counter{n: 100000}.count_down()
         end
         ";
@@ -80,7 +80,7 @@ fn self_recursive_unit_tail_call_runs_in_constant_stack() {
         struct Counter
           n: Int
 
-          fn count_down(self) -> Int
+          def count_down(self) -> Int
             if self.n <= 0
               return self.n
             end
@@ -89,7 +89,7 @@ fn self_recursive_unit_tail_call_runs_in_constant_stack() {
           end
         end
 
-        fn main -> Int
+        def main -> Int
           Counter{n: 100000}.count_down()
         end
         ";
@@ -103,7 +103,7 @@ fn try_forwarded_self_call_runs_in_constant_stack() {
     // recursion loopifies. Without forwarding the `match` desugar sits
     // between the call and the return and 100 000 frames overflow.
     let source = "
-        fn count(n: Int, acc: Int) -> Int ! String
+        def count(n: Int, acc: Int) -> Int ! String
           if n == 0
             return acc
           end
@@ -111,7 +111,7 @@ fn try_forwarded_self_call_runs_in_constant_stack() {
           try count(n - 1, acc + 1)
         end
 
-        fn main -> Int
+        def main -> Int
           match count(100000, 0)
             Result.Ok(total) -> total
             Result.Err(_) -> -1
@@ -124,7 +124,7 @@ fn try_forwarded_self_call_runs_in_constant_stack() {
 #[test]
 fn tail_recursive_list_accumulator_mutates_in_place() {
     let source = "
-        fn build(n: Int, acc: List<Int>) -> List<Int>
+        def build(n: Int, acc: List<Int>) -> List<Int>
           if n == 0
             acc
           else
@@ -132,7 +132,7 @@ fn tail_recursive_list_accumulator_mutates_in_place() {
           end
         end
 
-        fn main -> Int
+        def main -> Int
           build(100000, []).length()
         end
         ";
@@ -148,7 +148,7 @@ fn tail_recursive_list_accumulator_mutates_in_place() {
 #[test]
 fn tail_recursive_string_accumulator_mutates_in_place() {
     let source = "
-        fn build(n: Int, acc: String) -> String
+        def build(n: Int, acc: String) -> String
           if n == 0
             acc
           else
@@ -156,7 +156,7 @@ fn tail_recursive_string_accumulator_mutates_in_place() {
           end
         end
 
-        fn main -> Int
+        def main -> Int
           build(100000, \"\").byte_length()
         end
         ";

@@ -164,21 +164,21 @@ mod tests {
     fn declarations_and_block_expressions_fold() {
         let regions = regions_of(
             "struct Point\n  x: Int\nend\n\
-             fn run(flag: Bool) -> Int\n  if flag\n    1\n  else\n    2\n  end\nend\n",
+             def run(flag: Bool) -> Int\n  if flag\n    1\n  else\n    2\n  end\nend\n",
         );
         assert_eq!(regions, vec![block(1, 3), block(4, 10), block(5, 9)]);
     }
 
     #[test]
     fn one_line_declarations_do_not_fold() {
-        let regions = regions_of("fn one() -> Int 1 end\nconst K = 1\n");
+        let regions = regions_of("def one() -> Int 1 end\nconst K = 1\n");
         assert!(regions.is_empty(), "{regions:?}");
     }
 
     #[test]
     fn consecutive_comments_fold_as_one_run() {
         let regions = regions_of(
-            "# one\n# two\n# three\nfn run() -> Int\n  1\nend\n# alone\n\n# four\n# five\n",
+            "# one\n# two\n# three\ndef run() -> Int\n  1\nend\n# alone\n\n# four\n# five\n",
         );
         assert_eq!(regions, vec![block(4, 6), comment(1, 3), comment(9, 10)]);
     }

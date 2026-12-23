@@ -21,7 +21,7 @@ fn dot_candidates_use_stable_kind_then_label_order() {
           zebra: Int
           alpha: Int
 
-          fn middle(self) -> Int
+          def middle(self) -> Int
             self.alpha
           end
         end
@@ -52,14 +52,14 @@ fn dot_candidates_use_stable_kind_then_label_order() {
 #[test]
 fn symbol_candidates_use_stable_kind_then_label_order() {
     let source = "
-        fn zebra -> Int
+        def zebra -> Int
           1
         end
 
         struct Middle
         end
 
-        fn alpha -> Int
+        def alpha -> Int
           1
         end
 

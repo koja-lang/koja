@@ -14,7 +14,9 @@ priv struct ShortWriter
 end
 
 impl IO.Writer<IOError> for ShortWriter
-  fn write(self, data: Binary | String, options: WriterOptions) -> Int ! IOError
+  def write(self, data: Binary | String, options: WriterOptions)
+    -> Int ! IOError
+
     bytes =
       match data
         b: Binary -> b
@@ -88,7 +90,7 @@ end
 
 # Writes `data` with `write_all` through a writer that accepts `limit`
 # bytes for each call, and returns the bytes that reached the file.
-priv fn written(name: String, data: Binary | String, limit: Int)
+priv def written(name: String, data: Binary | String, limit: Int)
   -> Binary ! Test.Failure
 
   path = "/tmp/koja_io_#{name}.txt"

@@ -14,7 +14,7 @@ pub(crate) const ERROR_IDENT: &str = "<error>";
 /// Selects the top-level grammar accepted by the parser.
 ///
 /// `ParseMode::File` (default) parses today's `.koja` compilation-unit
-/// grammar: only declarations (`fn`, `struct`, `enum`, `protocol`,
+/// grammar: only declarations (`def`, `struct`, `enum`, `protocol`,
 /// `impl`, `const`, ...) at the top level. `File.body` is always
 /// `None` in this mode.
 ///
@@ -22,7 +22,7 @@ pub(crate) const ERROR_IDENT: &str = "<error>";
 /// expressions, assignments, etc.) interleaved with declarations.
 /// Statements collect into `File.body = Some(...)` and stay there
 /// through typecheck. Downstream passes (`koja-ir::lower_script`)
-/// consume the body directly. There is no synthetic `fn main` wrapper.
+/// consume the body directly. There is no synthetic `def main` wrapper.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ParseMode {
     #[default]
@@ -165,6 +165,33 @@ impl Parser {
         matches!(self.peek(), TokenKind::EndOfFile)
     }
 
+    /// Whether the current token is a keyword that declares a
+    /// function.
+    pub(crate) fn at_function_keyword(&self) -> bool {
+        is_function_keyword(self.peek())
+    }
+
+    /// Whether the cursor is at `fn` and a name, the old spelling of a
+    /// function declaration. `fn _` starts a closure.
+    pub(crate) fn at_old_function_keyword(&self) -> bool {
+        self.at(&TokenKind::Fn) && matches!(self.peek_nth(1), TokenKind::Ident(name) if name != "_")
+    }
+
+    /// Whether the cursor is at the next function declaration, which
+    /// ends a signature that has no body. `fn name ->` is also a
+    /// closure head, so it counts only when `after_old_spelling` says
+    /// the signature before it is written with `fn` too.
+    pub(crate) fn at_next_function(&self, after_old_spelling: bool) -> bool {
+        match self.peek() {
+            TokenKind::Def => true,
+            TokenKind::Fn => {
+                self.at_old_function_keyword()
+                    && (after_old_spelling || !matches!(self.peek_nth(2), TokenKind::Arrow))
+            }
+            _ => false,
+        }
+    }
+
     pub(crate) fn eat(&mut self, kind: &TokenKind) -> Option<Token> {
         if self.at(kind) {
             Some(self.advance())
@@ -235,7 +262,7 @@ impl Parser {
             let span = self.current_span();
             let message = format!("expected {kind}, found {}", self.peek());
             let hint = match kind {
-                TokenKind::End => Some("every 'fn', 'if', 'while', 'loop', 'for', and 'struct' must be closed with 'end'".into()),
+                TokenKind::End => Some("every 'def', 'if', 'while', 'loop', 'for', and 'struct' must be closed with 'end'".into()),
                 _ => None,
             };
             self.errors.push(Diagnostic {
@@ -409,7 +436,7 @@ impl Parser {
         }
 
         // Script-mode body is only `Some` when there's actually
-        // something to hoist. An empty `body` (`fn main; ... end`
+        // something to hoist. An empty `body` (`def main; ... end`
         // parsed in script mode) collapses to `None` so downstream
         // passes can tell "items-only script" apart from "script with
         // top-level statements" purely by the body shape.
@@ -432,17 +459,20 @@ impl Parser {
     /// Whether the current token starts a top-level declaration rather
     /// than a statement, for script-mode dispatch.
     ///
-    /// `fn` is ambiguous: `fn name(...) ... end` is a function item,
-    /// `fn(x) -> x + 1` is a closure expression, so the token after
-    /// `fn` decides (identifier means item, `(` means closure). The
-    /// `@` annotation prefix counts as an item starter because the
-    /// only legal followers are declaration keywords.
+    /// `def` always starts a function item. `fn` with a name is the
+    /// old spelling of a function item, and the item parser reports
+    /// it. A closure that stands alone at the top level has no use,
+    /// so `fn x -> ...` reads as an old item here too. `fn (`, `fn ->`,
+    /// and `fn _` start a closure expression. The `@` annotation
+    /// prefix counts as an item starter because the only legal
+    /// followers are declaration keywords.
     pub(crate) fn at_top_level_item_starter(&self) -> bool {
         match self.peek() {
             TokenKind::Alias
             | TokenKind::At
             | TokenKind::Builtin
             | TokenKind::Const
+            | TokenKind::Def
             | TokenKind::Enum
             | TokenKind::Extend
             | TokenKind::Impl
@@ -451,7 +481,7 @@ impl Parser {
             | TokenKind::Struct
             | TokenKind::Test
             | TokenKind::Type => true,
-            TokenKind::Fn => matches!(self.peek_nth(1), TokenKind::Ident(_)),
+            TokenKind::Fn => self.at_old_function_keyword(),
             _ => false,
         }
     }
@@ -477,7 +507,9 @@ impl Parser {
             TokenKind::Builtin => Some(self.parse_builtin_item(annotations, visibility)),
             TokenKind::Enum => Some(self.parse_enum_item(annotations, visibility)),
             TokenKind::Protocol => Some(self.parse_protocol_item(annotations, visibility)),
-            TokenKind::Fn => Some(self.parse_function_item(annotations, visibility)),
+            TokenKind::Def | TokenKind::Fn => {
+                Some(self.parse_function_item(annotations, visibility))
+            }
             TokenKind::Const => Some(self.parse_constant_item(annotations, visibility)),
             TokenKind::Type => Some(self.parse_type_alias_item(annotations, visibility)),
             // `priv impl` and friends fall through to the visibility
@@ -499,7 +531,7 @@ impl Parser {
             _ if visibility == Visibility::Private => {
                 let span = self.current_span();
                 self.error(
-                    "`priv` must be followed by `fn`, `struct`, `enum`, `const`, `type`, \
+                    "`priv` must be followed by `def`, `struct`, `enum`, `const`, `type`, \
                      or `protocol`"
                         .to_string(),
                     span,
@@ -525,6 +557,13 @@ impl Parser {
             }
         }
     }
+}
+
+/// Whether `kind` is a keyword that declares a function. `def` is
+/// the keyword. `fn` is the old spelling, which the declaration
+/// parsers report and then read as `def`.
+pub(crate) fn is_function_keyword(kind: &TokenKind) -> bool {
+    matches!(kind, TokenKind::Def | TokenKind::Fn)
 }
 
 /// Bare-string entry point (REPL, formatter, tests). Spans carry

@@ -20,7 +20,7 @@ fn priv_protocol_records_private_visibility() {
     let p = first_protocol(
         "
         priv protocol Show
-          fn show(self) -> String
+          def show(self) -> String
         end
         ",
     );
@@ -33,7 +33,7 @@ fn protocol_defaults_to_public_visibility() {
     let p = first_protocol(
         "
         protocol Show
-          fn show(self) -> String
+          def show(self) -> String
         end
         ",
     );
@@ -45,7 +45,7 @@ fn protocol_required_method() {
     let p = first_protocol(
         "
         protocol Show
-          fn show(self) -> String
+          def show(self) -> String
         end
         ",
     );
@@ -59,7 +59,7 @@ fn protocol_default_method_body() {
     let p = first_protocol(
         "
         protocol Greet
-          fn hello(self) -> String
+          def hello(self) -> String
             \"hi\"
           end
         end
@@ -74,8 +74,8 @@ fn protocol_mixed_required_and_default_methods() {
     let p = first_protocol(
         "
         protocol Show
-          fn show(self) -> String
-          fn debug(self) -> String
+          def show(self) -> String
+          def debug(self) -> String
             \"debug\"
           end
         end
@@ -91,7 +91,7 @@ fn protocol_with_type_params() {
     let p = first_protocol(
         "
         protocol From<T>
-          fn from(value: T) -> Self
+          def from(value: T) -> Self
         end
         ",
     );
@@ -106,7 +106,7 @@ fn protocol_method_with_error_type() {
     let p = first_protocol(
         "
         protocol Store
-          fn load(self, key: String) -> String ! StoreError
+          def load(self, key: String) -> String ! StoreError
         end
         ",
     );
@@ -124,7 +124,7 @@ fn protocol_method_with_bare_error_type() {
     let p = first_protocol(
         "
         protocol Store
-          fn flush(self) ! StoreError
+          def flush(self) ! StoreError
         end
         ",
     );
@@ -141,7 +141,7 @@ fn protocol_method_with_annotation() {
         "
         protocol Greet
           @doc \"a polite greeting\"
-          fn hello(self) -> String
+          def hello(self) -> String
         end
         ",
     );
@@ -169,7 +169,7 @@ fn qualified_protocol_records_full_path() {
     let p = first_protocol(
         "
         protocol Date.Format
-          fn format_date(self, date: Date) -> String
+          def format_date(self, date: Date) -> String
         end
         ",
     );
@@ -187,7 +187,7 @@ fn struct_with_nested_protocol() {
           day: Int
 
           protocol Format
-            fn format_date(self, date: Date) -> String
+            def format_date(self, date: Date) -> String
           end
         end
         ",
@@ -208,7 +208,7 @@ fn enum_with_nested_private_protocol() {
           Monday
 
           priv protocol Show
-            fn show(self) -> String
+            def show(self) -> String
           end
         end
         ",
@@ -226,7 +226,7 @@ fn nested_protocol_rejects_multi_segment_name() {
         "
         struct Owner
           protocol Foo.Bar
-            fn bar(self)
+            def bar(self)
           end
         end
         ",

@@ -17,11 +17,11 @@ struct Child
 end
 
 impl Process<Child, ChildMsg, Int> for Child
-  fn start(config: Child) -> Result<Self, StopReason>
+  def start(config: Child) -> Result<Self, StopReason>
     Result.Ok(config)
   end
 
-  fn handle(self, msg: ChildMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: ChildMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
     match msg
       ChildMsg.Crash ->
         Kernel.panic("boom")
@@ -51,7 +51,7 @@ struct Watcher
 end
 
 impl Process<WatcherConfig, ExitSignal, Int> for Watcher
-  fn start(config: WatcherConfig) -> Result<Self, StopReason>
+  def start(config: WatcherConfig) -> Result<Self, StopReason>
     match config.mode
       Mode.Crash ->
         child = spawn Child.start(Child{})
@@ -79,7 +79,7 @@ impl Process<WatcherConfig, ExitSignal, Int> for Watcher
     Result.Ok(Watcher{label: config.label})
   end
 
-  fn handle(self, msg: ExitSignal, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: ExitSignal, from: Option<ReplyTo<Int>>) -> Step<Self>
     match msg.reason
       ExitReason.Normal ->
         "#{self.label}: exit normal".print()
@@ -108,7 +108,7 @@ struct Ignorer
 end
 
 impl Process<Ignorer, ExitSignal | Tick, Int> for Ignorer
-  fn start(config: Ignorer) -> Result<Self, StopReason>
+  def start(config: Ignorer) -> Result<Self, StopReason>
     child = spawn Child.start(Child{})
     reference = Process.monitor(child.pid())
     Process.demonitor(reference)
@@ -120,7 +120,7 @@ impl Process<Ignorer, ExitSignal | Tick, Int> for Ignorer
     Result.Ok(config)
   end
 
-  fn handle(self, msg: ExitSignal | Tick, from: Option<ReplyTo<Int>>)
+  def handle(self, msg: ExitSignal | Tick, from: Option<ReplyTo<Int>>)
     -> Step<Self>
 
     match msg

@@ -16,11 +16,11 @@ struct Worker
 end
 
 impl Process<WorkerConfig, Tick | Sig, String> for Worker
-  fn start(config: WorkerConfig) -> Result<Self, StopReason>
+  def start(config: WorkerConfig) -> Result<Self, StopReason>
     Result.Ok(Worker{})
   end
 
-  fn handle(self, msg: Tick | Sig, from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: Tick | Sig, from: Option<ReplyTo<String>>) -> Step<Self>
     match msg
       Tick.Beat(n) ->
         "beat: #{n}".print()
@@ -46,12 +46,12 @@ enum BossMsg
 end
 
 impl Process<BossConfig, BossMsg, String> for Boss
-  fn start(config: BossConfig) -> Result<Self, StopReason>
+  def start(config: BossConfig) -> Result<Self, StopReason>
     w = spawn Worker.start(WorkerConfig{})
     Result.Ok(Boss{worker: w})
   end
 
-  fn handle(self, msg: BossMsg, from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: BossMsg, from: Option<ReplyTo<String>>) -> Step<Self>
     match msg
       BossMsg.Run ->
         self.worker.call(Tick.Beat(1), 5000)

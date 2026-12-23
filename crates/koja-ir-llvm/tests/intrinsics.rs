@@ -230,13 +230,13 @@ fn conditional_impl_key_table_calls_the_instantiated_hash_and_equals() {
         end
 
         impl Hash for Pair<A: Hash, B: Hash>
-          fn hash(self) -> Int
+          def hash(self) -> Int
             self.a.hash().bxor(self.b.hash())
           end
         end
 
         impl Equality for Pair<A: Equality, B: Equality>
-          fn equals?(self, other: Pair<A, B>) -> Bool
+          def equals?(self, other: Pair<A, B>) -> Bool
             self.a == other.a and self.b == other.b
           end
         end
@@ -273,7 +273,7 @@ fn enum_key_table_calls_the_enum_hash_and_equals() {
         end
 
         impl Hash for Color
-          fn hash(self) -> Int
+          def hash(self) -> Int
             match self
               Color.Red -> 1
               Color.Green -> 2

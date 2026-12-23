@@ -48,7 +48,7 @@ struct TCPSocket
   connection fails. `timeout` bounds the TCP handshake only, not the
   DNS lookup. The connection has `TCP_NODELAY` off. See `set_nodelay`.
   """
-  fn connect(host: String, port: Int, timeout: Option<Duration> = Option.None)
+  def connect(host: String, port: Int, timeout: Option<Duration> = Option.None)
     -> TCPSocket ! SocketError
 
     addrs = try Socket.resolve(host)
@@ -67,7 +67,7 @@ struct TCPSocket
   With a `timeout`, fails with `SocketError.TimedOut` once that much
   time passes with the handshake still pending.
   """
-  fn connect_addr(addr: SocketAddress, timeout: Option<Duration> = Option.None)
+  def connect_addr(addr: SocketAddress, timeout: Option<Duration> = Option.None)
     -> TCPSocket ! SocketError
 
     sock = try Socket.create(SocketKind.Stream)
@@ -83,7 +83,7 @@ struct TCPSocket
   measured anew, the TLS handshake. Connection setup fails with
   `SocketError`, the TLS handshake with `IOError` or `TLSError`.
   """
-  fn connect_tls(
+  def connect_tls(
     host: String,
     port: Int,
     timeout: Option<Duration> = Option.None,
@@ -98,7 +98,7 @@ struct TCPSocket
   to skip certificate verification (testing only). `timeout` bounds
   the TCP handshake and then, measured anew, the TLS handshake.
   """
-  fn connect_tls_with(
+  def connect_tls_with(
     host: String,
     port: Int,
     config: TLSConfig,
@@ -116,7 +116,7 @@ struct TCPSocket
   bounds the whole handshake, and a wait past it fails with
   `IOError.TimedOut`.
   """
-  fn upgrade_tls(
+  def upgrade_tls(
     self,
     hostname: String,
     config: TLSConfig,
@@ -138,7 +138,7 @@ struct TCPSocket
   `timeout` bounds the whole handshake, and a wait past it fails with
   `IOError.TimedOut`.
   """
-  fn accept_tls(
+  def accept_tls(
     self,
     config: TLSConfig,
     timeout: Option<Duration> = Option.None,
@@ -154,7 +154,7 @@ struct TCPSocket
   TLS and when the handshake selected no protocol. A client offers
   protocols with `TLSConfig.with_alpn`.
   """
-  fn alpn(self) -> Option<String>
+  def alpn(self) -> Option<String>
     match self.tls
       Option.Some(session) -> session.alpn()
       Option.None -> Option.None
@@ -169,7 +169,7 @@ struct TCPSocket
   readable. After an `IO.Ready` message, read with a timeout of
   `Duration.ZERO` until a read finds nothing.
   """
-  fn descriptor(self) -> IO.Descriptor
+  def descriptor(self) -> IO.Descriptor
     self.socket.descriptor
   end
 
@@ -187,7 +187,7 @@ struct TCPSocket
   The call can fail on a connection that the peer already reset. Close
   that connection.
   """
-  fn set_nodelay(self, enabled: Bool) -> TCPSocket ! SocketError
+  def set_nodelay(self, enabled: Bool) -> TCPSocket ! SocketError
     _ = try self.socket.set_nodelay(enabled)
     self
   end
@@ -195,7 +195,7 @@ struct TCPSocket
   @doc """
   Returns true if the connection has an active TLS session.
   """
-  fn tls?(self) -> Bool
+  def tls?(self) -> Bool
     self.tls.some?()
   end
 
@@ -203,7 +203,7 @@ struct TCPSocket
   Closes the TCP connection, shutting down the TLS session first when
   one is active.
   """
-  fn close(self) ! IOError
+  def close(self) ! IOError
     match self.tls
       Option.Some(session) -> session.shutdown()
       Option.None -> ()
@@ -219,7 +219,7 @@ impl IO.Reader<IOError | TLSError> for TCPSocket
   binary at end of stream. Fails with `IOError.TimedOut` when
   `options.timeout` passes with no data.
   """
-  fn read(self, count: Int, options: ReaderOptions)
+  def read(self, count: Int, options: ReaderOptions)
     -> Binary ! IOError | TLSError
 
     match self.tls
@@ -238,7 +238,7 @@ impl IO.Writer<IOError | TLSError> for TCPSocket
   passes with the connection still not writable. Some bytes may
   already be written.
   """
-  fn write(self, data: Binary | String, options: WriterOptions)
+  def write(self, data: Binary | String, options: WriterOptions)
     -> Int ! IOError | TLSError
 
     match self.tls
@@ -263,7 +263,7 @@ struct TCPListener
   `SO_REUSEADDR`, and starts listening with a backlog of 128.
   Returns the listener or an error if any step fails.
   """
-  fn bind(port: Int) -> TCPListener ! SocketError
+  def bind(port: Int) -> TCPListener ! SocketError
     try TCPListener.bind_addr(SocketAddress{ip: IPAddress.ANY, port: port})
   end
 
@@ -272,7 +272,7 @@ struct TCPListener
   starts listening with a backlog of 128. Returns the listener or
   an error if any step fails.
   """
-  fn bind_addr(addr: SocketAddress) -> TCPListener ! SocketError
+  def bind_addr(addr: SocketAddress) -> TCPListener ! SocketError
     sock = try Socket.create(SocketKind.Stream)
     sock = try sock.set_reuse_addr()
     sock = try sock.bind(addr)
@@ -289,7 +289,7 @@ struct TCPListener
   connection, or an error if the accept fails. The connection has
   `TCP_NODELAY` off. See `TCPSocket.set_nodelay`.
   """
-  fn accept(self, timeout: Option<Duration> = Option.None)
+  def accept(self, timeout: Option<Duration> = Option.None)
     -> TCPSocket ! SocketError
 
     descriptor = try self.socket.accept(timeout)
@@ -300,14 +300,14 @@ struct TCPListener
   Returns the underlying file descriptor, for `IO.Descriptor.watch` and
   `IO.Descriptor.block`.
   """
-  fn descriptor(self) -> IO.Descriptor
+  def descriptor(self) -> IO.Descriptor
     self.socket.descriptor
   end
 
   @doc """
   Closes the listener and stops accepting new connections.
   """
-  fn close(self) ! IOError
+  def close(self) ! IOError
     try self.socket.close()
   end
 end
@@ -358,7 +358,7 @@ enum TCPServer.Msg
 end
 
 impl Process<TCPServerConfig, TCPServerMsg | IOReady, String> for TCPServer
-  fn start(config: TCPServerConfig) -> Self ! StopReason
+  def start(config: TCPServerConfig) -> Self ! StopReason
     match TCPListener.bind(config.port)
       Result.Ok(listener) ->
         listener.descriptor().watch(Interest.Readable)
@@ -370,7 +370,7 @@ impl Process<TCPServerConfig, TCPServerMsg | IOReady, String> for TCPServer
     end
   end
 
-  fn handle(self, msg: TCPServerMsg | IOReady, from: Option<ReplyTo<String>>)
+  def handle(self, msg: TCPServerMsg | IOReady, from: Option<ReplyTo<String>>)
     -> Step<Self>
 
     match msg
@@ -379,7 +379,7 @@ impl Process<TCPServerConfig, TCPServerMsg | IOReady, String> for TCPServer
     end
   end
 
-  fn handle_signal(self, signal: Lifecycle) -> Step<Self>
+  def handle_signal(self, signal: Lifecycle) -> Step<Self>
     match signal
       Lifecycle.Shutdown ->
         match self.listener.close()
@@ -402,7 +402,7 @@ impl Process<TCPServerConfig, TCPServerMsg | IOReady, String> for TCPServer
 end
 
 extend TCPServer
-  priv fn on_io_ready(self, io: IOReady) -> Step<Self>
+  priv def on_io_ready(self, io: IOReady) -> Step<Self>
     match io
       IOReady.Read(_) ->
         self.drain_accepts()
@@ -422,7 +422,7 @@ extend TCPServer
   # next wakeup. A zero bound makes `accept` a poll, so `TimedOut`
   # means the backlog is empty. Any other error goes to the owner and
   # the listener stays up.
-  priv fn drain_accepts(self) -> Step<Self>
+  priv def drain_accepts(self) -> Step<Self>
     match self.listener.accept(Option.Some(Duration.ZERO))
       Result.Ok(client) ->
         self.owner.cast(TCPEvent.Connected(client))

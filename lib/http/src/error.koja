@@ -17,7 +17,7 @@ enum Error
   @doc """
   Returns a human-readable description of the error.
   """
-  fn message(self) -> String
+  def message(self) -> String
     match self
       Error.BodyTooLarge -> "the response body is larger than the limit"
       Error.InvalidUrl(msg) -> "invalid URL: " <> msg

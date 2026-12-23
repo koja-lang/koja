@@ -16,7 +16,7 @@ use common::{entry_block, lower_script_source as lower, script_function};
 fn explicit_return_with_value_terminates_block() {
     let script = lower(
         "
-        fn pick(flag: Bool) -> Int
+        def pick(flag: Bool) -> Int
           if flag
             return 7
           end

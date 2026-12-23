@@ -12,11 +12,11 @@ enum ProbeMsg
 end
 
 struct Probe: Process<Int, ProbeMsg, Int>
-  fn start(config: Int) -> Self ! StopReason
+  def start(config: Int) -> Self ! StopReason
     Probe{}
   end
 
-  fn handle(self, msg: ProbeMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: ProbeMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
     match msg
       ProbeMsg.Fill(count) ->
         me: Ref<ProbeMsg, Int> = Ref.self_ref()

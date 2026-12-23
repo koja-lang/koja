@@ -1,4 +1,4 @@
-fn answer(flag: Bool) -> Int
+def answer(flag: Bool) -> Int
   if flag
     return "text"
   end

@@ -1,5 +1,5 @@
 @doc "Internal helper."
-priv fn helper -> Int
+priv def helper -> Int
   7
 end
 

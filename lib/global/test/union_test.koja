@@ -1,21 +1,21 @@
 protocol UnionLabel
-  fn label(self) -> String
+  def label(self) -> String
 
-  fn loud(self) -> String
+  def loud(self) -> String
     self.label() <> "!"
   end
 
-  fn tagged(self, prefix: String, count: Int) -> String
+  def tagged(self, prefix: String, count: Int) -> String
 end
 
 struct UnionDog: UnionLabel
   name: String
 
-  fn label(self) -> String
+  def label(self) -> String
     "dog #{self.name}"
   end
 
-  fn tagged(self, prefix: String, count: Int) -> String
+  def tagged(self, prefix: String, count: Int) -> String
     "#{prefix}:#{self.name}:#{count}"
   end
 end
@@ -23,11 +23,11 @@ end
 struct UnionCat: UnionLabel
   lives: Int
 
-  fn label(self) -> String
+  def label(self) -> String
     "cat with #{self.lives} lives"
   end
 
-  fn tagged(self, prefix: String, count: Int) -> String
+  def tagged(self, prefix: String, count: Int) -> String
     "#{prefix}:cat:#{count + self.lives}"
   end
 end
@@ -37,7 +37,7 @@ struct UnionBox<T>
 end
 
 impl UnionLabel for UnionBox<T: UnionLabel>
-  fn label(self) -> String
+  def label(self) -> String
     out = "["
 
     for item in self.items
@@ -47,7 +47,7 @@ impl UnionLabel for UnionBox<T: UnionLabel>
     out <> "]"
   end
 
-  fn tagged(self, prefix: String, count: Int) -> String
+  def tagged(self, prefix: String, count: Int) -> String
     "#{prefix}:box:#{count}"
   end
 end
@@ -55,15 +55,15 @@ end
 type UnionPet = UnionDog | UnionCat
 
 struct UnionTest
-  priv fn show<T: UnionLabel>(value: T) -> String
+  priv def show<T: UnionLabel>(value: T) -> String
     value.label()
   end
 
-  priv fn shout<T: UnionLabel>(value: T) -> String
+  priv def shout<T: UnionLabel>(value: T) -> String
     value.loud()
   end
 
-  priv fn tag<T: UnionLabel>(value: T, prefix: String) -> String
+  priv def tag<T: UnionLabel>(value: T, prefix: String) -> String
     value.tagged(prefix <> "-", 2)
   end
 

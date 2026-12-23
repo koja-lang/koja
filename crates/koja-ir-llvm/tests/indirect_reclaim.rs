@@ -13,7 +13,7 @@ fn recursive_enum_drop_glue_frees_each_indirect_payload_box() {
           Branch(Tree, Tree)
         end
 
-        fn discard(tree: Tree)
+        def discard(tree: Tree)
           ()
         end
 
@@ -49,7 +49,7 @@ fn recursive_enum_clone_glue_shares_payload_boxes() {
           Branch(Tree, Tree)
         end
 
-        fn discard(tree: Tree)
+        def discard(tree: Tree)
           ()
         end
 
@@ -83,7 +83,7 @@ fn recursive_struct_field_overwrite_frees_replaced_box() {
           next: Node
         end
 
-        fn replace(node: Node, next: Node) -> Node
+        def replace(node: Node, next: Node) -> Node
           node.next = next
           node
         end

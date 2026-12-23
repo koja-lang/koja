@@ -27,7 +27,7 @@ struct Log.Capture
   @doc """
   Spawns a collector and returns the capture bound to it.
   """
-  fn start -> Log.Capture
+  def start -> Log.Capture
     collector = spawn Log.Capture.Collector.start(())
     Log.Capture{collector: collector}
   end
@@ -36,7 +36,7 @@ struct Log.Capture
   A handler closure that casts each record to the collector. Fails
   with `Log.Error.Closed` once the collector is gone.
   """
-  fn handler(self) -> (Log.Record -> ! Log.Error)
+  def handler(self) -> (Log.Record -> ! Log.Error)
     collector = self.collector
 
     fn (record: Log.Record) -> Result<(), Log.Error>
@@ -53,7 +53,7 @@ struct Log.Capture
   The records collected since `start` or the last `take`, oldest
   first. Returns an empty list when the collector is gone.
   """
-  fn take(self) -> List<Log.Record>
+  def take(self) -> List<Log.Record>
     match self.collector.call(Log.Capture.Message.Take, 5000)
       Result.Ok(records) -> records
       Result.Err(_) -> []
@@ -78,11 +78,11 @@ priv struct Log.Capture.Collector:
 
   records: List<Log.Record> = []
 
-  fn start(config: ()) -> Self ! Process.StopReason
+  def start(config: ()) -> Self ! Process.StopReason
     Log.Capture.Collector{}
   end
 
-  fn handle(
+  def handle(
     self,
     msg: Log.Capture.Message,
     from: Option<ReplyTo<List<Log.Record>>>,

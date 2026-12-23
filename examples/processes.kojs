@@ -24,7 +24,7 @@ struct Cache: Process<CacheConfig, CacheMsg, CacheReply>
   capacity: Int
   entries: Map<String, String>
 
-  fn start(config: CacheConfig) -> Self ! StopReason
+  def start(config: CacheConfig) -> Self ! StopReason
     if config.initial.length() > config.capacity
       IO.puts("Cache initial size exceeds capacity. Shutting down.")
       fail StopReason.Shutdown
@@ -33,7 +33,7 @@ struct Cache: Process<CacheConfig, CacheMsg, CacheReply>
     Cache{capacity: config.capacity, entries: config.initial}
   end
 
-  fn handle(self, msg: CacheMsg, from: Option<ReplyTo<CacheReply>>)
+  def handle(self, msg: CacheMsg, from: Option<ReplyTo<CacheReply>>)
     -> Step<Self>
 
     match msg
@@ -58,7 +58,7 @@ struct Cache: Process<CacheConfig, CacheMsg, CacheReply>
     end
   end
 
-  fn lookup(self, key: String) -> CacheReply
+  def lookup(self, key: String) -> CacheReply
     match self.entries.get(key)
       Option.Some(value) -> CacheReply.Found(value)
       Option.None -> CacheReply.Missing
@@ -66,7 +66,7 @@ struct Cache: Process<CacheConfig, CacheMsg, CacheReply>
   end
 end
 
-fn show(label: String, reply: Result<CacheReply, Process.CallError>)
+def show(label: String, reply: Result<CacheReply, Process.CallError>)
   match reply
     Result.Ok(answer) -> IO.puts("#{label}: #{answer}")
     Result.Err(_) -> IO.puts("#{label}: the cache did not answer")

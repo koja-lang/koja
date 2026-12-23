@@ -6,10 +6,10 @@
 
 struct Rt
   @extern "C"
-  fn koja_rt_live_blocks -> Int64
+  def koja_rt_live_blocks -> Int64
 end
 
-fn exercise(n: Int) -> Int
+def exercise(n: Int) -> Int
   xs: List<Int> = []
   i = 0
 

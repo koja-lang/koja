@@ -526,7 +526,7 @@ fn dependency_constants_and_function_values_end_to_end() {
             const MAX_SIZE = 4096
             const default_timeout = 30
 
-            fn double(x: Int) -> Int
+            def double(x: Int) -> Int
               x * 2
             end
             "#,
@@ -562,15 +562,15 @@ fn dependency_constants_and_function_values_end_to_end() {
             end
 
             impl Process<List<String>, Unit, Unit> for Main
-              fn start(args: List<String>) -> Self ! StopReason
+              def start(args: List<String>) -> Self ! StopReason
                 Main{}
               end
 
-              fn handle(self, msg: Unit, from: Option<ReplyTo<Unit>>) -> Step<Self>
+              def handle(self, msg: Unit, from: Option<ReplyTo<Unit>>) -> Step<Self>
                 Step.Continue(self)
               end
 
-              fn run(self) -> StopReason
+              def run(self) -> StopReason
                 f = &Constlib.double/1
                 f(Constlib.MAX_SIZE + Constlib.default_timeout).print()
                 StopReason.Normal
@@ -613,7 +613,7 @@ fn write_experimental_fixture(fx: &Fixture, root_opts_in: bool, dep_opts_in: boo
               id: Int
             end
 
-            fn root_span() -> Span
+            def root_span() -> Span
               Span{id: 1}
             end
             "#,
@@ -636,7 +636,7 @@ fn write_experimental_fixture(fx: &Fixture, root_opts_in: bool, dep_opts_in: boo
         project.join("src").join("main.koja"),
         dedent(
             r#"
-            fn span_id(span: Tracelib.Span) -> Int
+            def span_id(span: Tracelib.Span) -> Int
               span.id
             end
             "#,

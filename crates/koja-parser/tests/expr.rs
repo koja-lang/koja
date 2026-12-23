@@ -573,7 +573,7 @@ fn assert_takes_an_optional_message_after_a_comma() {
 #[test]
 fn assert_source_line_keeps_indentation_and_is_the_holding_line() {
     let file = common::parse_clean(
-        "fn check ! Test.Failure\n  x = 2\n  assert x ==\n    3, \"two lines\"\n  ()\nend\n",
+        "def check ! Test.Failure\n  x = 2\n  assert x ==\n    3, \"two lines\"\n  ()\nend\n",
     );
     let Item::Function(function) = &file.items[0] else {
         panic!("expected a function");

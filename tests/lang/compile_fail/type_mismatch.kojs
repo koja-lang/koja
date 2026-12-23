@@ -1,4 +1,4 @@
-fn add(a: Int, b: Int) -> Int
+def add(a: Int, b: Int) -> Int
   a + b
 end
 

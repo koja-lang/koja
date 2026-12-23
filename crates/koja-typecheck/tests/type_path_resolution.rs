@@ -40,7 +40,7 @@ fn signature_type_paths_carry_stamps() {
 
         type Alias = Point
 
-        fn wrap<T>(items: List<T>, p: Alias) -> Point
+        def wrap<T>(items: List<T>, p: Alias) -> Point
           p
         end
         ";
@@ -277,7 +277,7 @@ fn pattern_type_paths_carry_stamps() {
 #[test]
 fn unknown_type_path_stays_unresolved_and_failure_keeps_registry() {
     let source = "
-        fn f(x: Missing) -> Int
+        def f(x: Missing) -> Int
           1
         end
         ";
@@ -300,7 +300,7 @@ fn unknown_type_path_stays_unresolved_and_failure_keeps_registry() {
             Item::Function(function) if function.name == "f" => Some(function),
             _ => None,
         })
-        .expect("fn f survives in the partial program");
+        .expect("def f survives in the partial program");
     assert_eq!(
         head(param_type(&function.params[0])),
         Resolution::Unresolved,

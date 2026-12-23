@@ -15,7 +15,7 @@ use common::{first_match_arms, parse_failing_with};
 fn wildcard_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match x
             _ -> 0
           end
@@ -29,7 +29,7 @@ fn wildcard_pattern() {
 fn binding_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match x
             n -> n
           end
@@ -43,7 +43,7 @@ fn binding_pattern() {
 fn literal_int_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match x
             42 -> 1
             _ -> 0
@@ -58,7 +58,7 @@ fn literal_int_pattern() {
 fn literal_string_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match x
             \"hello\" -> 1
             _ -> 0
@@ -77,7 +77,7 @@ fn literal_string_pattern() {
 fn literal_multiline_string_pattern() {
     let arms = first_match_arms(
         r#"
-        fn run
+        def run
           match x
             """
             hello
@@ -102,7 +102,7 @@ fn literal_multiline_string_pattern() {
 fn string_pattern_with_interpolation_is_diagnosed() {
     parse_failing_with(
         "
-        fn run
+        def run
           match x
             \"a#{y}b\" -> 1
             _ -> 0
@@ -117,7 +117,7 @@ fn string_pattern_with_interpolation_is_diagnosed() {
 fn literal_bool_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match x
             true -> 1
             false -> 0
@@ -133,7 +133,7 @@ fn literal_bool_pattern() {
 fn or_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match x
             1 | 2 | 3 -> \"small\"
             _ -> \"big\"
@@ -151,7 +151,7 @@ fn or_pattern() {
 fn list_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match items
             [a, b] -> a
             _ -> 0
@@ -169,7 +169,7 @@ fn list_pattern() {
 fn enum_unit_variant_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match c
             Color.Red -> 1
             _ -> 0
@@ -192,7 +192,7 @@ fn enum_unit_variant_pattern() {
 fn enum_tuple_variant_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match o
             Option.Some(x) -> x
             Option.None -> 0
@@ -215,7 +215,7 @@ fn enum_tuple_variant_pattern() {
 fn enum_struct_variant_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match s
             Shape.Rect { width: w, height: h } -> w * h
             _ -> 0
@@ -238,7 +238,7 @@ fn enum_struct_variant_pattern() {
 fn constructor_shorthand_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match r
             Ok(x) -> x
             Err(_) -> 0
@@ -259,7 +259,7 @@ fn constructor_shorthand_pattern() {
 fn struct_destructure_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match p
             Point { x: a, y: b } -> a + b
             _ -> 0
@@ -282,7 +282,7 @@ fn struct_destructure_pattern() {
 fn binary_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match data
             <<header::8, payload::16 big>> -> header
             <<>> -> 0
@@ -300,7 +300,7 @@ fn binary_pattern() {
 fn package_qualified_enum_unit_pattern() {
     let arms = first_match_arms(
         "
-        fn run
+        def run
           match c
             Pkg.Color.Red -> 1
             _ -> 0

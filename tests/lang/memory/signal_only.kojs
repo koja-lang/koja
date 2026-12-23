@@ -13,11 +13,11 @@ struct Sink
 end
 
 impl Process<Int, String, Int> for Sink
-  fn start(config: Int) -> Result<Self, StopReason>
+  def start(config: Int) -> Result<Self, StopReason>
     Result.Ok(Sink{seen: 0})
   end
 
-  fn handle(self, msg: String, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: String, from: Option<ReplyTo<Int>>) -> Step<Self>
     ReplyTo.reply(from, msg.length())
     Step.Continue(Sink{seen: self.seen + 1})
   end

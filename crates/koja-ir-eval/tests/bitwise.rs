@@ -82,7 +82,7 @@ fn int_bsr_positive_value_matches_arithmetic_shift() {
 fn uint8_band_dispatches_through_narrow_impl() {
     let v = run_int(
         "
-        fn band_u8(x: UInt8, y: UInt8) -> UInt8
+        def band_u8(x: UInt8, y: UInt8) -> UInt8
           x.band(y)
         end
 
@@ -99,7 +99,7 @@ fn int8_negative_literal_folds_through_narrow_band() {
     // through a narrow-typed wrapper.
     let v = run_int(
         "
-        fn band_i8(x: Int8, y: Int8) -> Int8
+        def band_i8(x: Int8, y: Int8) -> Int8
           x.band(y)
         end
 
@@ -113,7 +113,7 @@ fn int8_negative_literal_folds_through_narrow_band() {
 fn int32_bsl_dispatches_through_narrow_impl() {
     let v = run_int(
         "
-        fn shifted(x: Int32) -> Int32
+        def shifted(x: Int32) -> Int32
           x.bsl(8)
         end
 

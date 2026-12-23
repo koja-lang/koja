@@ -1,6 +1,6 @@
 //! Typecheck coverage for inference from a protocol bound. A type
 //! parameter that appears only as an argument of another parameter's
-//! bound, `E` in `fn drain<R: Reader<E>, E>(source: R)`, has no
+//! bound, `E` in `def drain<R: Reader<E>, E>(source: R)`, has no
 //! argument to bind from. `fill_from_bounds` in
 //! `pipeline::resolve::inference` reads the bounded type's
 //! conformance and fills it from there. `bounds.rs` covers a bound
@@ -22,19 +22,19 @@ use common::{
 /// consumer whose error parameter appears only in the bound.
 const READER_PRELUDE: &str = "
     protocol Reader<E>
-      fn read(self) -> Int ! E
+      def read(self) -> Int ! E
     end
 
     struct Source
     end
 
     impl Reader<String> for Source
-      fn read(self) -> Int ! String
+      def read(self) -> Int ! String
         1
       end
     end
 
-    fn drain<R: Reader<E>, E>(source: R) -> Int ! E
+    def drain<R: Reader<E>, E>(source: R) -> Int ! E
       try source.read()
     end
     ";
@@ -65,7 +65,7 @@ fn one_bound_fills_two_slots() {
     // `List<Int>` conforms with `Enumeration<Int, Int>`, so one
     // conformance answers both `T` and `Cursor`.
     let source = "
-        fn count_items<T, Cursor, E: Enumeration<T, Cursor>>(source: E) -> Int
+        def count_items<T, Cursor, E: Enumeration<T, Cursor>>(source: E) -> Int
           count = 0
 
           for _ in source
@@ -87,7 +87,7 @@ fn type_param_head_fills_from_its_granted_bound() {
     // Inside `outer`, `s` is a type param. Its declared bound names
     // the protocol argument, so `drain(s)` fills `E` from it.
     let extra = "
-        fn outer<S: Reader<String>>(s: S) -> Int ! String
+        def outer<S: Reader<String>>(s: S) -> Int ! String
           try drain(s)
         end
 
@@ -104,7 +104,7 @@ fn type_param_head_fills_from_its_granted_bound() {
 #[test]
 fn argument_binding_wins_over_the_conformance() {
     let extra = "
-        fn drain2<R: Reader<E>, E>(source: R, witness: E) -> Int ! E
+        def drain2<R: Reader<E>, E>(source: R, witness: E) -> Int ! E
           try source.read()
         end
 

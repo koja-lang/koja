@@ -139,7 +139,7 @@ fn assert_twin_registered(script: &IRScript, needle: &str, method: ConsumingMeth
 #[test]
 fn rebind_loop_fuses_append_into_consuming_twin() {
     let source = "
-        fn build(n: Int) -> List<Int>
+        def build(n: Int) -> List<Int>
           xs: List<Int> = []
           i = 0
           while i < n
@@ -170,7 +170,7 @@ fn rebind_loop_fuses_append_into_consuming_twin() {
 #[test]
 fn fused_rebind_deletes_the_stale_read_and_drop() {
     let source = "
-        fn push(xs: List<Int>, item: Int) -> List<Int>
+        def push(xs: List<Int>, item: Int) -> List<Int>
           out = xs.slice(0, xs.length())
           out = out.append(item)
           out
@@ -213,7 +213,7 @@ fn fused_rebind_deletes_the_stale_read_and_drop() {
 #[test]
 fn owned_temp_chain_fuses_every_append() {
     let source = "
-        fn chain(seed: List<Int>) -> List<Int>
+        def chain(seed: List<Int>) -> List<Int>
           seed.append(1).append(2)
         end
 
@@ -238,7 +238,7 @@ fn owned_temp_chain_fuses_every_append() {
 #[test]
 fn append_passed_to_a_tail_call_fuses_at_the_slot_exit() {
     let source = "
-        fn build(n: Int, acc: List<Int>) -> List<Int>
+        def build(n: Int, acc: List<Int>) -> List<Int>
           match n
             0 -> acc
             _ -> build(n - 1, acc.append(n))
@@ -313,7 +313,7 @@ fn append_passed_to_a_tail_call_fuses_at_the_slot_exit() {
 #[test]
 fn slot_written_before_its_exit_drop_keeps_the_copying_intrinsic() {
     let source = "
-        fn reset(xs: List<Int>) -> List<Int>
+        def reset(xs: List<Int>) -> List<Int>
           ys = xs.append(1)
           xs = ys
           ys
@@ -334,7 +334,7 @@ fn slot_written_before_its_exit_drop_keeps_the_copying_intrinsic() {
 #[test]
 fn live_receiver_keeps_the_copying_intrinsic() {
     let source = "
-        fn keep(xs: List<Int>) -> Int
+        def keep(xs: List<Int>) -> Int
           ys = xs.append(1)
           ys.length() + xs.length()
         end
@@ -354,7 +354,7 @@ fn live_receiver_keeps_the_copying_intrinsic() {
 #[test]
 fn map_put_and_set_insert_rebinds_fuse() {
     let source = "
-        fn tally(n: Int) -> Int
+        def tally(n: Int) -> Int
           m: Map<Int, Int> = Map.new()
           m = m.put(n, n * 2)
           s: Set<Int> = Set.new()
@@ -379,7 +379,7 @@ fn map_put_and_set_insert_rebinds_fuse() {
 #[test]
 fn map_remove_and_set_remove_rebinds_fuse() {
     let source = "
-        fn prune(n: Int) -> Int
+        def prune(n: Int) -> Int
           m: Map<Int, Int> = Map.new()
           m = m.remove(n)
           s: Set<Int> = Set.new()
@@ -406,7 +406,7 @@ fn map_remove_and_set_remove_rebinds_fuse() {
 #[test]
 fn live_remove_receiver_keeps_the_copying_intrinsic() {
     let source = "
-        fn keep(m: Map<Int, Int>) -> Int
+        def keep(m: Map<Int, Int>) -> Int
           rest = m.remove(1)
           rest.length() + m.length()
         end
@@ -428,7 +428,7 @@ fn alias_taken_before_the_rebind_still_fuses() {
     // `b = a` deep-clones, so consuming `a`'s buffer afterward is
     // safe and the fusion must not be blocked by the earlier alias.
     let source = "
-        fn split(seed: Int) -> Int
+        def split(seed: Int) -> Int
           a: List<Int> = [seed]
           b = a
           a = a.append(seed)
@@ -453,7 +453,7 @@ fn alias_taken_before_the_rebind_still_fuses() {
 #[test]
 fn chained_rebind_fuses_every_append_link() {
     let source = "
-        fn twice(n: Int) -> List<Int>
+        def twice(n: Int) -> List<Int>
           xs: List<Int> = []
           xs = xs.append(n).append(n + 1)
           xs
@@ -475,7 +475,7 @@ fn chained_rebind_fuses_every_append_link() {
 #[test]
 fn concat_rebind_loop_consumes_lhs() {
     let source = "
-        fn build(n: Int) -> String
+        def build(n: Int) -> String
           result = \"\"
           i = 0
           while i < n
@@ -500,7 +500,7 @@ fn concat_rebind_loop_consumes_lhs() {
 #[test]
 fn interpolation_accumulator_consumes_lhs() {
     let source = "
-        fn build(n: Int) -> String
+        def build(n: Int) -> String
           result = \"\"
           i = 0
           while i < n
@@ -530,7 +530,7 @@ fn interpolation_accumulator_consumes_lhs() {
 #[test]
 fn concat_chain_rebind_consumes_every_link() {
     let source = "
-        fn build(parts: List<String>) -> String
+        def build(parts: List<String>) -> String
           result = \"\"
           for part in parts
             result = result <> \",\" <> part
@@ -553,7 +553,7 @@ fn concat_chain_rebind_consumes_every_link() {
 #[test]
 fn owned_temp_concat_consumes_lhs() {
     let source = "
-        fn wrap(s: String) -> String
+        def wrap(s: String) -> String
           (s <> \"[\") <> \"]\"
         end
 
@@ -572,7 +572,7 @@ fn owned_temp_concat_consumes_lhs() {
 #[test]
 fn live_concat_lhs_keeps_copying() {
     let source = "
-        fn keep(s: String) -> Int
+        def keep(s: String) -> Int
           t = s <> \"!\"
           t.byte_length() + s.byte_length()
         end
@@ -588,12 +588,12 @@ fn live_concat_lhs_keeps_copying() {
 #[test]
 fn self_concat_and_bits_keep_copying() {
     let source = "
-        fn double(s: String) -> String
+        def double(s: String) -> String
           s = s <> s
           s
         end
 
-        fn bits(b: Bits) -> Bits
+        def bits(b: Bits) -> Bits
           b = b <> <<1::1>>
           b
         end

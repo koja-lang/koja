@@ -18,7 +18,7 @@ fn parse_file_threads_path_and_package_into_ast() {
     let src = SourceFile {
         package: "myapp".to_string(),
         path: PathBuf::from("src/main.koja"),
-        source: "fn main\n  1\nend\n".to_string(),
+        source: "def main\n  1\nend\n".to_string(),
     };
     let parsed = parse_file(src, ParseMode::File, FileId(0));
     assert_eq!(parsed.ast.path, Some(PathBuf::from("src/main.koja")));
@@ -32,7 +32,7 @@ fn parse_file_has_errors_for_invalid_source() {
     let src = SourceFile {
         package: "broken".to_string(),
         path: PathBuf::from("a.koja"),
-        source: "fn foo\n  (1, 2,)\nend\n".to_string(),
+        source: "def foo\n  (1, 2,)\nend\n".to_string(),
     };
     let parsed = parse_file(src, ParseMode::File, FileId(0));
     assert!(parsed.has_errors());
@@ -43,7 +43,7 @@ fn parse_file_clean_source_has_no_errors() {
     let src = SourceFile {
         package: "ok".to_string(),
         path: PathBuf::from("a.koja"),
-        source: "fn foo\n  1\nend\n".to_string(),
+        source: "def foo\n  1\nend\n".to_string(),
     };
     let parsed = parse_file(src, ParseMode::File, FileId(0));
     assert!(!parsed.has_errors());
@@ -55,17 +55,17 @@ fn parse_program_preserves_input_order() {
         SourceFile {
             package: "p".to_string(),
             path: PathBuf::from("zeta.koja"),
-            source: "fn z\n  1\nend\n".to_string(),
+            source: "def z\n  1\nend\n".to_string(),
         },
         SourceFile {
             package: "p".to_string(),
             path: PathBuf::from("alpha.koja"),
-            source: "fn a\n  1\nend\n".to_string(),
+            source: "def a\n  1\nend\n".to_string(),
         },
         SourceFile {
             package: "p".to_string(),
             path: PathBuf::from("mu.koja"),
-            source: "fn m\n  1\nend\n".to_string(),
+            source: "def m\n  1\nend\n".to_string(),
         },
     ];
     let program = parse_program(sources, ParseMode::File);
@@ -86,12 +86,12 @@ fn parse_program_iter_walks_in_order() {
         SourceFile {
             package: "p".to_string(),
             path: PathBuf::from("b.koja"),
-            source: "fn b\n  1\nend\n".to_string(),
+            source: "def b\n  1\nend\n".to_string(),
         },
         SourceFile {
             package: "p".to_string(),
             path: PathBuf::from("a.koja"),
-            source: "fn a\n  1\nend\n".to_string(),
+            source: "def a\n  1\nend\n".to_string(),
         },
     ];
     let program = parse_program(sources, ParseMode::File);
@@ -108,12 +108,12 @@ fn parse_program_has_errors_when_any_file_fails() {
         SourceFile {
             package: "p".to_string(),
             path: PathBuf::from("ok.koja"),
-            source: "fn ok\n  1\nend\n".to_string(),
+            source: "def ok\n  1\nend\n".to_string(),
         },
         SourceFile {
             package: "p".to_string(),
             path: PathBuf::from("bad.koja"),
-            source: "fn broken\n  (1, 2,)\nend\n".to_string(),
+            source: "def broken\n  (1, 2,)\nend\n".to_string(),
         },
     ];
     let program = parse_program(sources, ParseMode::File);
@@ -126,12 +126,12 @@ fn parse_program_has_no_errors_when_all_clean() {
         SourceFile {
             package: "p".to_string(),
             path: PathBuf::from("a.koja"),
-            source: "fn a\n  1\nend\n".to_string(),
+            source: "def a\n  1\nend\n".to_string(),
         },
         SourceFile {
             package: "p".to_string(),
             path: PathBuf::from("b.koja"),
-            source: "fn b\n  2\nend\n".to_string(),
+            source: "def b\n  2\nend\n".to_string(),
         },
     ];
     let program = parse_program(sources, ParseMode::File);
@@ -143,7 +143,7 @@ fn parse_program_get_finds_files_by_path() {
     let sources = vec![SourceFile {
         package: "p".to_string(),
         path: PathBuf::from("solo.koja"),
-        source: "fn solo\n  1\nend\n".to_string(),
+        source: "def solo\n  1\nend\n".to_string(),
     }];
     let program = parse_program(sources, ParseMode::File);
     assert!(program.get(&PathBuf::from("solo.koja")).is_some());

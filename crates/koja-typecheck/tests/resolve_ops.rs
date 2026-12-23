@@ -138,7 +138,7 @@ fn binary_concat_requires_binary_operands() {
     // diagnostic shape so accidental cross-type acceptance gets
     // caught.
     assert_script_fails_with(
-        "fn copy(b: Binary) -> Binary\n  \"hi\" <> b\nend\n\n1\n",
+        "def copy(b: Binary) -> Binary\n  \"hi\" <> b\nend\n\n1\n",
         &["String, Binary, or Bits"],
     );
 }
@@ -204,12 +204,12 @@ fn mixed_int_float_arith_diagnoses() {
 }
 
 fn use_alias_int(extra: &str) -> String {
-    let extern_decl = "@extern \"C\"\nfn produce_int64() -> Int64\n\n";
+    let extern_decl = "@extern \"C\"\ndef produce_int64() -> Int64\n\n";
     format!("{extern_decl}result = produce_int64()\n{extra}\n")
 }
 
 fn use_alias_float(extra: &str) -> String {
-    let extern_decl = "@extern \"C\"\nfn produce_float64() -> Float64\n\n";
+    let extern_decl = "@extern \"C\"\ndef produce_float64() -> Float64\n\n";
     format!("{extern_decl}result = produce_float64()\n{extra}\n")
 }
 
@@ -249,7 +249,7 @@ fn float_alias_comparison_resolves_to_bool() {
 }
 
 fn use_sized_pair(sized: &str, op_expr: &str) -> String {
-    let extern_decl = format!("@extern \"C\"\nfn produce() -> {sized}\n\n");
+    let extern_decl = format!("@extern \"C\"\ndef produce() -> {sized}\n\n");
     format!("{extern_decl}a = produce()\nb = produce()\n{op_expr}\n")
 }
 
@@ -272,8 +272,8 @@ fn same_sized_numeric_eq_resolves_to_bool() {
 
 #[test]
 fn cross_sized_numeric_eq_is_rejected() {
-    let source = "@extern \"C\"\nfn produce_u8() -> UInt8\n\
-        @extern \"C\"\nfn produce_i32() -> Int32\n\
+    let source = "@extern \"C\"\ndef produce_u8() -> UInt8\n\
+        @extern \"C\"\ndef produce_i32() -> Int32\n\
         a = produce_u8()\n  b = produce_i32()\n  a == b\n";
     assert_script_fails_with(source, &["matching Bool, Float, Int, or String operands"]);
 }
@@ -302,7 +302,7 @@ fn same_sized_numeric_arith_resolves_to_operand_type() {
 
 #[test]
 fn sized_int_plus_int_literal_resolves_to_sized() {
-    let source = "@extern \"C\"\nfn produce_i32() -> Int32\n\
+    let source = "@extern \"C\"\ndef produce_i32() -> Int32\n\
         a = produce_i32()\n  a + 5\n";
     let checked = typecheck(source);
     let expected = global_leaf(&checked, "Int32");
@@ -311,7 +311,7 @@ fn sized_int_plus_int_literal_resolves_to_sized() {
 
 #[test]
 fn int_literal_plus_sized_int_resolves_to_sized() {
-    let source = "@extern \"C\"\nfn produce_i32() -> Int32\n\
+    let source = "@extern \"C\"\ndef produce_i32() -> Int32\n\
         a = produce_i32()\n  5 + a\n";
     let checked = typecheck(source);
     let expected = global_leaf(&checked, "Int32");
@@ -320,15 +320,15 @@ fn int_literal_plus_sized_int_resolves_to_sized() {
 
 #[test]
 fn cross_sized_numeric_arith_is_rejected() {
-    let source = "@extern \"C\"\nfn produce_i32() -> Int32\n\
-        @extern \"C\"\nfn produce_i64() -> Int64\n\
+    let source = "@extern \"C\"\ndef produce_i32() -> Int32\n\
+        @extern \"C\"\ndef produce_i64() -> Int64\n\
         a = produce_i32()\n  b = produce_i64()\n  a + b\n";
     assert_script_fails_with(source, &["Int, Float, or matching sized numeric"]);
 }
 
 #[test]
 fn unary_neg_on_sized_int_resolves_to_sized() {
-    let source = "@extern \"C\"\nfn produce_i32() -> Int32\n\
+    let source = "@extern \"C\"\ndef produce_i32() -> Int32\n\
         a = produce_i32()\n  -a\n";
     let checked = typecheck(source);
     let expected = global_leaf(&checked, "Int32");
@@ -337,7 +337,7 @@ fn unary_neg_on_sized_int_resolves_to_sized() {
 
 #[test]
 fn unary_neg_on_unsigned_int_is_rejected() {
-    let source = "@extern \"C\"\nfn produce_u8() -> UInt8\n\
+    let source = "@extern \"C\"\ndef produce_u8() -> UInt8\n\
         a = produce_u8()\n  -a\n";
     assert_script_fails_with(source, &["signed Int or Float"]);
 }
@@ -379,7 +379,7 @@ fn nested_struct_script(trailing: &str) -> String {
 
             const ZERO = Outer.Inner{n: 0}
 
-            fn make(n: Int) -> Self
+            def make(n: Int) -> Self
               Outer.Inner{n: n}
             end
           end

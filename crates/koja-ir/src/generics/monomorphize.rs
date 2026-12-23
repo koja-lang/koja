@@ -92,14 +92,14 @@ pub(super) fn monomorphize(
             let signature = entry.expect_function_signature();
             // Three flavors share this arm:
             //
-            // - Top-level generic function (`fn id<T>(x: T)`): `template ==
+            // - Top-level generic function (`def id<T>(x: T)`): `template ==
             //   owner`, `method_args` empty. Mangle args directly onto the
             //   function symbol.
             // - Method on a generic type, struct-level params only
-            //   (`fn first(self) -> T` on `Pair<T, U>`): `template !=
+            //   (`def first(self) -> T` on `Pair<T, U>`): `template !=
             //   owner`, `method_args` empty. Mangle as `<struct>_$args$.<m>`.
             // - Method on a (possibly generic) type with its own type
-            //   params (`fn map<U>` on `Option<T>`): `template != owner`,
+            //   params (`def map<U>` on `Option<T>`): `template != owner`,
             //   `method_args` non-empty. Mangle as `<struct>_$args$.<m>_$U$`.
             let method_arg_types: Vec<IRType> = inst
                 .method_args
@@ -294,7 +294,7 @@ fn monomorphize_function(
 /// resolve `Resolution::TypeParam { owner: type_id, .. }` references
 /// inside the method body to the right concrete type.
 ///
-/// Methods that declare their own type params (`fn map<U>` on
+/// Methods that declare their own type params (`def map<U>` on
 /// `Option<T>`) are skipped here, since they need a call site to pick
 /// the method-level args and enqueue the full
 /// `(template, args, method_args, owner)` quadruple. A struct

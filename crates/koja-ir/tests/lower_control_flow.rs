@@ -22,7 +22,7 @@ use common::{
 #[test]
 fn if_no_else_lowers_to_three_blocks_with_unit_merge_param() {
     let source = "
-        fn cond_true -> Bool
+        def cond_true -> Bool
           true
         end
 
@@ -116,7 +116,7 @@ fn if_no_else_lowers_to_three_blocks_with_unit_merge_param() {
 #[test]
 fn if_else_lowers_to_four_blocks_with_typed_merge_param() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if true
             1
           else
@@ -189,7 +189,7 @@ fn if_else_lowers_to_four_blocks_with_typed_merge_param() {
 #[test]
 fn if_function_returns_unit() {
     let source = "
-        fn cond_true -> Bool
+        def cond_true -> Bool
           true
         end
 
@@ -209,7 +209,7 @@ fn if_function_returns_unit() {
 #[test]
 fn early_return_inside_if_closes_then_branch() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if true
             return 1
           end
@@ -237,7 +237,7 @@ fn early_return_inside_if_closes_then_branch() {
 #[test]
 fn cond_lowers_to_chained_test_blocks_with_typed_merge_param() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           cond
             true -> 1
             false -> 2
@@ -281,7 +281,7 @@ fn ternary_emits_cond_branch_to_two_arms_and_merge_block_param() {
     // into a typed merge block, and the merge's BlockParam is the
     // ternary's value.
     let source = "
-        fn pick -> Int
+        def pick -> Int
           true ? 1 : 2
         end
 
@@ -364,7 +364,7 @@ fn merge_block_param_value_drives_function_return() {
     // The trailing if/else expression's value is the merge block's
     // BlockParam. The function-end Return reads that param.
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if true
             1
           else

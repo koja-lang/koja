@@ -1,6 +1,6 @@
 //! End-to-end smoke test for the typecheck pipeline.
 //!
-//! Drives `parse_program -> check_program` on `fn main; 2 + 2; end` and
+//! Drives `parse_program -> check_program` on `def main; 2 + 2; end` and
 //! asserts the pipeline succeeds, the registry holds `TestApp.main`,
 //! and the body's `2 + 2` resolves into the preloaded `Global.Int`
 //! stdlib stub.
@@ -19,7 +19,7 @@ use common::{
 #[test]
 fn fn_main_two_plus_two_typechecks_to_int() {
     let source = "
-        fn main
+        def main
           2 + 2
         end
         ";
@@ -78,7 +78,7 @@ fn intrinsic_fn_typechecks_without_body_and_lifts_signature() {
     // signature.
     let source = "
         @intrinsic
-        fn print(s: String)
+        def print(s: String)
         ";
 
     let checked = typecheck(&dedent(source));
@@ -122,11 +122,11 @@ fn intrinsic_fn_typechecks_without_body_and_lifts_signature() {
 #[test]
 fn duplicate_fn_in_same_file_emits_diagnostic() {
     let source = "
-        fn main
+        def main
           1
         end
 
-        fn main
+        def main
           2
         end
         ";

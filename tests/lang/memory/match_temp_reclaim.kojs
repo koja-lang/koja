@@ -5,7 +5,7 @@
 
 struct Rt
   @extern "C"
-  fn koja_rt_live_blocks -> Int64
+  def koja_rt_live_blocks -> Int64
 end
 
 enum Wrapped
@@ -13,11 +13,11 @@ enum Wrapped
   Empty
 end
 
-fn make(n: Int) -> Wrapped
+def make(n: Int) -> Wrapped
   Wrapped.Value("item " <> n.format())
 end
 
-fn consume(n: Int) -> Int
+def consume(n: Int) -> Int
   match make(n)
     Wrapped.Value(s) -> s.length()
     Wrapped.Empty -> 0

@@ -82,7 +82,7 @@ fn if_else_with_mismatched_arms_diagnoses() {
 #[test]
 fn if_else_with_diverging_then_arm_resolves_to_else_type() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           if true
             return 1
           else
@@ -99,7 +99,7 @@ fn if_else_with_diverging_then_arm_resolves_to_else_type() {
 #[test]
 fn if_else_with_both_arms_diverging_resolves_to_never() {
     let source = "
-        fn diverge -> Int
+        def diverge -> Int
           if true
             return 1
           else
@@ -151,7 +151,7 @@ fn cond_with_int_condition_diagnoses() {
 #[test]
 fn cond_with_diverging_arms_joins_against_else() {
     let source = "
-        fn pick -> Int
+        def pick -> Int
           cond
             true -> return 1
             false -> return 2

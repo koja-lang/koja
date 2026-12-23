@@ -10,7 +10,7 @@
 # key.
 
 struct Plain: Log.Formatter<String>
-  fn format_log(self, record: Log.Record) -> String
+  def format_log(self, record: Log.Record) -> String
     line = "#{record.level.to_string()} #{record.message}"
 
     for (key, value) in record.attributes

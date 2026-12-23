@@ -37,7 +37,7 @@ struct Kernel
   Code 0 indicates success, and any non-zero value indicates failure.
   Never returns.
   """
-  fn exit(code: Int)
+  def exit(code: Int)
     koja_kernel_exit(code)
   end
 
@@ -46,10 +46,10 @@ struct Kernel
   trace. Never returns.
   """
   @intrinsic
-  fn panic(message: String)
+  def panic(message: String)
 
   @extern "C"
-  priv fn koja_kernel_exit(code: Int64)
+  priv def koja_kernel_exit(code: Int64)
 end
 
 @doc """
@@ -68,27 +68,27 @@ protocol Enumeration<T, Cursor>
   @doc """
   Returns the cursor that points at the first element.
   """
-  fn cursor(self) -> Cursor
+  def cursor(self) -> Cursor
 
   @doc """
   Returns the element at `cursor` and the cursor that follows it, or
   `Option.None` when iteration is complete.
   """
-  fn next(self, cursor: Cursor) -> Option<(T, Cursor)>
+  def next(self, cursor: Cursor) -> Option<(T, Cursor)>
 end
 
 impl Enumeration<Int, Option<Int>> for Range
   @doc """
   Returns the first range value, or `None` for an empty range.
   """
-  fn cursor(self) -> Option<Int>
+  def cursor(self) -> Option<Int>
     self.start > self.stop ? Option.None : Option.Some(self.start)
   end
 
   @doc """
   Returns the current range value and the next cursor.
   """
-  fn next(self, cursor: Option<Int>) -> Option<(Int, Option<Int>)>
+  def next(self, cursor: Option<Int>) -> Option<(Int, Option<Int>)>
     match cursor
       Option.Some(current) when current < self.start or current > self.stop ->
         Option.None
@@ -114,14 +114,14 @@ protocol BoolLiteral
   Builds `Self` from a `true` or `false` literal. The compiler calls
   this when a boolean literal appears where `Self` is expected.
   """
-  fn from_bool(value: Bool) -> Self
+  def from_bool(value: Bool) -> Self
 end
 
 impl BoolLiteral for Bool
   @doc """
   Returns the boolean unchanged.
   """
-  fn from_bool(value: Bool) -> Self
+  def from_bool(value: Bool) -> Self
     value
   end
 end
@@ -134,7 +134,7 @@ protocol Equality
   Returns `true` when `self` and `other` are equal. `==` and `!=`
   call this function.
   """
-  fn equals?(self, other: Self) -> Bool
+  def equals?(self, other: Self) -> Bool
 end
 
 impl Equality for Bool
@@ -142,14 +142,14 @@ impl Equality for Bool
   Returns `true` if both boolean values are the same.
   """
   @intrinsic
-  fn equals?(self, other: Bool) -> Bool
+  def equals?(self, other: Bool) -> Bool
 end
 
 impl Equality for Unit
   @doc """
   Always `true`, since `Unit` has one value.
   """
-  fn equals?(self, other: Unit) -> Bool
+  def equals?(self, other: Unit) -> Bool
     true
   end
 end
@@ -159,7 +159,7 @@ impl Equality for Never
   Never called, since no `Never` value exists. The conformance lets
   derived `Equality` on enums like `Result<T, Never>` typecheck.
   """
-  fn equals?(self, other: Never) -> Bool
+  def equals?(self, other: Never) -> Bool
     true
   end
 end
@@ -173,7 +173,7 @@ protocol Hash
   Returns a hash of `self`. Values that compare equal with `equals?`
   must return the same hash, so `Map` and `Set` can find them.
   """
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 
 impl Hash for Bool
@@ -181,7 +181,7 @@ impl Hash for Bool
   Returns `0` for `false` and `1` for `true`.
   """
   @intrinsic
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 
 @doc """
@@ -197,13 +197,13 @@ extend Binary
   `Option.None` when `index` is out of bounds. O(1).
   """
   @intrinsic
-  fn at(self, index: Int) -> Option<Int>
+  def at(self, index: Int) -> Option<Int>
 
   @doc """
   Returns the number of bytes in the binary.
   """
   @intrinsic
-  fn byte_size(self) -> Int
+  def byte_size(self) -> Int
 
   @doc """
   Returns the byte offset of the first occurrence of `needle` at or
@@ -211,28 +211,28 @@ extend Binary
   An empty needle matches at `from`.
   """
   @intrinsic
-  fn find(self, needle: Binary, from: Int) -> Option<Int>
+  def find(self, needle: Binary, from: Int) -> Option<Int>
 
   @doc """
   Returns a new binary spanning the inclusive byte range
   `[range.start, range.stop]`. Endpoints clamp to the binary's bounds.
   """
   @intrinsic
-  fn slice(self, range: Range) -> Binary
+  def slice(self, range: Range) -> Binary
 
   @doc """
   Converts a `Binary` to `Bits`. This is a zero-cost widening conversion:
   every byte-aligned binary is also a valid bitstring.
   """
   @intrinsic
-  fn to_bits(self) -> Bits
+  def to_bits(self) -> Bits
 
   @doc """
   Attempts to interpret the binary as a UTF-8 string. Returns the
   string if the bytes are valid UTF-8, or fails with `InvalidUTF8`.
   """
   @intrinsic
-  fn to_string(self) -> String ! String.ConversionError
+  def to_string(self) -> String ! String.ConversionError
 end
 
 impl Equality for Binary
@@ -240,7 +240,7 @@ impl Equality for Binary
   Returns `true` when both binaries have the same length and bytes.
   """
   @intrinsic
-  fn equals?(self, other: Binary) -> Bool
+  def equals?(self, other: Binary) -> Bool
 end
 
 impl Hash for Binary
@@ -249,7 +249,7 @@ impl Hash for Binary
   can key a `Map` or populate a `Set`.
   """
   @intrinsic
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 
 extend Bits
@@ -257,7 +257,7 @@ extend Bits
   Returns the number of bits in the bitstring.
   """
   @intrinsic
-  fn bit_size(self) -> Int
+  def bit_size(self) -> Int
 
   @doc """
   Returns storage byte `index` as an `Int` in `0..255`, or
@@ -266,7 +266,7 @@ extend Bits
   bitstring occupies `ceil(bit_size / 8)` bytes. O(1).
   """
   @intrinsic
-  fn byte_at(self, index: Int) -> Option<Int>
+  def byte_at(self, index: Int) -> Option<Int>
 
   @doc """
   Attempts to narrow a `Bits` value to `Binary`. Returns the binary if
@@ -274,7 +274,7 @@ extend Bits
   diagnostic message.
   """
   @intrinsic
-  fn to_binary(self) -> Binary ! String
+  def to_binary(self) -> Binary ! String
 end
 
 impl Equality for Bits
@@ -283,7 +283,7 @@ impl Equality for Bits
   bits. Storage bytes compare directly because the trailing bits of
   the last byte are always zero.
   """
-  fn equals?(self, other: Bits) -> Bool
+  def equals?(self, other: Bits) -> Bool
     size = self.bit_size()
 
     if size != other.bit_size()
@@ -311,7 +311,7 @@ impl Hash for Bits
   the bit length so equal bytes at different lengths hash apart. Lets
   `Bits` values key a `Map` or populate a `Set`.
   """
-  fn hash(self) -> Int
+  def hash(self) -> Int
     size = self.bit_size()
     bytes = (size + 7) / 8
     h = size

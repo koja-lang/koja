@@ -12,7 +12,7 @@ struct Owner
     Beta(Int)
   end
 
-  fn double(self) -> Int
+  def double(self) -> Int
     self.x * 2
   end
 end
@@ -47,7 +47,7 @@ struct Wallet
 end
 
 extend Wallet.Coin
-  fn double(self) -> Int
+  def double(self) -> Int
     self.value * 2
   end
 end
@@ -57,14 +57,14 @@ c.double().print()
 
 # qualified_signature
 
-fn header_value(headers: HTTP.Headers, name: String) -> String
+def header_value(headers: HTTP.Headers, name: String) -> String
   match headers.get(name)
     Option.Some(v) -> v
     Option.None -> "missing"
   end
 end
 
-fn build -> HTTP.Headers
+def build -> HTTP.Headers
   HTTP.Headers.new().set("X-One", "1").set("X-Two", "2")
 end
 

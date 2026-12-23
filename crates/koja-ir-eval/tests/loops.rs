@@ -59,7 +59,7 @@ fn while_with_string_concat_in_body_accumulates_heap_state() {
 #[test]
 fn early_return_inside_while_exits_function() {
     let source = "
-        fn first_match() -> Int
+        def first_match() -> Int
           i = 0
           while i < 100
             i = i + 1
@@ -113,11 +113,11 @@ const ENUMERABLE_FIXTURE: &str = "
     end
 
     impl Enumeration<Int, Int> for Counter
-      fn cursor(self) -> Int
+      def cursor(self) -> Int
         self.start
       end
 
-      fn next(self, cursor: Int) -> Option<(Int, Int)>
+      def next(self, cursor: Int) -> Option<(Int, Int)>
         if cursor < self.finish
           Option.Some((cursor, cursor + 1))
         else
@@ -165,7 +165,7 @@ fn for_with_zero_length_iterable_skips_body() {
 fn early_return_inside_for_exits_function() {
     let source = with_fixture(
         "
-        fn find_seven(c: Counter) -> Int
+        def find_seven(c: Counter) -> Int
           for x in c
             if x == 7
               return x
@@ -292,12 +292,12 @@ fn loop_with_break_exits_after_counter_hits_five() {
 #[test]
 fn loop_with_return_inside_body_exits_function() {
     // `return` from inside a `loop` short-circuits the whole
-    // function, no `break` needed. Driven through a helper `fn` so
+    // function, no `break` needed. Driven through a helper `def` so
     // the trailing call types as `Int`. A bare trailing `loop`
     // would infer the script's return type as `Unit` and coerce the
     // returned value away.
     let source = "
-        fn run -> Int
+        def run -> Int
           i = 0
           loop
             if i == 3

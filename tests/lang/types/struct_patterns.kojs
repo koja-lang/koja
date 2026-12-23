@@ -9,7 +9,7 @@ struct Classifier
 end
 
 extend Classifier
-  fn label(self, p: Point) -> String
+  def label(self, p: Point) -> String
     match p
       Point{x: 5, y: 2} -> "exact"
       Point{x: 0, y: 0} -> "origin"
@@ -30,7 +30,7 @@ struct Describer
 end
 
 extend Describer
-  fn describe(self, p: Point) -> String
+  def describe(self, p: Point) -> String
     # Field bindings are always explicit, in the form `name: pattern`. To
     # bind a field under a local with the same name, write `x: x` (no
     # shorthand form like `Point{x, y}`). Wildcards (`_`) and arbitrary
@@ -41,7 +41,7 @@ extend Describer
     end
   end
 
-  fn x_only(self, p: Point) -> Int
+  def x_only(self, p: Point) -> Int
     match p
       Point{x: only} -> only
     end
@@ -59,7 +59,7 @@ struct Inspector
 end
 
 extend Inspector
-  fn label(self, op: Option<Point>) -> String
+  def label(self, op: Option<Point>) -> String
     # Composes the new flat struct-pattern path with the Wave 27 CFG-gated
     # enum-pattern path. `Some(Point{x: 5})` projects the payload only when
     # the outer tag check succeeds, then projects the inner field. The
@@ -87,7 +87,7 @@ struct Sieve
 end
 
 extend Sieve
-  fn classify(self, p: Point) -> String
+  def classify(self, p: Point) -> String
     # Under partial-coverage semantics, any field omitted from the pattern
     # is an implicit wildcard. `Point{x: 5}` matches when `x == 5`
     # regardless of `y`. The empty `Point{}` arm matches any value.

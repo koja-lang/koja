@@ -56,7 +56,7 @@ enum TimeZone
     @doc """
     Builds an offset and checks that it lies within -18:00..+18:00.
     """
-    fn new(seconds: Int) -> TimeZone.Offset ! TimeZone.Offset.Error
+    def new(seconds: Int) -> TimeZone.Offset ! TimeZone.Offset.Error
       if seconds < -MAX_OFFSET_SECONDS or seconds > MAX_OFFSET_SECONDS
         fail TimeZone.Offset.Error.OutOfRange(seconds)
       end
@@ -68,7 +68,7 @@ enum TimeZone
     Renders the offset as `+HH:MM` or `-HH:MM`. The zero offset is
     `+00:00`. An offset that is not a whole minute appends `:SS`.
     """
-    fn to_string(self) -> String
+    def to_string(self) -> String
       sign = self.seconds < 0 ? "-" : "+"
       total = self.seconds < 0 ? -self.seconds : self.seconds
       hours = total / SECONDS_PER_HOUR
@@ -98,7 +98,7 @@ enum TimeZone
     The choice most callers want. Shifts forward through a gap and
     picks the earlier instant in an overlap.
     """
-    fn compatible(self) -> DateTime
+    def compatible(self) -> DateTime
       match self
         TimeZone.Resolution.Ambiguous(earlier, _) -> earlier
         TimeZone.Resolution.Gap(_, following) -> following
@@ -110,7 +110,7 @@ enum TimeZone
     The earlier candidate. For `Gap` this is the instant just before
     the transition.
     """
-    fn earlier(self) -> DateTime
+    def earlier(self) -> DateTime
       match self
         TimeZone.Resolution.Ambiguous(earlier, _) -> earlier
         TimeZone.Resolution.Gap(before, _) -> before
@@ -122,7 +122,7 @@ enum TimeZone
     The later candidate. For `Gap` this is the instant just after the
     transition.
     """
-    fn later(self) -> DateTime
+    def later(self) -> DateTime
       match self
         TimeZone.Resolution.Ambiguous(_, later) -> later
         TimeZone.Resolution.Gap(_, following) -> following
@@ -136,7 +136,7 @@ enum TimeZone
     cannot be in a transition and wants a typed failure if that
     belief is wrong.
     """
-    fn unique(self) -> DateTime ! TimeZone.Error
+    def unique(self) -> DateTime ! TimeZone.Error
       match self
         TimeZone.Resolution.Ambiguous(earlier, later) ->
           fail TimeZone.Error.Ambiguous(earlier, later)
@@ -187,7 +187,7 @@ enum TimeZone
       Returns the moment this point names in `year`, as seconds since
       the epoch on a clock that is `offset` from UTC.
       """
-      fn at(self, year: Int, offset: TimeZone.Offset) -> Int
+      def at(self, year: Int, offset: TimeZone.Offset) -> Int
         first = Date{day: 1, month: self.month, year: year}
         first_weekday = first.day_of_week().iso_number() % DAYS_PER_WEEK
         wanted = self.weekday.iso_number() % DAYS_PER_WEEK
@@ -203,7 +203,7 @@ enum TimeZone
     Returns the offset this rule gives for the instant `seconds` since
     the epoch.
     """
-    fn offset_at(self, seconds: Int) -> TimeZone.Offset
+    def offset_at(self, seconds: Int) -> TimeZone.Offset
       match self.daylight
         Option.None ->
           self.standard
@@ -245,7 +245,7 @@ enum TimeZone
     @doc """
     Returns the offset in force at `at`.
     """
-    fn offset_at(self, at: Timestamp) -> TimeZone.Offset
+    def offset_at(self, at: Timestamp) -> TimeZone.Offset
       seconds = epoch_seconds(at)
       last = self.transitions.length() - 1
       index = self.transition_index(seconds)
@@ -260,7 +260,7 @@ enum TimeZone
     # Index of the last transition at or before `seconds`, or -1 when
     # every transition is later. Binary search, since a zone can carry
     # a few hundred transitions.
-    priv fn transition_index(self, seconds: Int) -> Int
+    priv def transition_index(self, seconds: Int) -> Int
       low = 0
       high = self.transitions.length() - 1
 
@@ -293,7 +293,7 @@ enum TimeZone
   `America/Chicago` for a named zone, and the offset text, such as
   `+05:30`, for a fixed zone.
   """
-  fn identifier(self) -> String
+  def identifier(self) -> String
     match self
       TimeZone.Fixed(offset) -> offset.to_string()
       TimeZone.Named(rules) -> rules.identifier
@@ -305,7 +305,7 @@ enum TimeZone
   Returns the offset from UTC in force at `at`. For `UTC` and `Fixed`
   the answer does not depend on `at`.
   """
-  fn offset_at(self, at: Timestamp) -> TimeZone.Offset
+  def offset_at(self, at: Timestamp) -> TimeZone.Offset
     match self
       TimeZone.Fixed(offset) -> offset
       TimeZone.Named(rules) -> rules.offset_at(at)
@@ -316,11 +316,11 @@ end
 
 # Whole seconds since the epoch, floored so an instant just before the
 # epoch lands in the second before it.
-priv fn epoch_seconds(at: Timestamp) -> Int
+priv def epoch_seconds(at: Timestamp) -> Int
   floor_div(at.since_epoch.to_microseconds(), MICROSECONDS_PER_SECOND)
 end
 
 # Zero-pads a value in 0..99 to two digits.
-priv fn two_digits(value: Int) -> String
+priv def two_digits(value: Int) -> String
   value < 10 ? "0#{value}" : "#{value}"
 end

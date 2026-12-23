@@ -48,10 +48,10 @@ x = 42 # inline comment
 ### Keywords
 
 ```
-after, alias, assert, break, builtin, cond, const, else, end, enum,
-extend, fail, false, fn, for, if, impl, in, loop, match, not, priv,
-protocol, receive, rescue, return, self, spawn, struct, test, true,
-try, type, unless, when, while
+after, alias, assert, break, builtin, cond, const, def, else, end,
+enum, extend, fail, false, fn, for, if, impl, in, loop, match, not,
+priv, protocol, receive, rescue, return, self, spawn, struct, test,
+true, try, type, unless, when, while
 ```
 
 `unless` was removed in 0.19 but stays reserved, so the compiler can point an old `unless cond` at its replacement `if not cond`.
@@ -244,10 +244,10 @@ b = a # b is an independent copy
 
 ## Functions
 
-Functions are declared with `fn`. The last expression is the implicit return value.
+Functions are declared with `def`. The last expression is the implicit return value.
 
 ```koja
-fn add(a: Int32, b: Int32) -> Int32
+def add(a: Int32, b: Int32) -> Int32
   a + b
 end
 ```
@@ -256,14 +256,14 @@ Functions without a return type return `()`. Parameters require explicit types. 
 
 A fallible function declares an error type after `!`, as in `-> Int ! ParseError`. This is notation for returning `Result<Int, ParseError>`. See [Error Handling](#error-handling).
 
-A compiled program's entry point is a type implementing the `Process` protocol, named by `entry` in `koja.toml`. There is no `fn main`. Scripts (`.kojs`) execute top-level statements directly. Functions may be declared at the top level or inside struct, enum, and `impl` bodies. See [Structs](#structs), [Protocols](#protocols), and [Static Functions](#static-functions).
+A compiled program's entry point is a type implementing the `Process` protocol, named by `entry` in `koja.toml`. There is no `main` function. Scripts (`.kojs`) execute top-level statements directly. Functions may be declared at the top level or inside struct, enum, and `impl` bodies. See [Structs](#structs), [Protocols](#protocols), and [Static Functions](#static-functions).
 
 ### Parameters
 
 Parameters are passed by value. The callee receives its own independent copy of each argument:
 
 ```koja
-fn describe(c: Config) -> String
+def describe(c: Config) -> String
   c.name # operates on the callee's own copy
 end
 ```
@@ -275,7 +275,7 @@ There is no parameter-passing modifier. Every parameter is a value.
 A parameter can declare a default value with `=`. Required parameters must come before defaulted ones:
 
 ```koja
-fn greet(name: String, punctuation: String = "!") -> String
+def greet(name: String, punctuation: String = "!") -> String
   name <> punctuation
 end
 
@@ -292,11 +292,11 @@ Protocol declarations own defaults. Implementations inherit the callable arities
 Two declarations with the same qualified name collide when they share an arity, even if the parameter types differ. Separate declarations may share a name only when their arities differ, and their default arity ranges must not overlap:
 
 ```koja
-fn pick(x: Int) -> Int
+def pick(x: Int) -> Int
   x
 end
 
-fn pick(x: Int, y: Int) -> Int
+def pick(x: Int, y: Int) -> Int
   x + y
 end
 ```
@@ -306,7 +306,7 @@ end
 Explicit `return` is available for early exits:
 
 ```koja
-fn find(items: List<Int32>, target: Int32) -> Bool
+def find(items: List<Int32>, target: Int32) -> Bool
   for item in items
     if item == target
       return true
@@ -334,16 +334,16 @@ end
 
 `priv` restricts a declaration's visibility based on where it appears:
 
-- A top-level `priv` declaration (`fn`, `struct`, `enum`, `const`, `type`,
+- A top-level `priv` declaration (`def`, `struct`, `enum`, `const`, `type`,
   `protocol`) is **package-private**: it's usable from any file in the same
   package, but rejected from any other package.
-- A `priv fn` declared inside a `struct`, `enum`, or `impl` body is
+- A `priv def` declared inside a `struct`, `enum`, or `impl` body is
   **type-private**: it's callable from any other function on the same target
   type (whether declared in the type's decl block, an `extend Type` block,
   or an `impl Protocol for Type` block), but rejected everywhere else.
 
 ```koja
-priv fn helper(x: Int32) -> Int32 # package-private
+priv def helper(x: Int32) -> Int32 # package-private
   x * 2
 end
 
@@ -356,11 +356,11 @@ end
 struct Counter
   value: Int32
 
-  fn increment(self) -> Counter
+  def increment(self) -> Counter
     Counter{value: self.tick()} # ok: same type
   end
 
-  priv fn tick(self) -> Int32 # type-private to Counter
+  priv def tick(self) -> Int32 # type-private to Counter
     self.value + 1
   end
 end
@@ -376,21 +376,39 @@ A public declaration cannot leak a private item through its header. A public fun
 
 ### Block Closures
 
-Closures use `fn (...) -> T ... end` syntax, mirroring function signatures:
+A block closure is `fn params -> body end`. The arrow ends the head, and the body holds one or more statements:
 
 ```koja
-double = fn (x: Int32) -> Int32 x * 2 end
+double: (Int32 -> Int32) = fn x -> x * 2 end
 
 add =
-  fn (a: Int32, b: Int32) -> Int32
+  fn (a: Int32, b: Int32) ->
     # the last expression is the return value
     a + b
   end
 ```
 
+One parameter with no type takes no parentheses, as in `fn x ->` and `fn _ ->`. A parameter with a type, or more than one parameter, takes parentheses. A closure with no parameters is `fn -> 42 end`.
+
+A parameter with no type takes its type from the place the closure goes, such as a call argument or a binding with a function type.
+
+A closure takes the type of its last expression, and each `return` in its body must give that type. A body that ends with a `return` takes the type of its first `return`.
+
+A closure can also state a return type, in the form `fn (...) -> T ... end`. The parentheses are required in this form, and the body follows the type:
+
+```koja
+double = fn (x: Int32) -> Int32 x * 2 end
+```
+
 A closure that declares a return type checks its last expression against that type, with the same rules as a function.
 
-A closure with no return type takes the type of its last expression, and each `return` in its body must give that type. A body that ends with a `return` takes the type of its first `return`.
+A function declaration starts with `def`, so `fn` always makes a closure. A function body can start with one:
+
+```koja
+def adder(n: Int) -> (Int -> Int)
+  fn x -> x + n end
+end
+```
 
 Closure parameters are passed by value, like function parameters:
 
@@ -471,7 +489,7 @@ Captured closures use heap-allocated environment structs.
 A function type has the parameter types, an arrow, and the return type, all inside one pair of parentheses:
 
 ```koja
-fn apply(x: Int32, f: (Int32 -> Int32)) -> Int32
+def apply(x: Int32, f: (Int32 -> Int32)) -> Int32
   f(x)
 end
 
@@ -489,7 +507,7 @@ The parameter types go before the arrow with commas between them:
 A `!` after the return type gives the function type an error type, as in a function signature. `(String -> Int ! ParseError)` is the same type as `(String -> Result<Int, ParseError>)`, and the error type can be a union. With no return type before the `!`, the success type is unit, as in `(String -> ! WriteError)`.
 
 ```koja
-fn parse_or_zero(text: String, parse: (String -> Int ! ParseError)) -> Int
+def parse_or_zero(text: String, parse: (String -> Int ! ParseError)) -> Int
   match parse(text)
     Result.Ok(n) -> n
     Result.Err(_) -> 0
@@ -502,7 +520,7 @@ end
 A named function reference uses `&name/arity`. The arity includes `self`.
 
 ```koja
-fn double(x: Int) -> Int
+def double(x: Int) -> Int
   x * 2
 end
 
@@ -602,7 +620,7 @@ Nested ternaries are disallowed.
 Multi-branch conditional. Koja has no `else if`, so `cond` is the idiomatic way to chain conditions. Requires an `else` arm:
 
 ```koja
-fn classify(n: Int32) -> String
+def classify(n: Int32) -> String
   cond
     n > 100 -> "big"
     n > 10 -> "medium"
@@ -629,7 +647,7 @@ end
 A variable must be assigned before it is read on every path. Assignment in a loop does not guarantee a value because the loop might not run:
 
 ```koja
-fn last_doubled(limit: Int) -> Int
+def last_doubled(limit: Int) -> Int
   i = 0
 
   while i < limit
@@ -644,7 +662,7 @@ end
 Assignment in every branch does guarantee a value:
 
 ```koja
-fn choose(flag: Bool) -> Int
+def choose(flag: Bool) -> Int
   if flag
     choice = 1
   else
@@ -707,7 +725,7 @@ A UTF-8 string.
 """
 builtin String
   @intrinsic
-  fn length(self) -> Int
+  def length(self) -> Int
 end
 ```
 
@@ -723,7 +741,7 @@ same way they target structs and enums.
 Sized numeric values widen implicitly into their hub type, and only into their hub type. `Int8`, `Int16`, `Int32`, `UInt8`, `UInt16`, and `UInt32` widen to `Int` (signed sources sign-extend, unsigned sources zero-extend). `Float32` widens to `Float`. The conversion is always lossless.
 
 ```koja
-fn count(n: Int) -> Int
+def count(n: Int) -> Int
   n
 end
 
@@ -882,7 +900,7 @@ Default values are limited to side-effect-free expressions: literals (no interpo
 A field with a function type can default to a named function reference but not a closure literal, which has a body and possible captures.
 
 ```koja
-fn plain_error(code: Int, message: String) -> String
+def plain_error(code: Int, message: String) -> String
   "#{code}: #{message}"
 end
 
@@ -945,11 +963,11 @@ struct Point
   x: Int32
   y: Int32
 
-  fn distance_squared(self) -> Int32
+  def distance_squared(self) -> Int32
     self.x * self.x + self.y * self.y
   end
 
-  fn origin -> Self
+  def origin -> Self
     Point{x: 0, y: 0}
   end
 end
@@ -965,7 +983,7 @@ Functions receive `self` by value. A "mutating" function does not change the rec
 struct Counter
   value: Int
 
-  fn increment(self) -> Self
+  def increment(self) -> Self
     Counter{value: self.value + 1}
   end
 end
@@ -982,7 +1000,7 @@ c = c.increment() # rebind to the returned value
 
 ```koja
 extend Point
-  fn translate(self, dx: Int32, dy: Int32) -> Self
+  def translate(self, dx: Int32, dy: Int32) -> Self
     self.x += dx
     self.y += dy
     self
@@ -1000,7 +1018,7 @@ Functions without `self` (either inline or in `extend` blocks) are called on the
 struct Config
   port: Int
 
-  fn default -> Self
+  def default -> Self
     Config{port: 8080}
   end
 end
@@ -1014,7 +1032,7 @@ config = Config.default()
 
 ```koja
 extend CPtr<UInt8>
-  fn to_cstring(self) -> CString
+  def to_cstring(self) -> CString
     CString{ptr: self, len: strlen(self)}
   end
 end
@@ -1031,7 +1049,7 @@ Mixing concrete types and type parameters in the same `extend` block is not allo
 ```koja
 # Error: mixes concrete types and type parameters
 extend Map<String, V>
-  fn lookup(self, key: String) -> Option<V>
+  def lookup(self, key: String) -> Option<V>
     self.get(key)
   end
 end
@@ -1069,7 +1087,7 @@ Struct-variant fields can declare default values. See [Default Field Values](#de
 Within a `match` arm on the same enum, the type prefix can be omitted for unit variants:
 
 ```koja
-fn opposite(dir: Direction) -> String
+def opposite(dir: Direction) -> String
   match dir
     North -> "south"
     South -> "north"
@@ -1090,7 +1108,7 @@ enum Direction
   East
   West
 
-  fn label(self) -> String
+  def label(self) -> String
     match self
       Direction.North -> "north"
       Direction.South -> "south"
@@ -1163,7 +1181,7 @@ struct Date
   day: Int
 
   protocol Format
-    fn format_date(self, date: Date) -> String
+    def format_date(self, date: Date) -> String
   end
 end
 
@@ -1172,7 +1190,7 @@ struct Time
 end
 
 protocol Time.Format
-  fn format_time(self, time: Time) -> String
+  def format_time(self, time: Time) -> String
 end
 
 enum ISO8601
@@ -1180,18 +1198,18 @@ enum ISO8601
 end
 
 impl Date.Format for ISO8601
-  fn format_date(self, date: Date) -> String
+  def format_date(self, date: Date) -> String
     "day #{date.day}"
   end
 end
 
 impl Time.Format for ISO8601
-  fn format_time(self, time: Time) -> String
+  def format_time(self, time: Time) -> String
     "hour #{time.hour}"
   end
 end
 
-fn render<F: Date.Format>(date: Date, formatter: F) -> String
+def render<F: Date.Format>(date: Date, formatter: F) -> String
   formatter.format_date(date)
 end
 ```
@@ -1205,7 +1223,7 @@ Constants nest the same way, and a `builtin` body can own them too. See [Constan
 A value that can be one of several types. Use `|` between types:
 
 ```koja
-fn display(item: Post | Comment | Ad) -> String
+def display(item: Post | Comment | Ad) -> String
   match item
     _ -> "an item"
   end
@@ -1234,7 +1252,7 @@ So does a union whose members all belong to the target. A `Cat | Dog` value flow
 The arms of an `if`, a `cond`, a `match`, a `receive`, or a `?:` can yield different members when the position expects the union. Each arm widens to that union:
 
 ```koja
-fn adopt(wants_cat: Bool) -> Pet
+def adopt(wants_cat: Bool) -> Pet
   wants_cat ? Cat{name: "Whiskers"} : Dog{name: "Rex"}
 end
 ```
@@ -1275,7 +1293,7 @@ end
 A union satisfies a [trait bound](#trait-bounds) when every member implements the protocol. A call through the bound runs the function of the member the value holds:
 
 ```koja
-fn introduce<T: Greeter>(animal: T) -> String
+def introduce<T: Greeter>(animal: T) -> String
   animal.greet()
 end
 
@@ -1315,7 +1333,7 @@ A `type` alias of a union can name itself in a type argument of `List`, `Map`, `
 ```koja
 type Value = Bool | Int | String | List<Value> | Map<String, Value>
 
-fn count(value: Value) -> Int
+def count(value: Value) -> Int
   match value
     items: List<Value> -> items.reduce(0, (sum, item) -> sum + count(item))
     fields: Map<String, Value> -> fields.length()
@@ -1381,7 +1399,7 @@ Function and union elements compare like any other value (see the `Equality` pro
 Tuples work as function returns, generic type arguments, struct fields, and union members:
 
 ```koja
-fn lookup(key: String) -> (Int, String) | NotFound
+def lookup(key: String) -> (Int, String) | NotFound
   # ...
 end
 
@@ -1400,7 +1418,7 @@ end
 #### Generic Functions
 
 ```koja
-fn identity<T>(x: T) -> T
+def identity<T>(x: T) -> T
   x
 end
 
@@ -1440,7 +1458,7 @@ operand of `==`:
 ```koja
 z: Option<Int32> = Option.None
 
-fn empty_label -> (Int, Option<String>)
+def empty_label -> (Int, Option<String>)
   (1, Option.None)
 end
 
@@ -1532,7 +1550,7 @@ end
 String literals can be used as patterns:
 
 ```koja
-fn classify(c: String) -> String
+def classify(c: String) -> String
   match c
     "0" -> "zero"
     "1" -> "one"
@@ -1568,7 +1586,7 @@ Recoverable errors are values: a fallible function returns [`Result<T, E>`](#res
 `-> T ! E` declares a function that produces a `T` or fails with an `E`. It is pure notation for `-> Result<T, E>`, and callers see an ordinary `Result`:
 
 ```koja
-fn parse_port(raw: String) -> Int ! ParseError
+def parse_port(raw: String) -> Int ! ParseError
   # ...
 end
 
@@ -1580,7 +1598,7 @@ Inside a `!`-spelled function, success values are unwrapped: `return value` and 
 A fallible function with no meaningful return value omits the return type, just like its infallible counterpart. A bare `! E` declares a unit success (`Result<(), E>`), and the body returns `Result.Ok(())` when it falls off the end:
 
 ```koja
-fn log_line(message: String) ! WriteError
+def log_line(message: String) ! WriteError
   try append(message)
 end
 ```
@@ -1592,7 +1610,7 @@ The `!` spelling is opt-in per declaration. A function declared `-> Result<T, E>
 `fail expr` exits the function with an error. It is sugar for `return Result.Err(expr)` and goes anywhere `return` does: a statement of its own or a match arm tail, never embedded in a larger expression.
 
 ```koja
-fn read_config(path: String) -> Config ! ConfigError
+def read_config(path: String) -> Config ! ConfigError
   if not File.exists?(path)
     fail ConfigError.Missing(path)
   end
@@ -1605,7 +1623,7 @@ end
 `try expr` unwraps a `Result`: an `Ok` value flows through, an `Err` propagates out of the enclosing function.
 
 ```koja
-fn load(path: String) -> Server ! ConfigError
+def load(path: String) -> Server ! ConfigError
   config = try read_config(path)
   port = try parse_port(config.port) # error type must fit the declared `E`
   Server{config: config, port: port}
@@ -1619,7 +1637,7 @@ The subject must produce a `Result`, and the enclosing function (or closure) mus
 Errors compose with ordinary [union types](#union-types). A function calling into two error domains declares the union, and each propagated or failed error widens into it without conversion ceremony:
 
 ```koja
-fn fetch_user(id: Int)
+def fetch_user(id: Int)
   -> User ! HTTP.Error | Net.Socket.Error | IO.Error | Net.TLSError | ParseError
 
   response = try HTTP.get(user_url(id)) # the four client errors widen
@@ -1667,17 +1685,17 @@ Protocols define behavioral contracts. A struct or enum lists its protocols afte
 
 ```koja
 protocol Greeter
-  fn greet(self) -> String
+  def greet(self) -> String
 end
 
 struct Cat: Greeter, Description
   name: String
 
-  fn greet(self) -> String
+  def greet(self) -> String
     "meow, I'm #{self.name}"
   end
 
-  fn describe(self) -> String
+  def describe(self) -> String
     "a cat named #{self.name}"
   end
 end
@@ -1691,7 +1709,7 @@ The compiler checks completeness and signature compatibility, and synthesizes an
 struct Token: Debug
   secret: String
 
-  fn format(self) -> String
+  def format(self) -> String
     "Token(redacted)"
   end
 end
@@ -1705,7 +1723,7 @@ A conformance can also live in a separate `impl Protocol for Type` block:
 
 ```koja
 impl Greeter for Cat
-  fn greet(self) -> String
+  def greet(self) -> String
     "meow, I'm #{self.name}"
   end
 end
@@ -1713,17 +1731,17 @@ end
 
 The two forms are equivalent and check identically. Declaring the same conformance in both is a duplicate-conformance error.
 
-The impl block is the isolated-contract form. It rejects public functions the protocol does not declare (`priv fn` helpers are allowed). Use it when a conformance's functions would crowd the type body.
+The impl block is the isolated-contract form. It rejects public functions the protocol does not declare (`priv def` helpers are allowed). Use it when a conformance's functions would crowd the type body.
 
 The protocol and the type can both come from other packages. A serialization package can implement its own `Encodable` for `String`, and your application can implement that same `Encodable` for a struct that a third-party package defines.
 
 ```koja
 protocol Encodable
-  fn to_wire(self) -> String
+  def to_wire(self) -> String
 end
 
 impl Encodable for String
-  fn to_wire(self) -> String
+  def to_wire(self) -> String
     self
   end
 end
@@ -1735,7 +1753,7 @@ A protocol can also be implemented for one concrete instantiation of a generic t
 
 ```koja
 impl Encodable for List<Int>
-  fn to_wire(self) -> String
+  def to_wire(self) -> String
     "#{self.length()} ints"
   end
 end
@@ -1747,7 +1765,7 @@ An impl can also keep the target's type parameters open, with an optional condit
 
 ```koja
 impl Encodable for List<T: Encodable>
-  fn to_wire(self) -> String
+  def to_wire(self) -> String
     result = "["
 
     for item in self
@@ -1766,7 +1784,7 @@ The conformance covers every `List` whose element type is itself `Encodable`, at
 Generic type parameters can be constrained to types implementing specific protocols using `:` syntax:
 
 ```koja
-fn say_hello<T: Greeter>(animal: T) -> String
+def say_hello<T: Greeter>(animal: T) -> String
   animal.greet()
 end
 ```
@@ -1774,7 +1792,7 @@ end
 Multiple bounds use `&`. It is valid only in bound lists, not in general type positions:
 
 ```koja
-fn describe_and_greet<T: Greeter & Description>(animal: T) -> String
+def describe_and_greet<T: Greeter & Description>(animal: T) -> String
   animal.describe() <> " says " <> animal.greet()
 end
 ```
@@ -1782,7 +1800,7 @@ end
 Generic protocol bounds can include type arguments. The arguments can use other type parameters from the same declaration:
 
 ```koja
-fn count_items<T, Cursor, E: Enumeration<T, Cursor>>(source: E) -> Int
+def count_items<T, Cursor, E: Enumeration<T, Cursor>>(source: E) -> Int
   count = 0
 
   for _ in source
@@ -1817,7 +1835,7 @@ A package is the unit of code organization, defined by a `koja.toml` manifest. F
 
 ```koja
 # src/helper.koja
-fn add(a: Int, b: Int) -> Int
+def add(a: Int, b: Int) -> Int
   a + b
 end
 
@@ -1826,15 +1844,15 @@ alias Process.Step
 alias Process.StopReason
 
 struct App: Process<(), (), ()>
-  fn start(config: ()) -> Self ! StopReason
+  def start(config: ()) -> Self ! StopReason
     App{}
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     add(3, 4).print()
     StopReason.Normal
   end
@@ -1866,10 +1884,10 @@ IO.puts(Koja.version())                        # 0.21.4
 
 Access control is at the declaration level (`priv`), not the file level:
 
-- A top-level `priv` declaration (`fn`, `struct`, `enum`, `const`, `type`,
+- A top-level `priv` declaration (`def`, `struct`, `enum`, `const`, `type`,
   `protocol`) is **package-private**: usable from any file in the same
   package, rejected from other packages.
-- `priv fn` declared inside a `struct`, `enum`, `extend`, or `impl` body
+- `priv def` declared inside a `struct`, `enum`, `extend`, or `impl` body
   is **type-private**: callable from any other function on the same target
   type (across the decl block and any `extend` or `impl Protocol for Type`
   block on that type), rejected everywhere else.
@@ -1972,13 +1990,13 @@ For stateful, long-lived processes, implement the `Process` protocol. `C` is the
 
 ```koja
 protocol Process<C, M, R>
-  fn start(config: C) -> Self ! Process.StopReason
+  def start(config: C) -> Self ! Process.StopReason
 
-  fn handle(self, msg: M, from: Option<ReplyTo<R>>) -> Process.Step<Self>
+  def handle(self, msg: M, from: Option<ReplyTo<R>>) -> Process.Step<Self>
 
-  fn handle_signal(self, event: Process.Lifecycle) -> Process.Step<Self>
+  def handle_signal(self, event: Process.Lifecycle) -> Process.Step<Self>
 
-  fn run(self) -> Process.StopReason
+  def run(self) -> Process.StopReason
 end
 ```
 
@@ -1993,7 +2011,7 @@ The helper types are nested under `Process` (`Process.Step`, `Process.StopReason
 `run` has a default implementation that enters a receive loop, dispatching business messages to `handle` and lifecycle events to `handle_signal`, and stopping when either returns `Step.Done`:
 
 ```koja
-fn run(self) -> StopReason
+def run(self) -> StopReason
   receive
     envelope: (M, Option<ReplyTo<R>>) ->
       (msg, from) = envelope
@@ -2026,11 +2044,11 @@ end
 struct Counter: Process<Counter, CounterMsg, Int>
   count: Int
 
-  fn start(config: Counter) -> Self ! StopReason
+  def start(config: Counter) -> Self ! StopReason
     config
   end
 
-  fn handle(self, msg: CounterMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: CounterMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
     next_count =
       match msg
         CounterMsg.Increment -> self.count + 1
@@ -2130,7 +2148,7 @@ end
 
 ```koja
 extend ReplyTo<R>
-  fn reply(from: Option<ReplyTo<R>>, value: R) -> Option<ReplyTo.Delivery>
+  def reply(from: Option<ReplyTo<R>>, value: R) -> Option<ReplyTo.Delivery>
 end
 ```
 
@@ -2286,7 +2304,7 @@ Mailboxes are unbounded, and the two send primitives sit on opposite sides of th
 `Runtime.mailbox_depth()` is the detector for the second case. A cast-driven service polls its own depth inside `handle` and sheds load before the backlog becomes a problem:
 
 ```koja
-fn handle(self, msg: Msg, from: Option<ReplyTo<Reply>>) -> Step<Self>
+def handle(self, msg: Msg, from: Option<ReplyTo<Reply>>) -> Step<Self>
   if Runtime.mailbox_depth() > 1000
     # Shed load. Drop stale work, switch to batch mode, or stop.
   end
@@ -2318,7 +2336,7 @@ A block goes at the top level of a file or inside a `struct`, `enum`, `impl`, `e
 struct Stack
   items: List<Int>
 
-  fn push(self, item: Int) -> Stack
+  def push(self, item: Int) -> Stack
     Stack{items: self.items.append(item)}
   end
 
@@ -2361,7 +2379,7 @@ In a comparison the right operand takes the left operand's type, so `assert coun
 A helper that asserts declares `! Test.Failure` and is called with `try`:
 
 ```koja
-priv fn assert_route(path: String, expected: String) ! Test.Failure
+priv def assert_route(path: String, expected: String) ! Test.Failure
   assert Router.match(path) == expected, "route for #{path}"
 end
 
@@ -2476,7 +2494,7 @@ Marks a declaration as deprecated. Every use produces a compile warning:
 @deprecated """
 Use `checksum32` instead. It handles inputs longer than 64 KiB.
 """
-fn checksum(data: Binary) -> Int32
+def checksum(data: Binary) -> Int32
   # ...
 end
 ```
@@ -2544,7 +2562,7 @@ Documents a function, struct, or enum:
 @doc """
 Adds two integers.
 """
-fn add(a: Int32, b: Int32) -> Int32
+def add(a: Int32, b: Int32) -> Int32
   a + b
 end
 ```
@@ -2572,17 +2590,17 @@ Koja can call C functions via the `@extern "C"` annotation. FFI declarations liv
 ```koja
 struct FFI
   @extern "C" @link "mylib"
-  fn add_numbers(a: Int32, b: Int32) -> Int32
+  def add_numbers(a: Int32, b: Int32) -> Int32
 
   @extern "C" @link "mylib"
-  fn fill_buffer(buf: CPtr<Int32>, count: Int32, value: Int32)
+  def fill_buffer(buf: CPtr<Int32>, count: Int32, value: Int32)
 end
 
 result = FFI.add_numbers(3, 4)
 result.print()
 ```
 
-Extern functions have no body. Parameter and return types must be FFI-compatible: explicit-width primitives (`Int32`, `UInt8`, `Float32`, etc.), `Bool`, `CPtr<T>`, or `()`. Extern functions can coexist with normal Koja functions in the same struct. Use `priv fn` on the extern declarations and expose safe public wrappers.
+Extern functions have no body. Parameter and return types must be FFI-compatible: explicit-width primitives (`Int32`, `UInt8`, `Float32`, etc.), `Bool`, `CPtr<T>`, or `()`. Extern functions can coexist with normal Koja functions in the same struct. Use `priv def` on the extern declarations and expose safe public wrappers.
 
 Both backends call extern functions. The compiled binary links the `@link` library with `-l`, and the interpreter loads it as a shared library and calls the symbol through libffi (see [Execution Backend](#execution-backend)).
 
@@ -2597,10 +2615,10 @@ When the C symbol name differs from the Koja function name, use `@link "lib:symb
 ```koja
 struct Crypto
   @extern "C" @link "crypto:EVP_sha256"
-  priv fn evp_sha256 -> CPtr<UInt8>
+  priv def evp_sha256 -> CPtr<UInt8>
 
   @extern "C" @link "crypto:SHA256"
-  priv fn sha256_raw(data: CPtr<UInt8>, len: Int64, out: CPtr<UInt8>)
+  priv def sha256_raw(data: CPtr<UInt8>, len: Int64, out: CPtr<UInt8>)
     -> CPtr<UInt8>
 end
 ```
@@ -2613,14 +2631,14 @@ A raw C pointer type. `Copy` semantics (just a machine word). No ownership track
 
 ```koja
 struct CPtr<T>
-  fn null -> CPtr<T>
-  fn alloc(count: Int) -> CPtr<T>
-  fn free(self)
-  fn offset(self, n: Int) -> CPtr<T>
-  fn read(self) -> T
-  fn write(self, value: T)
-  fn null?(self) -> Bool
-  fn address(self) -> Int
+  def null -> CPtr<T>
+  def alloc(count: Int) -> CPtr<T>
+  def free(self)
+  def offset(self, n: Int) -> CPtr<T>
+  def read(self) -> T
+  def write(self, value: T)
+  def null?(self) -> Bool
+  def address(self) -> Int
 end
 ```
 
@@ -2699,10 +2717,10 @@ descriptor owns malloc-compatible storage.
 ```koja
 struct FFI
   @extern "C" @link "mylib"
-  fn fill_array(buf: CPtr<Int32>, count: Int32, value: Int32)
+  def fill_array(buf: CPtr<Int32>, count: Int32, value: Int32)
 
   @extern "C" @link "mylib"
-  fn sum_array(buf: CPtr<Int32>, count: Int32) -> Int32
+  def sum_array(buf: CPtr<Int32>, count: Int32) -> Int32
 end
 
 buf: CPtr<Int32> = CPtr.alloc(4)
@@ -3080,7 +3098,7 @@ A call site never writes `E`. A bound names it, and the bound's error is what th
 ```koja
 line = try socket.read_line(IO.Reader.Options{timeout: Option.Some(limit)})
 
-fn drain<S: IO.Reader<IO.Error>>(source: S) -> Int ! IO.Error
+def drain<S: IO.Reader<IO.Error>>(source: S) -> Int ! IO.Error
   bytes = try source.read(4096)
   bytes.byte_size()
 end
@@ -3408,7 +3426,7 @@ struct Point
 end
 
 impl JSON.Encoding for Point
-  fn to_json(self) -> JSON.Value
+  def to_json(self) -> JSON.Value
     ["x": self.x.to_json(), "y": self.y.to_json()]
   end
 end
@@ -3448,9 +3466,9 @@ Path.relative_to("tmp/foo/bar", "tmp/bat").print() # "../foo/bar"
 
 ```koja
 protocol Enumeration<T, Cursor>
-  fn cursor(self) -> Cursor
+  def cursor(self) -> Cursor
 
-  fn next(self, cursor: Cursor) -> Option<(T, Cursor)>
+  def next(self, cursor: Cursor) -> Option<(T, Cursor)>
 end
 ```
 
@@ -3464,7 +3482,7 @@ The source remains unchanged. Cursor types are implementation details, and calle
 
 ```koja
 protocol Equality
-  fn equals?(self, other: Self) -> Bool
+  def equals?(self, other: Self) -> Bool
 end
 ```
 
@@ -3473,7 +3491,7 @@ Powers the `==` and `!=` operators. Every Koja type implements it. Primitives co
 Two function values are equal when they come from the same function or closure expression and their captured values are equal. `&f/1 == &f/1` is `true`, and two closures created by the same `fn` expression compare their captures with `==`. Two closure expressions at different source locations are never equal, even when their text is identical, since the compiler never merges distinct expressions.
 
 ```koja
-fn make_adder(n: Int) -> (Int -> Int)
+def make_adder(n: Int) -> (Int -> Int)
   adder = fn (x: Int) -> Int
     x + n
   end
@@ -3492,7 +3510,7 @@ Functions implement `Equality` but not `Hash`, so `f.hash()` is a compile error.
 
 ```koja
 protocol Hash
-  fn hash(self) -> Int
+  def hash(self) -> Int
 end
 ```
 
@@ -3502,17 +3520,17 @@ Required for keys in `Map<K, V>` and elements in `Set<T>`. Implemented for all n
 
 ```koja
 protocol Bitwise
-  fn band(self, other: Self) -> Self
+  def band(self, other: Self) -> Self
 
-  fn bor(self, other: Self) -> Self
+  def bor(self, other: Self) -> Self
 
-  fn bxor(self, other: Self) -> Self
+  def bxor(self, other: Self) -> Self
 
-  fn bnot(self) -> Self
+  def bnot(self) -> Self
 
-  fn bsl(self, n: Int) -> Self
+  def bsl(self, n: Int) -> Self
 
-  fn bsr(self, n: Int) -> Self
+  def bsr(self, n: Int) -> Self
 end
 ```
 
@@ -3532,11 +3550,11 @@ flags.bor(0b0001).print() # 11 (0b1011)
 
 ```koja
 protocol Debug
-  fn format(self) -> String
+  def format(self) -> String
 
-  fn print(self) # default: IO.puts(self.format())
+  def print(self) # default: IO.puts(self.format())
 
-  fn inspect(self) -> Self # default: prints, then returns self
+  def inspect(self) -> Self # default: prints, then returns self
 end
 ```
 
@@ -3568,19 +3586,19 @@ Scalar protocols receive the canonical literal value and return `Self`:
 
 ```koja
 protocol BoolLiteral
-  fn from_bool(value: Bool) -> Self
+  def from_bool(value: Bool) -> Self
 end
 
 protocol IntLiteral
-  fn from_int(value: Int) -> Self
+  def from_int(value: Int) -> Self
 end
 
 protocol FloatLiteral
-  fn from_float(value: Float) -> Self
+  def from_float(value: Float) -> Self
 end
 
 protocol StringLiteral
-  fn from_string(value: String) -> Self
+  def from_string(value: String) -> Self
 end
 ```
 
@@ -3590,7 +3608,7 @@ Negated numeric literals and interpolated strings also use these protocols. Size
 
 ```koja
 protocol ListLiteral<T>
-  fn from_list(list: List<T>) -> Self
+  def from_list(list: List<T>) -> Self
 end
 ```
 
@@ -3600,7 +3618,7 @@ end
 
 ```koja
 protocol MapLiteral<K, V>
-  fn from_entries(entries: List<(K, V)>) -> Self
+  def from_entries(entries: List<(K, V)>) -> Self
 end
 ```
 
@@ -3730,7 +3748,7 @@ struct Migrate
 end
 
 impl Koja.Task for Migrate
-  fn run(args: List<String>) ! String
+  def run(args: List<String>) ! String
     IO.puts("running migrations")
   end
 end

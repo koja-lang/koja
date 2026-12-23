@@ -443,7 +443,7 @@ test "Request.Parser has no limit for a body"
   assert chunked.body.byte_size() == 80
 end
 
-priv fn complete_request(
+priv def complete_request(
   raw: String,
   options: Parser.Options = Parser.Options{},
 ) -> (Request, Binary) ! Test.Failure
@@ -455,7 +455,7 @@ priv fn complete_request(
   end
 end
 
-priv fn expect_incomplete_prefixes(raw: String) ! Test.Failure
+priv def expect_incomplete_prefixes(raw: String) ! Test.Failure
   buffer = raw.to_binary()
   size = 0
 
@@ -475,7 +475,7 @@ priv fn expect_incomplete_prefixes(raw: String) ! Test.Failure
   _ = try complete_request(raw)
 end
 
-priv fn expect_malformed_request(raw: String) ! Test.Failure
+priv def expect_malformed_request(raw: String) ! Test.Failure
   match whole_request(raw.to_binary())
     Result.Err(Parser.Error.Malformed(_)) -> ()
     Result.Err(error) -> fail "expected Malformed, got '#{error.message()}'"
@@ -483,7 +483,7 @@ priv fn expect_malformed_request(raw: String) ! Test.Failure
   end
 end
 
-priv fn expect_request_error(
+priv def expect_request_error(
   raw: String,
   options: Parser.Options,
   expected: Parser.Error,
@@ -497,7 +497,7 @@ end
 
 # Adds `event` to `events`. Joins it to the last event when both are
 # `Data`, so the result does not depend on how the bytes were split.
-priv fn join_request_event(
+priv def join_request_event(
   events: List<Request.Parser.Event>,
   event: Request.Parser.Event,
 ) -> List<Request.Parser.Event>
@@ -521,7 +521,7 @@ priv fn join_request_event(
 end
 
 # Returns a text of `size` bytes.
-priv fn pad(size: Int) -> String
+priv def pad(size: Int) -> String
   text = ""
 
   while text.length() < size
@@ -532,7 +532,7 @@ priv fn pad(size: Int) -> String
 end
 
 # Returns the request that the `Request` event at `index` carries.
-priv fn request_at(events: List<Request.Parser.Event>, index: Int)
+priv def request_at(events: List<Request.Parser.Event>, index: Int)
   -> Request ! Test.Failure
 
   match events.get(index)
@@ -543,7 +543,7 @@ end
 
 # Feeds each piece to one parser and takes every event after each
 # piece.
-priv fn request_events(pieces: List<Binary>)
+priv def request_events(pieces: List<Binary>)
   -> List<Request.Parser.Event> ! Parser.Error
 
   events: List<Request.Parser.Event> = []

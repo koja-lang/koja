@@ -35,7 +35,8 @@ impl Parser {
         let mut tests = Vec::new();
         while !self.at(&TokenKind::End) && !self.at_eof() {
             match self.peek().clone() {
-                TokenKind::Fn
+                TokenKind::Def
+                | TokenKind::Fn
                 | TokenKind::Priv
                 | TokenKind::At
                 | TokenKind::Struct
@@ -112,7 +113,7 @@ impl Parser {
                     self.parse_nested_type_item(annotations, visibility),
                 ))
             }
-            TokenKind::Fn => TypeBodyMember::Function(Box::new(
+            TokenKind::Def | TokenKind::Fn => TypeBodyMember::Function(Box::new(
                 self.parse_function_decl(annotations, visibility),
             )),
             _ => {

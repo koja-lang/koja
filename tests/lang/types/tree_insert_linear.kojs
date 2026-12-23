@@ -11,14 +11,14 @@ enum Bst
   Node(Int, Bst, Bst)
 end
 
-fn insert(tree: Bst, key: Int) -> Bst
+def insert(tree: Bst, key: Int) -> Bst
   match tree
     Bst.Empty -> Bst.Node(key, Bst.Empty, Bst.Empty)
     Bst.Node(root, left, right) -> insert_at(root, left, right, key)
   end
 end
 
-fn insert_at(root: Int, left: Bst, right: Bst, key: Int) -> Bst
+def insert_at(root: Int, left: Bst, right: Bst, key: Int) -> Bst
   cond
     key < root -> Bst.Node(root, insert(left, key), right)
     key > root -> Bst.Node(root, left, insert(right, key))
@@ -26,7 +26,7 @@ fn insert_at(root: Int, left: Bst, right: Bst, key: Int) -> Bst
   end
 end
 
-fn size(tree: Bst) -> Int
+def size(tree: Bst) -> Int
   match tree
     Bst.Empty -> 0
     Bst.Node(_, left, right) -> 1 + size(left) + size(right)

@@ -151,7 +151,7 @@ fn call_arg_comments_stay_with_args() {
 fn param_comments_force_broken_signature() {
     assert_unchanged(
         "
-        fn compute(
+        def compute(
           # the base value
           base: Int32,
           scale: Int32, # multiplier
@@ -200,7 +200,7 @@ fn comment_between_equals_and_chain_root_leads_the_statement() {
 fn struct_literal_field_trailing_comment_survives() {
     assert_unchanged(
         "
-        fn f -> Point
+        def f -> Point
           Point{
             x: 1, # horizontal
             y: 2,
@@ -214,7 +214,7 @@ fn struct_literal_field_trailing_comment_survives() {
 fn enum_struct_literal_field_trailing_comment_survives() {
     assert_unchanged(
         "
-        fn f -> Shape
+        def f -> Shape
           Shape.Rect{
             width: 1, # px
             height: 2,
@@ -228,7 +228,7 @@ fn enum_struct_literal_field_trailing_comment_survives() {
 fn chain_statement_leading_comment_stays_above_statement() {
     assert_fmt(
         r#"
-        fn f(code: Int32) -> String
+        def f(code: Int32) -> String
           match code
             1 ->
               # wrap and copy, never free
@@ -238,7 +238,7 @@ fn chain_statement_leading_comment_stays_above_statement() {
         end
         "#,
         r#"
-        fn f(code: Int32) -> String
+        def f(code: Int32) -> String
           match code
             1 ->
               # wrap and copy, never free
@@ -256,7 +256,7 @@ fn chain_statement_leading_comment_stays_above_statement() {
 fn broken_assignment_head_comment_hoists_above_statement() {
     assert_fmt(
         r#"
-        fn f -> String
+        def f -> String
           r = # note
             match 1
               _ -> "x"
@@ -265,7 +265,7 @@ fn broken_assignment_head_comment_hoists_above_statement() {
         end
         "#,
         r#"
-        fn f -> String
+        def f -> String
           # note
           r =
             match 1
@@ -367,14 +367,14 @@ fn comment_between_map_key_and_value_leads_the_entry() {
 fn comment_before_parameter_default_leads_the_parameter() {
     assert_fmt(
         "
-        fn compute(base: Int32 =
+        def compute(base: Int32 =
         # note
           1, scale: Int32 = 2) -> Int32
           base * scale
         end
         ",
         "
-        fn compute(
+        def compute(
           # note
           base: Int32 = 1,
           scale: Int32 = 2,

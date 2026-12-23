@@ -108,7 +108,7 @@ protocol IO.Reader<E>
   Reads up to `count` bytes. Returns fewer bytes when fewer are
   available, and `<<>>` at end of stream.
   """
-  fn read(self, count: Int, options: IO.Reader.Options = IO.Reader.Options{}) -> Binary ! E
+  def read(self, count: Int, options: IO.Reader.Options = IO.Reader.Options{}) -> Binary ! E
 end
 
 struct IO.Writer.Options
@@ -119,7 +119,7 @@ protocol IO.Writer<E>
   @doc """
   Writes `data` and returns the number of bytes written.
   """
-  fn write(self, data: Binary | String, options: IO.Writer.Options = IO.Writer.Options{}) -> Int ! E
+  def write(self, data: Binary | String, options: IO.Writer.Options = IO.Writer.Options{}) -> Int ! E
 end
 
 impl IO.Reader<IO.Error> for IO.Descriptor
@@ -150,7 +150,7 @@ carries the full truth to the caller. `socket.read_line()` fails with
 so. `IO.Error` stays the six-variant stream enum, `TLSError` keeps
 its name past the handshake, and a call site never writes `E`. An
 impl header does, which is where the fact belongs, and a generic
-consumer writes it in its bound, `fn drain<S: IO.Reader<IO.Error>>`.
+consumer writes it in its bound, `def drain<S: IO.Reader<IO.Error>>`.
 
 A union as a protocol argument has precedent in
 `impl Process<TCPServerConfig, TCPServerMsg | IOReady, String>`.
@@ -165,10 +165,10 @@ is bytes.
 
 ```koja
 protocol IO.Reader<E>
-  fn read(self, count: Int, options: IO.Reader.Options = IO.Reader.Options{}) -> Binary ! E
+  def read(self, count: Int, options: IO.Reader.Options = IO.Reader.Options{}) -> Binary ! E
 
   @doc "Reads up to `count` bytes and decodes them as UTF-8."
-  fn read_string(self, count: Int, options: IO.Reader.Options = IO.Reader.Options{}) -> String ! E | String.ConversionError
+  def read_string(self, count: Int, options: IO.Reader.Options = IO.Reader.Options{}) -> String ! E | String.ConversionError
     bytes = try self.read(count, options)
     try bytes.to_string()
   end
@@ -179,7 +179,7 @@ protocol IO.Reader<E>
   A partial line at end of stream is returned, and the next call
   returns `None`.
   """
-  fn read_line(self, options: IO.Reader.Options = IO.Reader.Options{}) -> Option<String> ! E | String.ConversionError
+  def read_line(self, options: IO.Reader.Options = IO.Reader.Options{}) -> Option<String> ! E | String.ConversionError
     # loop on read(1, options), stop at <<10>> or <<>>
   end
 end
@@ -347,17 +347,17 @@ take.
 
 ```koja
 struct File
-  fn open(path: String, mode: File.Mode) -> IO.Descriptor ! File.Error
-  fn read(path: String) -> String ! File.Error | IO.Error | String.ConversionError
-  fn read_binary(path: String) -> Binary ! File.Error | IO.Error
-  fn write(path: String, content: Binary | String) ! File.Error | IO.Error
-  fn delete(path: String) ! File.Error
-  fn rename(source: String, destination: String) ! File.Error
-  fn mkdir(path: String) ! File.Error
-  fn mkdir_p(path: String) ! File.Error
-  fn rmdir(path: String) ! File.Error
-  fn exists?(path: String) -> Bool
-  fn dir?(path: String) -> Bool
+  def open(path: String, mode: File.Mode) -> IO.Descriptor ! File.Error
+  def read(path: String) -> String ! File.Error | IO.Error | String.ConversionError
+  def read_binary(path: String) -> Binary ! File.Error | IO.Error
+  def write(path: String, content: Binary | String) ! File.Error | IO.Error
+  def delete(path: String) ! File.Error
+  def rename(source: String, destination: String) ! File.Error
+  def mkdir(path: String) ! File.Error
+  def mkdir_p(path: String) ! File.Error
+  def rmdir(path: String) ! File.Error
+  def exists?(path: String) -> Bool
+  def dir?(path: String) -> Bool
 end
 ```
 
@@ -384,10 +384,10 @@ names.
 
 ```koja
 struct IO
-  fn puts(message: String)
-  fn warn(message: String)
-  fn write(message: String)
-  fn gets(prompt: String) -> Option<String> ! IO.Error | String.ConversionError
+  def puts(message: String)
+  def warn(message: String)
+  def write(message: String)
+  def gets(prompt: String) -> Option<String> ! IO.Error | String.ConversionError
 end
 ```
 
@@ -574,7 +574,7 @@ The planned filesystem statics in an `FS` module are resolved by
 1. **Closed.** Inferring the error argument from a bound. Call
    inference fills a type parameter that appears only in a bound's
    arguments from the bounded type's conformance, so
-   `fn drain<S: IO.Reader<E>, E>(source: S)` takes `E` from the
+   `def drain<S: IO.Reader<E>, E>(source: S)` takes `E` from the
    argument's `IO.Reader` impl. A buffered reader over any stream can
    now be written once.
 2. **Buffering.** `read_line` over `IO.Descriptor.read(1)` is one

@@ -74,15 +74,15 @@ enum AppMsg
 end
 
 struct App: Process<App, AppMsg, String>
-  fn start(config: App) -> Result<Self, StopReason>
+  def start(config: App) -> Result<Self, StopReason>
     Result.Ok(config)
   end
 
-  fn handle(self, msg: AppMsg, from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: AppMsg, from: Option<ReplyTo<String>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     StopReason.Normal
   end
 end
@@ -94,7 +94,7 @@ fn task_source(type_name: &str, greeting: &str) -> String {
     format!(
         "struct {type_name}\nend\n\n\
          impl Koja.Task for {type_name}\n  \
-           fn run(args: List<String>) -> Result<(), String>\n    \
+           def run(args: List<String>) -> Result<(), String>\n    \
              match args.get(0)\n      \
                Option.Some(first) when first == \"boom\" -> Result.Err(\"asked to fail\")\n      \
                Option.Some(first) ->\n        \

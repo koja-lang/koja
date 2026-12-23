@@ -21,7 +21,7 @@ enum Error
   Unavailable(String)
   Validation(String)
 
-  fn message(self) -> String
+  def message(self) -> String
     match self
       Error.Database(text) -> text
       Error.NotFound(text) -> text
@@ -30,7 +30,7 @@ enum Error
     end
   end
 
-  fn status(self) -> Status
+  def status(self) -> Status
     match self
       Error.Database(_) -> Status.internal_server_error()
       Error.NotFound(_) -> Status.not_found()
@@ -57,7 +57,7 @@ and the `Worker` only calls `dispatch`.
 The router answers 400, 404, and 405 itself through `reject`, in the
 same JSON error shape the handlers use.
 """
-fn build_router(pool: Pool<Connection>) -> Router
+def build_router(pool: Pool<Connection>) -> Router
   Router{}
     .on_reject(&reject/2)
     .get("/", c -> info(c))
@@ -73,7 +73,7 @@ end
 Builds a JSON error response without a `Conn`, for a request the
 `Worker` could not parse.
 """
-fn error_response(status: Status, message: String) -> Response
+def error_response(status: Status, message: String) -> Response
   text = JSON.encode(error_body(status, message), pretty())
   response = Response.new(status, text)
   response.headers = response.headers.set("Content-Type", "application/json")
@@ -82,7 +82,7 @@ end
 
 # --- handlers ---
 
-priv fn info(c: Conn) -> Conn
+priv def info(c: Conn) -> Conn
   body: Value = [
     "name": "koja-shortener",
     "routes": [
@@ -97,52 +97,52 @@ priv fn info(c: Conn) -> Conn
   json(c, Status.ok(), body)
 end
 
-priv fn list_links(pool: Pool<Connection>, c: Conn) -> Conn
+priv def list_links(pool: Pool<Connection>, c: Conn) -> Conn
   do_list(pool, c) rescue e -> failure(c, e)
 end
 
-priv fn do_list(pool: Pool<Connection>, c: Conn) -> Conn ! Error
+priv def do_list(pool: Pool<Connection>, c: Conn) -> Conn ! Error
   (limit, offset) = try page_params(c)
   links = try with_db(pool, db -> LinkStore.page(db, limit, offset))
   json(c, Status.ok(), links)
 end
 
-priv fn create_link(pool: Pool<Connection>, c: Conn) -> Conn
+priv def create_link(pool: Pool<Connection>, c: Conn) -> Conn
   do_create(pool, c) rescue e -> failure(c, e)
 end
 
-priv fn do_create(pool: Pool<Connection>, c: Conn) -> Conn ! Error
+priv def do_create(pool: Pool<Connection>, c: Conn) -> Conn ! Error
   url = try url_field(c)
   link = try with_db(pool, db -> LinkStore.create(db, url))
   json(c, Status.created(), link)
 end
 
-priv fn show_link(pool: Pool<Connection>, c: Conn) -> Conn
+priv def show_link(pool: Pool<Connection>, c: Conn) -> Conn
   do_show(pool, c) rescue e -> failure(c, e)
 end
 
-priv fn do_show(pool: Pool<Connection>, c: Conn) -> Conn ! Error
+priv def do_show(pool: Pool<Connection>, c: Conn) -> Conn ! Error
   code = code_param(c)
   link = try with_db(pool, db -> LinkStore.find(db, code))
   json(c, Status.ok(), try found(link, code))
 end
 
-priv fn update_link(pool: Pool<Connection>, c: Conn) -> Conn
+priv def update_link(pool: Pool<Connection>, c: Conn) -> Conn
   do_update(pool, c) rescue e -> failure(c, e)
 end
 
-priv fn do_update(pool: Pool<Connection>, c: Conn) -> Conn ! Error
+priv def do_update(pool: Pool<Connection>, c: Conn) -> Conn ! Error
   code = code_param(c)
   url = try url_field(c)
   link = try with_db(pool, db -> LinkStore.update(db, code, url))
   json(c, Status.ok(), try found(link, code))
 end
 
-priv fn delete_link(pool: Pool<Connection>, c: Conn) -> Conn
+priv def delete_link(pool: Pool<Connection>, c: Conn) -> Conn
   do_delete(pool, c) rescue e -> failure(c, e)
 end
 
-priv fn do_delete(pool: Pool<Connection>, c: Conn) -> Conn ! Error
+priv def do_delete(pool: Pool<Connection>, c: Conn) -> Conn ! Error
   code = code_param(c)
   removed = try with_db(pool, db -> LinkStore.remove(db, code))
 
@@ -153,11 +153,11 @@ priv fn do_delete(pool: Pool<Connection>, c: Conn) -> Conn ! Error
   c.resp(Status.no_content(), "")
 end
 
-priv fn redirect(pool: Pool<Connection>, c: Conn) -> Conn
+priv def redirect(pool: Pool<Connection>, c: Conn) -> Conn
   do_redirect(pool, c) rescue e -> failure(c, e)
 end
 
-priv fn do_redirect(pool: Pool<Connection>, c: Conn) -> Conn ! Error
+priv def do_redirect(pool: Pool<Connection>, c: Conn) -> Conn ! Error
   code = code_param(c)
   target = try with_db(pool, db -> LinkStore.visit(db, code))
 
@@ -175,7 +175,7 @@ end
 # Checks a connection out of the pool, runs `work`, and checks the
 # updated connection back in. The pool's `valid` check drops a
 # connection that comes back broken, so nothing here discards.
-priv fn with_db<T>(
+priv def with_db<T>(
   pool: Pool<Connection>,
   work: (Connection -> (Connection, Result<T, String>)),
 ) -> T ! Error
@@ -189,7 +189,7 @@ priv fn with_db<T>(
   outcome rescue message -> fail Error.Database(message)
 end
 
-priv fn found(link: Option<Link>, code: String) -> Link ! Error
+priv def found(link: Option<Link>, code: String) -> Link ! Error
   match link
     Option.Some(found) -> found
     Option.None -> fail Error.NotFound("no link with code #{code}")
@@ -198,13 +198,13 @@ end
 
 # --- request reads ---
 
-priv fn code_param(c: Conn) -> String
+priv def code_param(c: Conn) -> String
   c.param("code").or("")
 end
 
 # Reads the `url` field of a JSON request body. The body arrives as
 # bytes, so it is decoded as UTF-8 first.
-priv fn url_field(c: Conn) -> String ! Error
+priv def url_field(c: Conn) -> String ! Error
   body = c.body.to_string()
     rescue _ -> fail Error.Validation("body is not valid UTF-8")
 
@@ -213,7 +213,7 @@ end
 
 # Parses and bounds the pagination params. `limit` defaults to
 # DEFAULT_LIMIT, `offset` to 0.
-priv fn page_params(c: Conn) -> (Int, Int) ! Error
+priv def page_params(c: Conn) -> (Int, Int) ! Error
   limit = try int_param(c, "limit", DEFAULT_LIMIT)
   offset = try int_param(c, "offset", 0)
 
@@ -228,7 +228,7 @@ priv fn page_params(c: Conn) -> (Int, Int) ! Error
   (limit, offset)
 end
 
-priv fn int_param(c: Conn, name: String, default: Int) -> Int ! Error
+priv def int_param(c: Conn, name: String, default: Int) -> Int ! Error
   match c.query_param(name)
     Option.None -> default
     Option.Some(text) ->
@@ -239,18 +239,18 @@ end
 
 # --- responses ---
 
-priv fn json<T: JSON.Encoding>(c: Conn, status: Status, body: T) -> Conn
+priv def json<T: JSON.Encoding>(c: Conn, status: Status, body: T) -> Conn
   text = JSON.encode(body, pretty())
   c.resp(status, text).put_resp_header("Content-Type", "application/json")
 end
 
-priv fn failure(c: Conn, e: Error) -> Conn
+priv def failure(c: Conn, e: Error) -> Conn
   json(c, e.status(), error_body(e.status(), e.message()))
 end
 
 # Renders the answers the router gives without a handler in the same
 # error shape.
-priv fn reject(c: Conn, rejection: Rejection) -> Conn
+priv def reject(c: Conn, rejection: Rejection) -> Conn
   message =
     match rejection
       Rejection.BadRequest(_) ->
@@ -266,7 +266,7 @@ priv fn reject(c: Conn, rejection: Rejection) -> Conn
   json(c, rejection.status(), error_body(rejection.status(), message))
 end
 
-priv fn error_body(status: Status, message: String) -> Value
+priv def error_body(status: Status, message: String) -> Value
   [
     "error": status.reason(),
     "message": message,
@@ -274,6 +274,6 @@ priv fn error_body(status: Status, message: String) -> Value
   ]
 end
 
-priv fn pretty -> JSON.EncodeOptions
+priv def pretty -> JSON.EncodeOptions
   JSON.EncodeOptions{pretty?: true}
 end

@@ -42,7 +42,7 @@ struct IO
   @doc """
   Writes a string to stdout followed by a newline.
   """
-  fn puts(message: String)
+  def puts(message: String)
     STDOUT.write(message)
     STDOUT.write("\n")
   end
@@ -50,7 +50,7 @@ struct IO
   @doc """
   Writes a string to stderr followed by a newline.
   """
-  fn warn(message: String)
+  def warn(message: String)
     STDERR.write(message)
     STDERR.write("\n")
   end
@@ -58,7 +58,7 @@ struct IO
   @doc """
   Writes a string to stdout without a trailing newline.
   """
-  fn write(message: String)
+  def write(message: String)
     STDOUT.write(message)
   end
 
@@ -67,7 +67,7 @@ struct IO
   without the trailing newline, or `Option.None` when input ended
   before any byte arrived. See `IO.Reader.read_line`.
   """
-  fn gets(prompt: String) -> Option<String> ! IO.Error | String.ConversionError
+  def gets(prompt: String) -> Option<String> ! IO.Error | String.ConversionError
     IO.write(prompt)
     try STDIN.read_line()
   end

@@ -50,7 +50,7 @@ struct Response.Parser
   @doc """
   Adds bytes that arrived from the stream.
   """
-  fn feed(self, bytes: Binary) -> Response.Parser
+  def feed(self, bytes: Binary) -> Response.Parser
     self.state = self.state.feed(bytes)
     self
   end
@@ -60,7 +60,7 @@ struct Response.Parser
   response with no declared length is then complete. For any other
   response that is not complete, `next` fails with `Malformed`.
   """
-  fn finish(self) -> Response.Parser
+  def finish(self) -> Response.Parser
     self.finished = true
     self
   end
@@ -70,7 +70,7 @@ struct Response.Parser
   method of that request. The response to a `HEAD` has no body, and
   neither does a 2xx response to a `CONNECT`.
   """
-  fn new(method: Method, options: Parser.Options = Parser.Options{})
+  def new(method: Method, options: Parser.Options = Parser.Options{})
     -> Response.Parser
 
     Response.Parser{
@@ -90,7 +90,7 @@ struct Response.Parser
   A response with a 1xx, 204, or 304 status has no body. The reason
   phrase is dropped. After a failure, do not use the parser again.
   """
-  fn next(self)
+  def next(self)
     -> (Response.Parser, Option<Response.Parser.Event>) ! Parser.Error
 
     match self.state.phase
@@ -143,17 +143,17 @@ struct Response.Parser
   Returns the bytes that the parser has not read. After `End`, they
   are the bytes that came after the response.
   """
-  fn rest(self) -> Binary
+  def rest(self) -> Binary
     self.state.buffer
   end
 
   # A 1xx response that is not the last response to its request. A 101
   # is the last one, because the connection changes protocol after it.
-  priv fn interim?(status: Status) -> Bool
+  priv def interim?(status: Status) -> Bool
     status.code >= 100 and status.code < 200 and status.code != 101
   end
 
-  priv fn parse_status_line(line: String) -> (Version, Status) ! Parser.Error
+  priv def parse_status_line(line: String) -> (Version, Status) ! Parser.Error
     parts = line.split(" ")
 
     if parts.length() < 2
@@ -176,7 +176,7 @@ struct Response.Parser
   # Builds the response from the lines of its head, and enters the
   # phase that reads what follows. `state` holds the bytes after the
   # head.
-  priv fn read_head(state: Parser.State, lines: List<String>, method: Method)
+  priv def read_head(state: Parser.State, lines: List<String>, method: Method)
     -> (Response, Parser.State) ! Parser.Error
 
     (version, status) = try Response.Parser.parse_status_line(
@@ -209,7 +209,7 @@ end
 
 # Says whether the response to a request with `method` has no body,
 # whatever its headers declare.
-priv fn bodiless?(method: Method, status: Status) -> Bool
+priv def bodiless?(method: Method, status: Status) -> Bool
   code = status.code
 
   method == Method.Head or (code >= 100 and code < 200) or code == 204

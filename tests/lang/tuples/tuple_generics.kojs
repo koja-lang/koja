@@ -2,7 +2,7 @@
 # elements, struct fields, and generic functions returning tuples.
 
 struct Util
-  fn identity<T>(x: T) -> T
+  def identity<T>(x: T) -> T
     x
   end
 end
@@ -44,7 +44,7 @@ lo.print()
 hi.print()
 
 # Generic function producing a tuple of its params.
-fn zip2<A, B>(a: A, b: B) -> (A, B)
+def zip2<A, B>(a: A, b: B) -> (A, B)
   (a, b)
 end
 
@@ -52,11 +52,11 @@ zip2("k", 7).print()
 zip2(true, (1, 2)).print()
 
 # Explicit universal bounds still admit structural tuple conformances.
-fn render<T: Debug>(value: T) -> String
+def render<T: Debug>(value: T) -> String
   value.format()
 end
 
-fn equal<T: Equality>(left: T, right: T) -> Bool
+def equal<T: Equality>(left: T, right: T) -> Bool
   left.equals?(right)
 end
 

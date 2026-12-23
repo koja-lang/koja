@@ -15,7 +15,7 @@
 //! - [`evaluate_program`]: `ParseMode::File` + `lower_program`
 //!   (with a synthetic Process entry appended so the entry staging
 //!   succeeds) + `Interpreter::run_function` against the fixture's
-//!   `fn main`, returning its runtime [`Value`].
+//!   `def main`, returning its runtime [`Value`].
 //! - [`evaluate_script`] / [`evaluate_script_in`]: `ParseMode::Script`
 //!   + `lower_script` + `Interpreter::run_script`. The trailing
 //!     expression's runtime [`Value`] becomes the script's return,
@@ -46,17 +46,17 @@ pub const TEST_ENTRY_NAME: &str = "TestEntry";
 /// Minimal `Process` impl appended to every program-shaped fixture
 /// so `lower_program` has a valid entry. The state is never spawned
 /// or executed by these tests. It only satisfies the entry staging.
-/// [`evaluate_program`] runs the fixture's `fn main` directly.
+/// [`evaluate_program`] runs the fixture's `def main` directly.
 const TEST_ENTRY_SNIPPET: &str = "
     struct TestEntry
     end
 
     impl Process<(), (), ()> for TestEntry
-      fn start(config: ()) -> Result<Self, Process.StopReason>
+      def start(config: ()) -> Result<Self, Process.StopReason>
         Result.Ok(TestEntry{})
       end
 
-      fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
+      def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Process.Step<Self>
         Process.Step.Continue(self)
       end
     end

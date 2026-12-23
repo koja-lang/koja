@@ -5,7 +5,7 @@
 struct Holder
   hook: Option<(Int -> Int)>
 
-  fn fire(self, n: Int) -> Int
+  def fire(self, n: Int) -> Int
     match self.hook
       Option.Some(observe) -> observe(n)
       Option.None -> 0
@@ -22,11 +22,11 @@ enum Event
   Nothing
 end
 
-fn doubler(x: Int) -> Int
+def doubler(x: Int) -> Int
   x * 2
 end
 
-fn succ(x: Int) -> Int
+def succ(x: Int) -> Int
   x + 1
 end
 

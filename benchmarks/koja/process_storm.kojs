@@ -1,4 +1,4 @@
-fn busy(n: Int) -> Int
+def busy(n: Int) -> Int
   i = 0
   acc = 0
 

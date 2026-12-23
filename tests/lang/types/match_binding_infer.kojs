@@ -2,7 +2,7 @@
 # infers generic payload types across its arms. Each arm alone
 # leaves a hole (`Result.Ok` never names `E`, `Option.None` never
 # names `T`) that a sibling arm fills.
-fn parse(flag: Bool) -> Result<Bool, String>
+def parse(flag: Bool) -> Result<Bool, String>
   r =
     match flag
       true -> Result.Ok(true)
@@ -12,7 +12,7 @@ fn parse(flag: Bool) -> Result<Bool, String>
   r
 end
 
-fn first(flag: Bool) -> Option<Int>
+def first(flag: Bool) -> Option<Int>
   o =
     match flag
       true -> Option.Some(1)
@@ -22,7 +22,7 @@ fn first(flag: Bool) -> Option<Int>
   o
 end
 
-fn tagged(flag: Bool) -> (Int, Option<String>)
+def tagged(flag: Bool) -> (Int, Option<String>)
   t =
     match flag
       true -> (1, Option.None)
@@ -32,7 +32,7 @@ fn tagged(flag: Bool) -> (Int, Option<String>)
   t
 end
 
-fn parse_if(flag: Bool) -> Result<Bool, String>
+def parse_if(flag: Bool) -> Result<Bool, String>
   r =
     if flag
       Result.Ok(true)
@@ -43,7 +43,7 @@ fn parse_if(flag: Bool) -> Result<Bool, String>
   r
 end
 
-fn grade(n: Int) -> Result<String, Int>
+def grade(n: Int) -> Result<String, Int>
   r =
     cond
       n > 90 -> Result.Ok("a")
@@ -54,7 +54,7 @@ fn grade(n: Int) -> Result<String, Int>
   r
 end
 
-fn first_ternary(flag: Bool) -> Option<Int>
+def first_ternary(flag: Bool) -> Option<Int>
   o = flag ? Option.Some(1) : Option.None
   o
 end

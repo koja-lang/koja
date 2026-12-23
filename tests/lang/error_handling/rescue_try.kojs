@@ -11,7 +11,7 @@ enum AppError
   BadInput
 end
 
-fn digit(s: String) -> Int ! ParseError
+def digit(s: String) -> Int ! ParseError
   match s
     "0" -> 0
     "1" -> 1
@@ -19,13 +19,13 @@ fn digit(s: String) -> Int ! ParseError
   end
 end
 
-fn describe(e: ParseError) -> Int
+def describe(e: ParseError) -> Int
   match e
     ParseError.BadDigit(s) -> s.length()
   end
 end
 
-fn translated(s: String) -> Int ! AppError
+def translated(s: String) -> Int ! AppError
   digit(s) rescue _ -> fail AppError.BadInput
 end
 
@@ -55,7 +55,7 @@ enum MyError
   Empty
 end
 
-fn half(n: Int) -> Int ! MyError
+def half(n: Int) -> Int ! MyError
   if n < 2
     fail MyError.TooSmall(n)
   end
@@ -63,18 +63,18 @@ fn half(n: Int) -> Int ! MyError
   n / 2
 end
 
-fn quarter(n: Int) -> Int ! MyError
+def quarter(n: Int) -> Int ! MyError
   h = try half(n)
   try half(h)
 end
 
 # A bare `! E` declares a unit success.
-fn log(n: Int) ! MyError
+def log(n: Int) ! MyError
   q = try quarter(n)
   IO.puts("quarter of #{n} is #{q}")
 end
 
-fn early(n: Int) -> Int ! MyError
+def early(n: Int) -> Int ! MyError
   if n > 100
     return n
   end

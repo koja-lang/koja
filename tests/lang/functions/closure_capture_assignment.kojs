@@ -203,7 +203,7 @@ y.print()
 
 # inside a named function
 
-fn in_function(flag: Bool) -> String
+def in_function(flag: Bool) -> String
   word = "outer"
 
   f =

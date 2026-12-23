@@ -84,25 +84,25 @@ struct Date
   end
 
   protocol Format
-    fn format_date(self, value: Date) -> String
-    fn parse_date(self, text: String) -> Date ! Date.Error
+    def format_date(self, value: Date) -> String
+    def parse_date(self, text: String) -> Date ! Date.Error
   end
 
   const UNIX_EPOCH = Date{day: 1, month: 1, year: 1970}
 
-  fn at(self, time: Time) -> LocalDateTime
-  fn day_of_week(self) -> Weekday
-  fn day_of_year(self) -> Int
-  fn days_in_month(self) -> Int
-  fn from_epoch_days(days: Int) -> Date
-  fn leap_year?(self) -> Bool
-  fn new(year: Int, month: Int, day: Int) -> Date ! Date.Error
-  fn parse<F: Date.Format>(text: String, format: F = ISO8601.Extended) -> Date ! Date.Error
-  fn plus_days(self, days: Int) -> Date
-  fn plus_months(self, months: Int) -> Date
-  fn plus_years(self, years: Int) -> Date
-  fn to_epoch_days(self) -> Int
-  fn to_string<F: Date.Format>(self, format: F = ISO8601.Extended) -> String
+  def at(self, time: Time) -> LocalDateTime
+  def day_of_week(self) -> Weekday
+  def day_of_year(self) -> Int
+  def days_in_month(self) -> Int
+  def from_epoch_days(days: Int) -> Date
+  def leap_year?(self) -> Bool
+  def new(year: Int, month: Int, day: Int) -> Date ! Date.Error
+  def parse<F: Date.Format>(text: String, format: F = ISO8601.Extended) -> Date ! Date.Error
+  def plus_days(self, days: Int) -> Date
+  def plus_months(self, months: Int) -> Date
+  def plus_years(self, years: Int) -> Date
+  def to_epoch_days(self) -> Int
+  def to_string<F: Date.Format>(self, format: F = ISO8601.Extended) -> String
 end
 
 @doc "A time of day with microsecond precision. No date, no zone."
@@ -121,17 +121,17 @@ struct Time
   end
 
   protocol Format
-    fn format_time(self, value: Time) -> String
-    fn parse_time(self, text: String) -> Time ! Time.Error
+    def format_time(self, value: Time) -> String
+    def parse_time(self, text: String) -> Time ! Time.Error
   end
 
   const MIDNIGHT = Time{hour: 0, microsecond: 0, minute: 0, second: 0}
 
-  fn after_midnight(duration: Duration) -> Time
-  fn new(hour: Int, minute: Int, second: Int, microsecond: Int = 0) -> Time ! Time.Error
-  fn parse<F: Time.Format>(text: String, format: F = ISO8601.Extended) -> Time ! Time.Error
-  fn since_midnight(self) -> Duration
-  fn to_string<F: Time.Format>(self, format: F = ISO8601.Extended) -> String
+  def after_midnight(duration: Duration) -> Time
+  def new(hour: Int, minute: Int, second: Int, microsecond: Int = 0) -> Time ! Time.Error
+  def parse<F: Time.Format>(text: String, format: F = ISO8601.Extended) -> Time ! Time.Error
+  def since_midnight(self) -> Duration
+  def to_string<F: Time.Format>(self, format: F = ISO8601.Extended) -> String
 end
 
 @doc "A date and a time of day with no zone."
@@ -144,15 +144,15 @@ struct LocalDateTime
   end
 
   protocol Format
-    fn format_local_date_time(self, value: LocalDateTime) -> String
-    fn parse_local_date_time(self, text: String) -> LocalDateTime ! LocalDateTime.Error
+    def format_local_date_time(self, value: LocalDateTime) -> String
+    def parse_local_date_time(self, text: String) -> LocalDateTime ! LocalDateTime.Error
   end
 
-  fn in_zone(self, zone: TimeZone) -> TimeZone.Resolution
-  fn parse<F: LocalDateTime.Format>(text: String, format: F = ISO8601.Extended) -> LocalDateTime ! LocalDateTime.Error
-  fn plus_days(self, days: Int) -> LocalDateTime
-  fn plus_months(self, months: Int) -> LocalDateTime
-  fn to_string<F: LocalDateTime.Format>(self, format: F = ISO8601.Extended) -> String
+  def in_zone(self, zone: TimeZone) -> TimeZone.Resolution
+  def parse<F: LocalDateTime.Format>(text: String, format: F = ISO8601.Extended) -> LocalDateTime ! LocalDateTime.Error
+  def plus_days(self, days: Int) -> LocalDateTime
+  def plus_months(self, months: Int) -> LocalDateTime
+  def to_string<F: LocalDateTime.Format>(self, format: F = ISO8601.Extended) -> String
 end
 
 enum Weekday
@@ -164,7 +164,7 @@ enum Weekday
   Saturday
   Sunday
 
-  fn iso_number(self) -> Int
+  def iso_number(self) -> Int
 end
 ```
 
@@ -229,12 +229,12 @@ enum TimeZone
 
     const UTC = TimeZone.Offset{seconds: 0}
 
-    fn new(seconds: Int) -> TimeZone.Offset ! TimeZone.Offset.Error
-    fn to_string(self) -> String
+    def new(seconds: Int) -> TimeZone.Offset ! TimeZone.Offset.Error
+    def to_string(self) -> String
   end
 
-  fn identifier(self) -> String
-  fn offset_at(self, at: Timestamp) -> TimeZone.Offset
+  def identifier(self) -> String
+  def offset_at(self, at: Timestamp) -> TimeZone.Offset
 end
 ```
 
@@ -258,7 +258,7 @@ struct TimeZone.Rules
   initial: TimeZone.Offset
   transitions: List<TimeZone.Transition>
 
-  fn offset_at(self, at: Timestamp) -> TimeZone.Offset
+  def offset_at(self, at: Timestamp) -> TimeZone.Offset
 end
 
 @doc "From `at` until the next transition the zone is `offset` from UTC."
@@ -285,10 +285,10 @@ struct TimeZone.Rule
     week: Int
     weekday: Weekday
 
-    fn at(self, year: Int, offset: TimeZone.Offset) -> Int
+    def at(self, year: Int, offset: TimeZone.Offset) -> Int
   end
 
-  fn offset_at(self, seconds: Int) -> TimeZone.Offset
+  def offset_at(self, seconds: Int) -> TimeZone.Offset
 end
 ```
 
@@ -381,29 +381,29 @@ struct DateTime
   end
 
   protocol Format
-    fn format_date_time(self, value: DateTime) -> String
-    fn parse_date_time(self, text: String) -> DateTime ! DateTime.Error
+    def format_date_time(self, value: DateTime) -> String
+    def parse_date_time(self, text: String) -> DateTime ! DateTime.Error
   end
 
-  fn now(zone: TimeZone) -> DateTime
+  def now(zone: TimeZone) -> DateTime
 
-  fn date(self) -> Date
-  fn time(self) -> Time
-  fn local(self) -> LocalDateTime
-  fn offset(self) -> TimeZone.Offset
+  def date(self) -> Date
+  def time(self) -> Time
+  def local(self) -> LocalDateTime
+  def offset(self) -> TimeZone.Offset
 
-  fn in_zone(self, zone: TimeZone) -> DateTime
-  fn to_utc(self) -> DateTime
+  def in_zone(self, zone: TimeZone) -> DateTime
+  def to_utc(self) -> DateTime
 
-  fn plus(self, d: Duration) -> DateTime
-  fn minus(self, d: Duration) -> DateTime
-  fn since(self, earlier: DateTime) -> Duration
+  def plus(self, d: Duration) -> DateTime
+  def minus(self, d: Duration) -> DateTime
+  def since(self, earlier: DateTime) -> Duration
 
-  fn plus_days(self, days: Int) -> TimeZone.Resolution
-  fn plus_months(self, months: Int) -> TimeZone.Resolution
+  def plus_days(self, days: Int) -> TimeZone.Resolution
+  def plus_months(self, months: Int) -> TimeZone.Resolution
 
-  fn to_string<F: DateTime.Format>(self, format: F = ISO8601.Extended) -> String
-  fn parse<F: DateTime.Format>(text: String, format: F = ISO8601.Extended) -> DateTime ! DateTime.Error
+  def to_string<F: DateTime.Format>(self, format: F = ISO8601.Extended) -> String
+  def parse<F: DateTime.Format>(text: String, format: F = ISO8601.Extended) -> DateTime ! DateTime.Error
 end
 ```
 
@@ -443,10 +443,10 @@ enum TimeZone.Resolution
   Unique(DateTime)
 
   @doc "The choice most callers want. Shifts forward through a gap, earlier in an overlap."
-  fn compatible(self) -> DateTime
-  fn earlier(self) -> DateTime
-  fn later(self) -> DateTime
-  fn unique(self) -> DateTime ! TimeZone.Error
+  def compatible(self) -> DateTime
+  def earlier(self) -> DateTime
+  def later(self) -> DateTime
+  def unique(self) -> DateTime ! TimeZone.Error
 end
 ```
 
@@ -471,23 +471,23 @@ the protocols for the types it can read and write:
 
 ```koja
 protocol Date.Format
-  fn format_date(self, value: Date) -> String
-  fn parse_date(self, text: String) -> Date ! Date.Error
+  def format_date(self, value: Date) -> String
+  def parse_date(self, text: String) -> Date ! Date.Error
 end
 
 protocol Time.Format
-  fn format_time(self, value: Time) -> String
-  fn parse_time(self, text: String) -> Time ! Time.Error
+  def format_time(self, value: Time) -> String
+  def parse_time(self, text: String) -> Time ! Time.Error
 end
 
 protocol LocalDateTime.Format
-  fn format_local_date_time(self, value: LocalDateTime) -> String
-  fn parse_local_date_time(self, text: String) -> LocalDateTime ! LocalDateTime.Error
+  def format_local_date_time(self, value: LocalDateTime) -> String
+  def parse_local_date_time(self, text: String) -> LocalDateTime ! LocalDateTime.Error
 end
 
 protocol DateTime.Format
-  fn format_date_time(self, value: DateTime) -> String
-  fn parse_date_time(self, text: String) -> DateTime ! DateTime.Error
+  def format_date_time(self, value: DateTime) -> String
+  def parse_date_time(self, text: String) -> DateTime ! DateTime.Error
 end
 
 enum ISO8601

@@ -1,7 +1,7 @@
 //! Build the `search-index.json` payload powering the sidebar
 //! fuzzy search. One entry per item (builtin / struct / enum /
-//! protocol / top-level fn / constant) and one entry per method on a type
-//! (deep-linking to `#fn-<method>` on the type's page). The JSON
+//! protocol / top-level function / constant) and one entry per method on a type
+//! (deep-linking to `#def-<method>` on the type's page). The JSON
 //! is also the AI-friendly bundle, where every doc-visible symbol in
 //! the project + bundled stdlib + bundled deps is present with
 //! its kind, owning package, URL, and brief.
@@ -160,7 +160,7 @@ fn collect_package_symbols<'a>(pkg: &'a DocPackage, out: &mut Vec<Symbol<'a>>) {
         target,
     };
     let member = |owner: &'a str, f: &'a DocFunction| Symbol {
-        kind: "fn",
+        kind: "def",
         name: format!("{owner}.{}", f.display_name()),
         owner: Some(owner),
         package: &pkg.name,
@@ -186,7 +186,7 @@ fn collect_package_symbols<'a>(pkg: &'a DocPackage, out: &mut Vec<Symbol<'a>>) {
         out.extend(e.functions.iter().map(|f| member(&e.name, f)));
     }
     for f in &pkg.functions {
-        out.push(item("fn", &f.display_name(), SymbolTarget::Function(f)));
+        out.push(item("def", &f.display_name(), SymbolTarget::Function(f)));
     }
     for p in &pkg.protocols {
         out.push(item("protocol", &p.name, SymbolTarget::Protocol(p)));

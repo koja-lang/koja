@@ -3,7 +3,7 @@ struct Box<T>
 end
 
 extend Box<T>
-  fn typo(self) -> Int
+  def typo(self) -> Int
     "not an int"
   end
 end

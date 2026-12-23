@@ -17,11 +17,13 @@ struct Parent
 end
 
 impl Process<ParentConfig, MsgA | MsgB, String> for Parent
-  fn start(config: ParentConfig) -> Result<Self, StopReason>
+  def start(config: ParentConfig) -> Result<Self, StopReason>
     Result.Ok(Parent{count: 0})
   end
 
-  fn handle(self, msg: MsgA | MsgB, from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: MsgA | MsgB, from: Option<ReplyTo<String>>)
+    -> Step<Self>
+
     match msg
       MsgA.Ping(s) ->
         "ping: #{s}".print()

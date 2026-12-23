@@ -6,11 +6,11 @@ then `spec_started` and `spec_finished` for each spec in order, then
 `finished` once.
 """
 protocol Reporter
-  fn started(self, plan: Plan) -> Self
+  def started(self, plan: Plan) -> Self
 
-  fn spec_started(self, spec: Spec) -> Self
+  def spec_started(self, spec: Spec) -> Self
 
-  fn spec_finished(self, spec: Spec, outcome: Outcome) -> Self
+  def spec_finished(self, spec: Spec, outcome: Outcome) -> Self
 
-  fn finished(self, summary: Summary) -> Self
+  def finished(self, summary: Summary) -> Self
 end

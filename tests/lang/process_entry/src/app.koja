@@ -6,16 +6,16 @@ enum AppMsg
 end
 
 struct App: Process<App, AppMsg, String>
-  fn start(config: App) -> Result<Self, StopReason>
+  def start(config: App) -> Result<Self, StopReason>
     IO.puts("starting")
     Result.Ok(config)
   end
 
-  fn handle(self, msg: AppMsg, from: Option<ReplyTo<String>>) -> Step<Self>
+  def handle(self, msg: AppMsg, from: Option<ReplyTo<String>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     IO.puts("running")
     StopReason.Normal
   end

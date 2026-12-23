@@ -97,7 +97,7 @@ fn field_write_on_maybe_assigned_local_diagnoses() {
           y: Int
         end
 
-        fn build(flag: Bool) -> Int
+        def build(flag: Bool) -> Int
           if flag
             p = Point{x: 1, y: 2}
           end
@@ -235,7 +235,7 @@ fn every_match_arm_reassigning_compiles() {
 fn diverging_else_arm_compiles() {
     typecheck_file(&dedent(
         "
-        fn pick(flag: Bool) -> Int
+        def pick(flag: Bool) -> Int
           if flag
             n = 1
           else
@@ -251,7 +251,7 @@ fn diverging_else_arm_compiles() {
 fn panicking_else_arm_compiles() {
     typecheck_file(&dedent(
         "
-        fn pick(flag: Bool) -> Int
+        def pick(flag: Bool) -> Int
           if flag
             n = 1
           else

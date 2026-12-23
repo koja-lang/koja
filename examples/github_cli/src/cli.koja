@@ -9,7 +9,7 @@ struct Cli
   Runs the command named by `args`. Returns the output to print, or
   an error message for a bad invocation or a failed API call.
   """
-  fn dispatch(args: List<String>) -> String ! String
+  def dispatch(args: List<String>) -> String ! String
     match args.first()
       Option.None -> usage()
       Option.Some("help") -> usage()
@@ -23,7 +23,7 @@ struct Cli
   @doc """
   Renders a repository detail view.
   """
-  fn render_repo(repo: Repo) -> String
+  def render_repo(repo: Repo) -> String
     lines = [repo.full_name]
     lines = push(lines, "stars", "#{repo.stars}")
     lines = push(lines, "forks", "#{repo.forks}")
@@ -45,7 +45,7 @@ struct Cli
   @doc """
   Renders a list of repositories, one summary line each.
   """
-  fn render_repos(login: String, repos: List<Repo>) -> String
+  def render_repos(login: String, repos: List<Repo>) -> String
     if repos.empty?()
       return "no public repositories for #{login}"
     end
@@ -58,7 +58,7 @@ struct Cli
   @doc """
   Renders a user profile view.
   """
-  fn render_user(user: User) -> String
+  def render_user(user: User) -> String
     title = user.name.empty?()
       ? "@#{user.login}"
       : "#{user.name} (@#{user.login})"
@@ -89,7 +89,7 @@ struct Cli
   @doc """
   The help text.
   """
-  fn usage -> String
+  def usage -> String
     String.join(
       [
         "gh -- a tiny GitHub client (Koja example)",
@@ -107,19 +107,19 @@ struct Cli
   end
 
   # Trims an ISO-8601 timestamp to its date part.
-  priv fn date_of(timestamp: String) -> String
+  priv def date_of(timestamp: String) -> String
     timestamp.length() < 10
       ? timestamp
       : timestamp.slice(Range{start: 0, stop: 9})
   end
 
-  priv fn push(lines: List<String>, label: String, value: String)
+  priv def push(lines: List<String>, label: String, value: String)
     -> List<String>
 
     value.empty?() ? lines : lines.append("  #{label}: #{value}")
   end
 
-  priv fn repo_line(repo: Repo) -> String
+  priv def repo_line(repo: Repo) -> String
     line = "#{repo.full_name} -- #{repo.stars} stars"
 
     if not repo.language.empty?()
@@ -137,23 +137,23 @@ struct Cli
     line
   end
 
-  priv fn require_arg(args: List<String>, name: String) -> String ! String
+  priv def require_arg(args: List<String>, name: String) -> String ! String
     try args.get(1).or_err("missing argument: #{name}")
   end
 
-  priv fn run_repo(args: List<String>) -> String ! String
+  priv def run_repo(args: List<String>) -> String ! String
     full_name = try require_arg(args, "<owner/name>")
     repo = try Client.repo(full_name)
     render_repo(repo)
   end
 
-  priv fn run_repos(args: List<String>) -> String ! String
+  priv def run_repos(args: List<String>) -> String ! String
     login = try require_arg(args, "<login>")
     repos = try Client.repos(login)
     render_repos(login, repos)
   end
 
-  priv fn run_user(args: List<String>) -> String ! String
+  priv def run_user(args: List<String>) -> String ! String
     login = try require_arg(args, "<login>")
     user = try Client.user(login)
     render_user(user)

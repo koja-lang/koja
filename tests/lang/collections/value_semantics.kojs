@@ -20,14 +20,14 @@ t.length().print()
 
 # string_alias
 
-fn dup_in_scope
+def dup_in_scope
   a = "abcdef".upcase()
   b = a
   b.print()
   a.print()
 end
 
-fn carry -> String
+def carry -> String
   x = "hello world".upcase()
   y = x
   y

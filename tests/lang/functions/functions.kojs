@@ -1,10 +1,10 @@
 # functions
 
-fn add(a: Int, b: Int) -> Int
+def add(a: Int, b: Int) -> Int
   a + b
 end
 
-fn fib(n: Int) -> Int
+def fib(n: Int) -> Int
   if n <= 1
     n
   else
@@ -12,7 +12,7 @@ fn fib(n: Int) -> Int
   end
 end
 
-fn early_return(x: Int) -> String
+def early_return(x: Int) -> String
   if x > 10
     return "big"
   end
@@ -27,7 +27,7 @@ early_return(5).print()
 
 # return_coercion
 
-fn tiny(flag: Bool) -> Int8
+def tiny(flag: Bool) -> Int8
   if flag
     return 5
   end
@@ -36,7 +36,7 @@ fn tiny(flag: Bool) -> Int8
 end
 
 # a function can end with a return
-fn tiny_last(flag: Bool) -> Int8
+def tiny_last(flag: Bool) -> Int8
   if flag
     return 5
   end
@@ -51,15 +51,15 @@ tiny_last(false).print()
 
 # fn_ref
 
-fn double(n: Int) -> Int
+def double(n: Int) -> Int
   n * 2
 end
 
-fn greet(name: String) -> String
+def greet(name: String) -> String
   "hello #{name}"
 end
 
-fn apply(x: Int, f: (Int -> Int)) -> Int
+def apply(x: Int, f: (Int -> Int)) -> Int
   f(x)
 end
 

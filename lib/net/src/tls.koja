@@ -28,7 +28,7 @@ enum VerificationError
   Maps an `X509_V_ERR_*` code from `SSL_get_verify_result`.
   Mostly internal; prefer matching returned errors.
   """
-  fn from_code(code: Int) -> VerificationError
+  def from_code(code: Int) -> VerificationError
     match code
       2 -> VerificationError.UntrustedRoot
       9 -> VerificationError.NotYetValid
@@ -45,7 +45,7 @@ enum VerificationError
   @doc """
   Returns a human-readable description of the error.
   """
-  fn message(self) -> String
+  def message(self) -> String
     match self
       VerificationError.Expired ->
         "certificate has expired"
@@ -69,7 +69,7 @@ enum VerificationError
   end
 
   @extern "C" @link "ssl:X509_verify_cert_error_string"
-  priv fn x509_verify_cert_error_string(code: Int64) -> CPtr<UInt8>
+  priv def x509_verify_cert_error_string(code: Int64) -> CPtr<UInt8>
 end
 
 @doc """
@@ -91,7 +91,7 @@ enum TLSError
   @doc """
   Returns a human-readable description of the error.
   """
-  fn message(self) -> String
+  def message(self) -> String
     match self
       TLSError.CertificateInvalid ->
         "certificate PEM was rejected"
@@ -170,7 +170,7 @@ struct TLSConfig
   @doc """
   Client configuration with certificate verification enabled.
   """
-  fn client -> TLSConfig
+  def client -> TLSConfig
     TLSConfig{identity: Option.None, trust: TrustStore.System, verify: true}
   end
 
@@ -178,7 +178,7 @@ struct TLSConfig
   Client configuration that skips certificate verification.
   Vulnerable to man-in-the-middle attacks; use only for testing.
   """
-  fn insecure -> TLSConfig
+  def insecure -> TLSConfig
     TLSConfig{identity: Option.None, trust: TrustStore.System, verify: false}
   end
 
@@ -186,7 +186,7 @@ struct TLSConfig
   Server configuration using the given certificate (leaf first,
   followed by any chain certificates) and private key.
   """
-  fn server(cert: Certificate, key: PrivateKey) -> TLSConfig
+  def server(cert: Certificate, key: PrivateKey) -> TLSConfig
     TLSConfig{
       identity: Option.Some(TLSIdentity{cert: cert, key: key}),
       trust: TrustStore.System,
@@ -205,7 +205,7 @@ struct TLSConfig
   `TLSError.ProtocolNameInvalid` for any other name. Only a client
   offers protocols. A server handshake ignores the list.
   """
-  fn with_alpn(self, protocols: List<String>) -> TLSConfig
+  def with_alpn(self, protocols: List<String>) -> TLSConfig
     TLSConfig{
       alpn: protocols,
       identity: self.identity,
@@ -218,7 +218,7 @@ struct TLSConfig
   Returns a copy of the configuration that trusts the given CA
   bundle instead of the system trust store.
   """
-  fn with_ca(self, ca: Certificate) -> TLSConfig
+  def with_ca(self, ca: Certificate) -> TLSConfig
     TLSConfig{
       alpn: self.alpn,
       identity: self.identity,
@@ -230,7 +230,7 @@ end
 
 # Encodes ALPN protocol names in wire form, where one length byte comes
 # before each name. Package-private so the tests can call it.
-priv fn alpn_wire(protocols: List<String>) -> Binary ! TLSError
+priv def alpn_wire(protocols: List<String>) -> Binary ! TLSError
   wire: Binary = <<>>
 
   for entry in protocols
@@ -267,7 +267,7 @@ struct TLSSession
   measured from this call, and a wait past it fails with
   `IOError.TimedOut`. Returns the established session.
   """
-  fn accept(
+  def accept(
     descriptor: Descriptor,
     config: TLSConfig,
     timeout: Option<Duration> = Option.None,
@@ -309,7 +309,7 @@ struct TLSSession
   Returns the application protocol the handshake selected through
   ALPN, or `Option.None` when it selected none.
   """
-  fn alpn(self) -> Option<String>
+  def alpn(self) -> Option<String>
     data: CPtr<CPtr<UInt8>> = CPtr.alloc(1)
     size: CPtr<UInt32> = CPtr.alloc(1)
     ssl_get0_alpn_selected(self.ssl, data, size)
@@ -339,7 +339,7 @@ struct TLSSession
   call, and a wait past it fails with `IOError.TimedOut`. Returns the
   established session.
   """
-  fn connect(
+  def connect(
     descriptor: Descriptor,
     hostname: String,
     config: TLSConfig,
@@ -408,7 +408,7 @@ struct TLSSession
   `TCPSocket` calls this from its `IO.Reader` conformance with its own
   descriptor.
   """
-  fn read(
+  def read(
     self,
     descriptor: Descriptor,
     count: Int,
@@ -425,7 +425,7 @@ struct TLSSession
   Shuts down the TLS session (best-effort) and frees the underlying
   BoringSSL handles. The session must not be used afterwards.
   """
-  fn shutdown(self)
+  def shutdown(self)
     ssl_shutdown(self.ssl)
     ssl_free(self.ssl)
     ssl_ctx_free(self.ctx)
@@ -438,7 +438,7 @@ struct TLSSession
   and fails with `IOError.TimedOut` once `timeout` has passed
   since this call without the record going out.
   """
-  fn write(
+  def write(
     self,
     descriptor: Descriptor,
     data: Binary | String,
@@ -454,7 +454,9 @@ struct TLSSession
     try write_loop(self.ssl, descriptor, bytes, deadline_for(timeout))
   end
 
-  priv fn add_chain_certs(ctx: CPtr<UInt8>, bio: CPtr<UInt8>) -> Bool ! TLSError
+  priv def add_chain_certs(ctx: CPtr<UInt8>, bio: CPtr<UInt8>)
+    -> Bool ! TLSError
+
     no_arg: CPtr<UInt8> = CPtr.null()
     cert = pem_read_bio_x509(bio, no_arg, no_arg, no_arg)
 
@@ -474,7 +476,7 @@ struct TLSSession
     try add_chain_certs(ctx, bio)
   end
 
-  priv fn add_store_certs(store: CPtr<UInt8>, bio: CPtr<UInt8>, loaded: Int)
+  priv def add_store_certs(store: CPtr<UInt8>, bio: CPtr<UInt8>, loaded: Int)
     -> Bool ! TLSError
 
     no_arg: CPtr<UInt8> = CPtr.null()
@@ -501,7 +503,7 @@ struct TLSSession
     try add_store_certs(store, bio, loaded + 1)
   end
 
-  priv fn configure_alpn(ctx: CPtr<UInt8>, protocols: List<String>) ! TLSError
+  priv def configure_alpn(ctx: CPtr<UInt8>, protocols: List<String>) ! TLSError
     wire = try alpn_wire(protocols)
 
     if wire.byte_size() > 0
@@ -519,7 +521,7 @@ struct TLSSession
     end
   end
 
-  priv fn configure_verification(ctx: CPtr<UInt8>, config: TLSConfig)
+  priv def configure_verification(ctx: CPtr<UInt8>, config: TLSConfig)
     -> Bool ! TLSError
 
     if not config.verify
@@ -535,7 +537,7 @@ struct TLSSession
     end
   end
 
-  priv fn handshake_failure(ssl: CPtr<UInt8>, err: Int, cause: Int)
+  priv def handshake_failure(ssl: CPtr<UInt8>, err: Int, cause: Int)
     -> IOError | TLSError
 
     # Maps a failed handshake to its cause. Certificate verification
@@ -553,11 +555,11 @@ struct TLSSession
     io_failure(err, cause)
   end
 
-  priv fn deadline_for(timeout: Option<Duration>) -> Option<Instant>
+  priv def deadline_for(timeout: Option<Duration>) -> Option<Instant>
     timeout.map(limit -> Instant.now().plus(limit))
   end
 
-  priv fn handshake_loop(
+  priv def handshake_loop(
     ssl: CPtr<UInt8>,
     ctx: CPtr<UInt8>,
     descriptor: Descriptor,
@@ -594,7 +596,7 @@ struct TLSSession
     try handshake_loop(ssl, ctx, descriptor, client, deadline)
   end
 
-  priv fn io_failure(err: Int, cause: Int) -> IOError | TLSError
+  priv def io_failure(err: Int, cause: Int) -> IOError | TLSError
     # Maps an `SSL_get_error` code from a failed read/write/handshake.
     # `cause` is the `koja_errno_failure` value the caller read directly
     # after the SSL call, before any other call could change `errno`.
@@ -612,7 +614,7 @@ struct TLSSession
     failed
   end
 
-  priv fn load_ca_file(ctx: CPtr<UInt8>, path: String) -> Bool ! TLSError
+  priv def load_ca_file(ctx: CPtr<UInt8>, path: String) -> Bool ! TLSError
     path_cs = path.to_cstring() rescue _ -> fail TLSError.TrustStoreInvalid
 
     no_dir: CPtr<UInt8> = CPtr.null()
@@ -626,7 +628,7 @@ struct TLSSession
     true
   end
 
-  priv fn load_ca_pem(ctx: CPtr<UInt8>, pem: String) -> Bool ! TLSError
+  priv def load_ca_pem(ctx: CPtr<UInt8>, pem: String) -> Bool ! TLSError
     bytes = pem.to_binary()
     bio = bio_new_mem_buf(CPtr.borrow(bytes), bytes.byte_size())
 
@@ -640,14 +642,14 @@ struct TLSSession
     try result
   end
 
-  priv fn load_identity(ctx: CPtr<UInt8>, identity: TLSIdentity)
+  priv def load_identity(ctx: CPtr<UInt8>, identity: TLSIdentity)
     -> Bool ! TLSError
 
     try use_certificate_pem(ctx, identity.cert.pem)
     try use_private_key_pem(ctx, identity.key.pem)
   end
 
-  priv fn load_system_trust(ctx: CPtr<UInt8>) -> Bool ! TLSError
+  priv def load_system_trust(ctx: CPtr<UInt8>) -> Bool ! TLSError
     ssl_ctx_set_default_verify_paths(ctx)
 
     cond
@@ -659,7 +661,7 @@ struct TLSSession
     end
   end
 
-  priv fn read_loop(
+  priv def read_loop(
     ssl: CPtr<UInt8>,
     descriptor: Descriptor,
     buf: CPtr<UInt8>,
@@ -689,7 +691,7 @@ struct TLSSession
     try read_loop(ssl, descriptor, buf, count, deadline)
   end
 
-  priv fn syscall_failure(cause: Int) -> IOError | TLSError
+  priv def syscall_failure(cause: Int) -> IOError | TLSError
     # Maps an `SSL_ERROR_SYSCALL` to the underlying socket cause, or
     # `PeerClosed` when the peer dropped the connection without a
     # close_notify (errno is untouched in that case).
@@ -707,7 +709,7 @@ struct TLSSession
     end
   end
 
-  priv fn use_certificate_pem(ctx: CPtr<UInt8>, pem: String) -> Bool ! TLSError
+  priv def use_certificate_pem(ctx: CPtr<UInt8>, pem: String) -> Bool ! TLSError
     bytes = pem.to_binary()
     bio = bio_new_mem_buf(CPtr.borrow(bytes), bytes.byte_size())
 
@@ -737,7 +739,7 @@ struct TLSSession
     try result
   end
 
-  priv fn use_private_key_pem(ctx: CPtr<UInt8>, pem: String) -> Bool ! TLSError
+  priv def use_private_key_pem(ctx: CPtr<UInt8>, pem: String) -> Bool ! TLSError
     bytes = pem.to_binary()
     bio = bio_new_mem_buf(CPtr.borrow(bytes), bytes.byte_size())
 
@@ -767,7 +769,7 @@ struct TLSSession
   # `deadline`. `ssl_error` is `SSL_ERROR_WANT_READ` or
   # `SSL_ERROR_WANT_WRITE`. Each wait gets the time left, so a whole
   # call shares one bound.
-  priv fn wait_ready(
+  priv def wait_ready(
     descriptor: Descriptor,
     ssl_error: Int,
     deadline: Option<Instant>,
@@ -792,7 +794,7 @@ struct TLSSession
     end
   end
 
-  priv fn write_loop(
+  priv def write_loop(
     ssl: CPtr<UInt8>,
     descriptor: Descriptor,
     bytes: Binary,
@@ -817,22 +819,22 @@ struct TLSSession
   end
 
   @extern "C" @link "ssl:BIO_free"
-  priv fn bio_free(bio: CPtr<UInt8>) -> Int32
+  priv def bio_free(bio: CPtr<UInt8>) -> Int32
 
   @extern "C" @link "ssl:BIO_new_mem_buf"
-  priv fn bio_new_mem_buf(buf: CPtr<UInt8>, len: Int64) -> CPtr<UInt8>
+  priv def bio_new_mem_buf(buf: CPtr<UInt8>, len: Int64) -> CPtr<UInt8>
 
   @extern "C" @link "ssl:ERR_clear_error"
-  priv fn err_clear_error
+  priv def err_clear_error
 
   @extern "C" @link "ssl:EVP_PKEY_free"
-  priv fn evp_pkey_free(key: CPtr<UInt8>)
+  priv def evp_pkey_free(key: CPtr<UInt8>)
 
   @extern "C"
-  priv fn koja_errno_failure -> Int32
+  priv def koja_errno_failure -> Int32
 
   @extern "C" @link "ssl:PEM_read_bio_PrivateKey"
-  priv fn pem_read_bio_private_key(
+  priv def pem_read_bio_private_key(
     bio: CPtr<UInt8>,
     out: CPtr<UInt8>,
     callback: CPtr<UInt8>,
@@ -840,7 +842,7 @@ struct TLSSession
   ) -> CPtr<UInt8>
 
   @extern "C" @link "ssl:PEM_read_bio_X509"
-  priv fn pem_read_bio_x509(
+  priv def pem_read_bio_x509(
     bio: CPtr<UInt8>,
     out: CPtr<UInt8>,
     callback: CPtr<UInt8>,
@@ -848,96 +850,97 @@ struct TLSSession
   ) -> CPtr<UInt8>
 
   @extern "C" @link "ssl:SSL_accept"
-  priv fn ssl_accept(ssl: CPtr<UInt8>) -> Int32
+  priv def ssl_accept(ssl: CPtr<UInt8>) -> Int32
 
   @extern "C" @link "ssl:SSL_connect"
-  priv fn ssl_connect(ssl: CPtr<UInt8>) -> Int32
+  priv def ssl_connect(ssl: CPtr<UInt8>) -> Int32
 
   @extern "C" @link "ssl:SSL_CTX_add1_chain_cert"
-  priv fn ssl_ctx_add1_chain_cert(ctx: CPtr<UInt8>, cert: CPtr<UInt8>) -> Int32
+  priv def ssl_ctx_add1_chain_cert(ctx: CPtr<UInt8>, cert: CPtr<UInt8>) -> Int32
 
   @extern "C" @link "ssl:SSL_CTX_free"
-  priv fn ssl_ctx_free(ctx: CPtr<UInt8>)
+  priv def ssl_ctx_free(ctx: CPtr<UInt8>)
 
   @extern "C" @link "ssl:SSL_CTX_get_cert_store"
-  priv fn ssl_ctx_get_cert_store(ctx: CPtr<UInt8>) -> CPtr<UInt8>
+  priv def ssl_ctx_get_cert_store(ctx: CPtr<UInt8>) -> CPtr<UInt8>
 
   @extern "C" @link "ssl:SSL_CTX_load_verify_locations"
-  priv fn ssl_ctx_load_verify_locations(
+  priv def ssl_ctx_load_verify_locations(
     ctx: CPtr<UInt8>,
     file: CPtr<UInt8>,
     dir: CPtr<UInt8>,
   ) -> Int32
 
   @extern "C" @link "ssl:SSL_CTX_new"
-  priv fn ssl_ctx_new(method: CPtr<UInt8>) -> CPtr<UInt8>
+  priv def ssl_ctx_new(method: CPtr<UInt8>) -> CPtr<UInt8>
 
   @extern "C" @link "ssl:SSL_CTX_set_alpn_protos"
-  priv fn ssl_ctx_set_alpn_protos(
+  priv def ssl_ctx_set_alpn_protos(
     ctx: CPtr<UInt8>,
     protocols: CPtr<UInt8>,
     len: Int64,
   ) -> Int32
 
   @extern "C" @link "ssl:SSL_CTX_set_default_verify_paths"
-  priv fn ssl_ctx_set_default_verify_paths(ctx: CPtr<UInt8>) -> Int32
+  priv def ssl_ctx_set_default_verify_paths(ctx: CPtr<UInt8>) -> Int32
 
   @extern "C" @link "ssl:SSL_CTX_set_verify"
-  priv fn ssl_ctx_set_verify(
+  priv def ssl_ctx_set_verify(
     ctx: CPtr<UInt8>,
     mode: Int64,
     callback: CPtr<UInt8>,
   )
 
   @extern "C" @link "ssl:SSL_CTX_use_certificate"
-  priv fn ssl_ctx_use_certificate(ctx: CPtr<UInt8>, cert: CPtr<UInt8>) -> Int32
+  priv def ssl_ctx_use_certificate(ctx: CPtr<UInt8>, cert: CPtr<UInt8>) -> Int32
 
   @extern "C" @link "ssl:SSL_CTX_use_PrivateKey"
-  priv fn ssl_ctx_use_private_key(ctx: CPtr<UInt8>, key: CPtr<UInt8>) -> Int32
+  priv def ssl_ctx_use_private_key(ctx: CPtr<UInt8>, key: CPtr<UInt8>) -> Int32
 
   @extern "C" @link "ssl:SSL_free"
-  priv fn ssl_free(ssl: CPtr<UInt8>)
+  priv def ssl_free(ssl: CPtr<UInt8>)
 
   @extern "C" @link "ssl:SSL_get0_alpn_selected"
-  priv fn ssl_get0_alpn_selected(
+  priv def ssl_get0_alpn_selected(
     ssl: CPtr<UInt8>,
     out_data: CPtr<CPtr<UInt8>>,
     out_len: CPtr<UInt32>,
   )
 
   @extern "C" @link "ssl:SSL_get_error"
-  priv fn ssl_get_error(ssl: CPtr<UInt8>, ret: Int64) -> Int32
+  priv def ssl_get_error(ssl: CPtr<UInt8>, ret: Int64) -> Int32
 
   @extern "C" @link "ssl:SSL_get_verify_result"
-  priv fn ssl_get_verify_result(ssl: CPtr<UInt8>) -> Int64
+  priv def ssl_get_verify_result(ssl: CPtr<UInt8>) -> Int64
 
   @extern "C" @link "ssl:SSL_new"
-  priv fn ssl_new(ctx: CPtr<UInt8>) -> CPtr<UInt8>
+  priv def ssl_new(ctx: CPtr<UInt8>) -> CPtr<UInt8>
 
   @extern "C" @link "ssl:SSL_read"
-  priv fn ssl_read(ssl: CPtr<UInt8>, buf: CPtr<UInt8>, num: Int64) -> Int32
+  priv def ssl_read(ssl: CPtr<UInt8>, buf: CPtr<UInt8>, num: Int64) -> Int32
 
   @extern "C" @link "ssl:SSL_set1_host"
-  priv fn ssl_set1_host(ssl: CPtr<UInt8>, name: CPtr<UInt8>) -> Int32
+  priv def ssl_set1_host(ssl: CPtr<UInt8>, name: CPtr<UInt8>) -> Int32
 
   @extern "C" @link "ssl:SSL_set_fd"
-  priv fn ssl_set_fd(ssl: CPtr<UInt8>, fd: Int32) -> Int32
+  priv def ssl_set_fd(ssl: CPtr<UInt8>, fd: Int32) -> Int32
 
   @extern "C" @link "ssl:SSL_set_tlsext_host_name"
-  priv fn ssl_set_tlsext_host_name(ssl: CPtr<UInt8>, name: CPtr<UInt8>) -> Int32
+  priv def ssl_set_tlsext_host_name(ssl: CPtr<UInt8>, name: CPtr<UInt8>)
+    -> Int32
 
   @extern "C" @link "ssl:SSL_shutdown"
-  priv fn ssl_shutdown(ssl: CPtr<UInt8>) -> Int32
+  priv def ssl_shutdown(ssl: CPtr<UInt8>) -> Int32
 
   @extern "C" @link "ssl:SSL_write"
-  priv fn ssl_write(ssl: CPtr<UInt8>, buf: CPtr<UInt8>, num: Int64) -> Int32
+  priv def ssl_write(ssl: CPtr<UInt8>, buf: CPtr<UInt8>, num: Int64) -> Int32
 
   @extern "C" @link "ssl:TLS_method"
-  priv fn tls_method -> CPtr<UInt8>
+  priv def tls_method -> CPtr<UInt8>
 
   @extern "C" @link "ssl:X509_free"
-  priv fn x509_free(cert: CPtr<UInt8>)
+  priv def x509_free(cert: CPtr<UInt8>)
 
   @extern "C" @link "ssl:X509_STORE_add_cert"
-  priv fn x509_store_add_cert(store: CPtr<UInt8>, cert: CPtr<UInt8>) -> Int32
+  priv def x509_store_add_cert(store: CPtr<UInt8>, cert: CPtr<UInt8>) -> Int32
 end

@@ -63,7 +63,7 @@ struct RunnerTest
     _ = File.delete(path)
   end
 
-  priv fn spec(description: String, line: Int, body: (-> ! Failure)) -> Spec
+  priv def spec(description: String, line: Int, body: (-> ! Failure)) -> Spec
     Spec{
       description: description,
       file: "test/runner_test.koja",
@@ -73,19 +73,19 @@ struct RunnerTest
     }
   end
 
-  priv fn passes ! Failure
+  priv def passes ! Failure
     ()
   end
 
-  priv fn fails ! Failure
+  priv def fails ! Failure
     fail "boom"
   end
 
-  priv fn skips ! Failure
+  priv def skips ! Failure
     try skip("no database")
   end
 
-  priv fn crashes_body ! Failure
+  priv def crashes_body ! Failure
     missing: Option<Int> = Option.None
     _ = missing.unwrap()
   end
@@ -99,11 +99,11 @@ struct RunnerProbe:
   options: Options
   plan: Plan
 
-  fn start(config: RunnerProbe) -> Self ! Process.StopReason
+  def start(config: RunnerProbe) -> Self ! Process.StopReason
     config
   end
 
-  fn handle(
+  def handle(
     self,
     msg: Process.ExitSignal | RunnerProbe.Ask,
     from: Option<ReplyTo<String>>,
@@ -112,7 +112,7 @@ struct RunnerProbe:
     Process.Step.Continue(self)
   end
 
-  fn run(self) -> Process.StopReason
+  def run(self) -> Process.StopReason
     runner = RunnerProbe.spawn_runner(self.plan, self.options)
     Process.monitor(runner.pid())
     reason: Option<String> = Option.None
@@ -146,7 +146,7 @@ struct RunnerProbe:
     end
   end
 
-  priv fn spawn_runner(plan: Plan, options: Options)
+  priv def spawn_runner(plan: Plan, options: Options)
     -> Ref<SpecDone | Process.ExitSignal, ()>
 
     match options.reporter
@@ -169,7 +169,7 @@ struct RunnerProbe:
     end
   end
 
-  priv fn reason_name(reason: Process.ExitReason) -> String
+  priv def reason_name(reason: Process.ExitReason) -> String
     match reason
       Process.ExitReason.Normal -> "normal"
       Process.ExitReason.Shutdown -> "shutdown"

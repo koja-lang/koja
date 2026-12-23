@@ -35,7 +35,7 @@ fn write_fixture_project(root: &Path) {
     // carry one.
     fs::write(
         src_dir.join("main.koja"),
-        "@doc \"A widget. Counts sprockets.\"\nstruct Widget\n  count: Int\n\n  @doc \"Returns the sprocket count.\"\n  @deprecated \"Use `count` instead.\"\n  fn legacy_count(self) -> Int\n    self.count\n  end\nend\n\nfn main\n  0\nend\n",
+        "@doc \"A widget. Counts sprockets.\"\nstruct Widget\n  count: Int\n\n  @doc \"Returns the sprocket count.\"\n  @deprecated \"Use `count` instead.\"\n  def legacy_count(self) -> Int\n    self.count\n  end\nend\n\ndef main\n  0\nend\n",
     )
     .unwrap();
 }
@@ -358,13 +358,13 @@ fn doc_falls_back_to_stdlib_outside_project() {
         String::from_utf8_lossy(&search.stderr)
     );
     let stdout = String::from_utf8_lossy(&search.stdout);
-    assert!(stdout.contains("# Global.List.append/2 (fn)"), "{stdout}");
+    assert!(stdout.contains("# Global.List.append/2 (def)"), "{stdout}");
 
     let lookup = run_koja(&tmp, &["doc", "List.append"]);
     assert!(lookup.status.success());
     let stdout = String::from_utf8_lossy(&lookup.stdout);
     assert!(
-        stdout.starts_with("# Global.List.append/2 (fn)"),
+        stdout.starts_with("# Global.List.append/2 (def)"),
         "{stdout}"
     );
 
@@ -401,14 +401,14 @@ fn doc_search_renders_builtin_primitive_types() {
         "{stdout}"
     );
     assert!(
-        stdout.contains("### `fn trim(self) -> String`"),
+        stdout.contains("### `def trim(self) -> String`"),
         "extend-block methods should attach to the builtin: {stdout}"
     );
 
     let method = run_koja(&tmp, &["doc", "search", "Int.parse"]);
     assert!(method.status.success());
     let stdout = String::from_utf8_lossy(&method.stdout);
-    assert!(stdout.contains("# Global.Int.parse/1 (fn)"), "{stdout}");
+    assert!(stdout.contains("# Global.Int.parse/1 (def)"), "{stdout}");
 }
 
 #[test]
@@ -424,7 +424,7 @@ fn doc_search_shows_deprecation_guidance() {
     );
     let stdout = String::from_utf8_lossy(&search.stdout);
     assert!(
-        stdout.contains("# MyApp.Widget.legacy_count/1 (fn)"),
+        stdout.contains("# MyApp.Widget.legacy_count/1 (def)"),
         "{stdout}"
     );
     assert!(stdout.contains("> **Deprecated**"), "{stdout}");

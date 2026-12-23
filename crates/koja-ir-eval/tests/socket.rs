@@ -23,7 +23,7 @@ fn tcp_loopback_round_trip() {
         alias Net.TCPListener
         alias Net.TCPSocket
 
-        fn main -> String
+        def main -> String
           listener =
             match TCPListener.bind({port})
               Result.Ok(l) -> l
@@ -82,7 +82,7 @@ fn tcp_accept_with_zero_bound_reports_nothing_pending() {
         alias Net.Socket.Error as SocketError
         alias Net.TCPListener
 
-        fn main -> Bool
+        def main -> Bool
           listener =
             match TCPListener.bind({port})
               Result.Ok(l) -> l
@@ -113,7 +113,7 @@ fn tcp_accept_times_out_without_a_client() {
         alias Net.Socket.Error as SocketError
         alias Net.TCPListener
 
-        fn main -> String
+        def main -> String
           limit = Duration{{unit: Duration.Unit.Milliseconds, value: 20}}
           listener =
             match TCPListener.bind({port})
@@ -146,7 +146,7 @@ fn tcp_read_times_out_on_a_silent_peer() {
         alias Net.TCPSocket
         alias Net.TLSError
 
-        fn main -> String
+        def main -> String
           listener =
             match TCPListener.bind({port})
               Result.Ok(l) -> l
@@ -187,7 +187,7 @@ fn udp_loopback_send_and_recv_from() {
         alias Net.Socket.Address as SocketAddress
         alias Net.UDPSocket
 
-        fn main -> Bool
+        def main -> Bool
           receiver =
             match UDPSocket.bind({port})
               Result.Ok(r) -> r
@@ -233,7 +233,7 @@ fn resolve_loopback_hostname() {
         alias Net.IPAddress
         alias Net.Socket
 
-        fn main -> Bool
+        def main -> Bool
           match Socket.resolve("localhost")
             Result.Ok(addrs) ->
               addrs.any?(

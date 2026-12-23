@@ -3,7 +3,7 @@
 //! Three helpers, one shape. `Pair<Int, String>` mangles to
 //! `TestApp.Pair_$Int.TestApp.String$`. A method on that struct
 //! mangles to `TestApp.Pair_$Int.TestApp.String$.first`. If the
-//! method itself takes type params (`fn map<U>`) the args attach
+//! method itself takes type params (`def map<U>`) the args attach
 //! to the method segment as `…$.map_$<U-args>$`. The
 //! `_$..$` brackets delimit each type-args block, and nested generic
 //! args bring their own `_$..$` so depth-counting parses
@@ -148,7 +148,7 @@ pub(crate) fn union_mangle(members: &[IRType]) -> IRSymbol {
 /// hangs a method off its receiver. Glue is a synthesized method on
 /// the type, so a struct in `TestApp` gets `TestApp.Point.$clone$` and
 /// stays rooted in its own package. The `$`-fenced suffix can never
-/// collide with a user-defined `fn clone` (which mangles to the bare
+/// collide with a user-defined `def clone` (which mangles to the bare
 /// `<type>.clone`). Acquisition dispatches to this symbol by type,
 /// never by method-name lookup. Both the [`crate::elaborate`] pass
 /// (which registers the glue) and the LLVM backend (which emits the

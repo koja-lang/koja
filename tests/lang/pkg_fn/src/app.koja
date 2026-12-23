@@ -7,15 +7,15 @@ alias Process.StopReason
 # constants, bare for this package and qualified for the dependency.
 
 struct App: Process<(), (), ()>
-  fn start(config: ()) -> Result<Self, StopReason>
+  def start(config: ()) -> Result<Self, StopReason>
     Result.Ok(App{})
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     Mathx.double(21).print()
     Mathx.double(Mathx.double(10)).print()
     Mathx.pick("left", "right", true).print()

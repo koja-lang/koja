@@ -222,7 +222,7 @@ fn inline_static_method_lowers_into_package_function_map() {
           x: Int
           y: Int
 
-          fn origin -> Point
+          def origin -> Point
             Point{x: 0, y: 0}
           end
         end
@@ -247,7 +247,7 @@ fn impl_block_static_method_lowers_into_package_function_map() {
         end
 
         extend Point
-          fn origin -> Point
+          def origin -> Point
             Point{x: 0, y: 0}
           end
         end
@@ -270,7 +270,7 @@ fn static_method_call_emits_call_against_qualified_symbol() {
           x: Int
           y: Int
 
-          fn origin -> Point
+          def origin -> Point
             Point{x: 0, y: 0}
           end
         end
@@ -307,7 +307,7 @@ fn static_method_with_args_lowers_call_with_lowered_args() {
         struct Point
           x: Int
 
-          fn at(seed: Int, _scale: Int) -> Int
+          def at(seed: Int, _scale: Int) -> Int
             42
           end
         end
@@ -335,7 +335,7 @@ fn inline_instance_method_lowers_with_self_param_promoted() {
           x: Int
           y: Int
 
-          fn first(self) -> Int
+          def first(self) -> Int
             self.x
           end
         end
@@ -404,7 +404,7 @@ fn impl_block_instance_method_lowers_with_self_param_promoted() {
         end
 
         extend Point
-          fn first(self) -> Int
+          def first(self) -> Int
             self.x
           end
         end
@@ -431,7 +431,7 @@ fn instance_method_call_prepends_receiver_to_call_args() {
           x: Int
           y: Int
 
-          fn shift(self, dx: Int) -> Int
+          def shift(self, dx: Int) -> Int
             self.x
           end
         end

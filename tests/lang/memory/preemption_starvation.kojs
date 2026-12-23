@@ -11,7 +11,7 @@ alias Process.StopReason
 # Main's exit tears the hogs down, which bounds the fixture's runtime
 # on both backends.
 
-fn fib(n: Int) -> Int
+def fib(n: Int) -> Int
   if n <= 1
     n
   else
@@ -23,11 +23,11 @@ struct Ponger
 end
 
 impl Process<Int, Int, Int> for Ponger
-  fn start(config: Int) -> Result<Self, StopReason>
+  def start(config: Int) -> Result<Self, StopReason>
     Result.Ok(Ponger{})
   end
 
-  fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
     ReplyTo.reply(from, msg + 1)
     Step.Continue(self)
   end
@@ -37,15 +37,15 @@ struct Hog
 end
 
 impl Process<Int, Int, Int> for Hog
-  fn start(config: Int) -> Result<Self, StopReason>
+  def start(config: Int) -> Result<Self, StopReason>
     Result.Ok(Hog{})
   end
 
-  fn handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
+  def handle(self, msg: Int, from: Option<ReplyTo<Int>>) -> Step<Self>
     Step.Continue(self)
   end
 
-  fn run(self) -> StopReason
+  def run(self) -> StopReason
     loop
       fib(20)
     end
