@@ -1225,7 +1225,7 @@ fn instance_method_call_on_fn_field_rewrites_to_field_access_call() {
           work: fn () -> Int
         end
 
-          t = Task{work: fn () -> Int
+          t = Task{work: fn () ->
             7
           end}
           t.work()
@@ -1255,7 +1255,7 @@ fn instance_method_call_on_fn_field_with_args_validates_signature() {
           add: fn (Int, Int) -> Int
         end
 
-          a = Adder{add: fn (x: Int, y: Int) -> Int
+          a = Adder{add: fn (x: Int, y: Int) ->
             x + y
           end}
           a.add(2, 3)
@@ -1279,7 +1279,7 @@ fn instance_method_call_on_fn_field_arg_type_mismatch_diagnoses() {
           work: fn (Int) -> Int
         end
 
-          t = Task{work: fn (x: Int) -> Int
+          t = Task{work: fn (x: Int) ->
             x
           end}
           t.work(true)

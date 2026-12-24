@@ -412,7 +412,7 @@ fn local_closure_values_and_calls_are_unchanged() {
     typecheck_file(&dedent(
         r#"
         def use -> Int
-          callback = fn (value: Int) -> Int value * 2 end
+          callback = fn (value: Int) -> value * 2 end
           copied = callback
           copied(3)
         end

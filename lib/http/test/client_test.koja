@@ -329,9 +329,7 @@ priv def start_server(port: Int, reply: Option<Binary>)
   addr = SocketAddress{ip: IPAddress.LOOPBACK, port: port}
   listener = try require(TCPListener.bind_addr(addr))
 
-  server = Task.async(fn () -> Result<Request, String>
-    serve_once(listener, reply)
-  end)
+  server = Task.async(() -> serve_once(listener, reply))
 
   (listener, server)
 end

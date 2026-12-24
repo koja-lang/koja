@@ -65,12 +65,12 @@ IO.puts(detail(Result.Err(ParseError.BadDigit("x"))))
 # Result return type.
 def via_closure(n: Int) -> Int ! NetError
   doubled =
-    fn (m: Int) -> Result<Int, NetError>
+    fn (m: Int) ->
       if m > 10
         fail NetError.Timeout
       end
 
-      Result.Ok(m * 2)
+      m * 2
     end
 
   try doubled(n)

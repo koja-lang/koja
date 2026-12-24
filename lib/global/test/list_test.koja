@@ -101,21 +101,21 @@ test "reverse reverses order"
 end
 
 test "find returns matching element"
-  found = [10, 20, 30].find(fn (x: Int) -> Bool x > 15 end)
+  found = [10, 20, 30].find((x: Int) -> x > 15)
   assert found.unwrap() == 20
 
-  not_found = [10, 20, 30].find(fn (x: Int) -> Bool x > 100 end)
+  not_found = [10, 20, 30].find((x: Int) -> x > 100)
   assert not_found.none?()
 end
 
 test "reduce accumulates value"
-  sum = [1, 2, 3, 4].reduce(0, fn (acc: Int, x: Int) -> Int acc + x end)
+  sum = [1, 2, 3, 4].reduce(0, (acc: Int, x: Int) -> acc + x)
   assert sum == 10
 end
 
 test "map transforms elements"
   nums = [1, 2, 3, 4, 5]
-  doubled = nums.map(fn (n: Int) -> Int n * 2 end)
+  doubled = nums.map((n: Int) -> n * 2)
 
   assert doubled.length() == 5
   assert doubled.get(0).unwrap() == 2
@@ -123,14 +123,14 @@ test "map transforms elements"
 end
 
 test "map changes element type"
-  strings = [1, 2, 3].map(fn (n: Int) -> String "item_#{n}" end)
+  strings = [1, 2, 3].map((n: Int) -> "item_#{n}")
 
   assert strings.get(0).unwrap() == "item_1"
   assert strings.get(2).unwrap() == "item_3"
 end
 
 test "filter selects matching elements"
-  big = [1, 2, 3, 4, 5].filter(fn (n: Int) -> Bool n > 2 end)
+  big = [1, 2, 3, 4, 5].filter((n: Int) -> n > 2)
 
   assert big.length() == 3
   assert big.first().unwrap() == 3
@@ -139,16 +139,13 @@ end
 test "any? and all? predicates"
   nums = [1, 2, 3, 4, 5]
 
-  assert nums.any?(fn (n: Int) -> Bool n > 4 end)
-  assert nums.all?(fn (n: Int) -> Bool n > 0 end)
-  assert not nums.all?(fn (n: Int) -> Bool n > 3 end)
+  assert nums.any?((n: Int) -> n > 4)
+  assert nums.all?((n: Int) -> n > 0)
+  assert not nums.all?((n: Int) -> n > 3)
 end
 
 test "filter then map chaining"
-  chained =
-    [1, 2, 3, 4, 5]
-    .filter(fn (n: Int) -> Bool n > 2 end)
-    .map(fn (n: Int) -> Int n * 10 end)
+  chained = [1, 2, 3, 4, 5].filter((n: Int) -> n > 2).map((n: Int) -> n * 10)
 
   assert chained.length() == 3
   assert chained.get(0).unwrap() == 30
@@ -159,7 +156,7 @@ end
 test "for-in iterates map, filter, and chained lists"
   nums: List<Int> = [1, 2, 3, 4, 5]
 
-  doubled = nums.map(fn (n: Int) -> Int n * 2 end)
+  doubled = nums.map((n: Int) -> n * 2)
   sum_d = 0
 
   for d in doubled
@@ -168,7 +165,7 @@ test "for-in iterates map, filter, and chained lists"
 
   assert sum_d == 30
 
-  big = nums.filter(fn (n: Int) -> Bool n > 2 end)
+  big = nums.filter((n: Int) -> n > 2)
   sum_b = 0
 
   for b in big
@@ -177,8 +174,7 @@ test "for-in iterates map, filter, and chained lists"
 
   assert sum_b == 12
 
-  chained = nums.filter(fn (n: Int) -> Bool n > 2 end)
-    .map(fn (n: Int) -> Int n * 10 end)
+  chained = nums.filter((n: Int) -> n > 2).map((n: Int) -> n * 10)
   sum_c = 0
 
   for c in chained

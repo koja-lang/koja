@@ -299,11 +299,11 @@ fn comment_between_equals_and_call_leads_the_statement() {
         "
         ref =
         # note
-          Task.async(fn () -> Int 42 end)
+          Task.async(fn () -> 42 end)
         ",
         "
         # note
-        ref = Task.async(fn () -> Int 42 end)
+        ref = Task.async(() -> 42)
         ",
     );
 }

@@ -29,9 +29,7 @@ test "verifying client rejects a self-signed server certificate"
   addr = SocketAddress{ip: IPAddress.LOOPBACK, port: 43118}
   listener = try require(TCPListener.bind_addr(addr))
 
-  server = Task.async(fn () -> Result<String, String>
-    serve_tls_attempt(listener, server_config)
-  end)
+  server = Task.async(() -> serve_tls_attempt(listener, server_config))
 
   plain = try require(TCPSocket.connect_addr(addr))
   upgraded = plain.upgrade_tls("localhost", TLSConfig.client())
@@ -63,9 +61,7 @@ test "TLS read fails with TimedOut when the peer is silent"
   addr = SocketAddress{ip: IPAddress.LOOPBACK, port: 43120}
   listener = try require(TCPListener.bind_addr(addr))
 
-  server = Task.async(fn () -> Result<String, String>
-    serve_tls_silent(listener, server_config)
-  end)
+  server = Task.async(() -> serve_tls_silent(listener, server_config))
 
   plain = try require(TCPSocket.connect_addr(addr))
 
@@ -153,9 +149,7 @@ test "a client that offers protocols gets None when the server selects none"
   addr = SocketAddress{ip: IPAddress.LOOPBACK, port: 43122}
   listener = try require(TCPListener.bind_addr(addr))
 
-  server = Task.async(fn () -> Result<String, String>
-    serve_tls_silent(listener, server_config)
-  end)
+  server = Task.async(() -> serve_tls_silent(listener, server_config))
 
   plain = try require(TCPSocket.connect_addr(addr))
   config = TLSConfig.insecure().with_alpn(["h2", "http/1.1"])
@@ -228,9 +222,7 @@ priv def run_echo_roundtrip(
   addr = SocketAddress{ip: IPAddress.LOOPBACK, port: port}
   listener = try require(TCPListener.bind_addr(addr))
 
-  server = Task.async(fn () -> Result<String, String>
-    serve_tls_echo(listener, server_config)
-  end)
+  server = Task.async(() -> serve_tls_echo(listener, server_config))
 
   plain = try require(TCPSocket.connect_addr(addr))
   assert not plain.tls?()

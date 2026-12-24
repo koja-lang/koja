@@ -11,7 +11,7 @@ alias Trail.Router
 # test that passes against it never touched the database.
 priv def offline_router -> Router
   create =
-    fn () -> Result<Connection, String>
+    fn ->
       failed: Result<Connection, String> = Result.Err("no database in test")
       failed
     end

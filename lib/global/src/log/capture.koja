@@ -39,7 +39,7 @@ struct Log.Capture
   def handler(self) -> (Log.Record -> ! Log.Error)
     collector = self.collector
 
-    fn (record: Log.Record) -> Result<(), Log.Error>
+    fn (record: Log.Record) ->
       if not collector.alive?()
         return Result.Err(Log.Error.Closed)
       end

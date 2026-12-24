@@ -54,7 +54,7 @@ fn int_fn_type(arity: usize) -> IRType {
 #[test]
 fn block_closure_without_captures_synthesizes_empty_env_body() {
     let source = "
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + 1
         end
         0
@@ -97,7 +97,7 @@ fn block_closure_without_captures_synthesizes_empty_env_body() {
 fn block_closure_with_capture_loads_through_env_layout() {
     let source = "
         y = 10
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + y
         end
         0
@@ -133,7 +133,7 @@ fn block_closure_with_capture_loads_through_env_layout() {
 fn unused_outer_local_is_not_captured() {
     let source = "
         s = \"hi\"
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x
         end
         0
@@ -166,7 +166,7 @@ fn match_arm_binding_inside_closure_is_not_captured() {
     // function. The enclosing function never declared the slot, and
     // misclassifying ICEs at seal.
     let source = "
-        f = fn () -> Int
+        f = fn () ->
           o = Option.Some(3)
           match o
             Option.Some(n) -> n
@@ -194,7 +194,7 @@ fn nested_block_assignment_inside_closure_is_not_captured() {
     // The capture walker must see nested assignments, not just the
     // body's top-level statements.
     let source = "
-        f = fn () -> Int
+        f = fn () ->
           if true
             y = 2
             y
@@ -250,7 +250,7 @@ fn assigned_capture_is_copied_into_a_slot_at_entry() {
     // own and the env keeps the captured value.
     let source = "
         total = 10
-        add = fn (n: Int) -> Int
+        add = fn (n: Int) ->
           total = total + n
           total
         end
@@ -269,7 +269,7 @@ fn capture_assigned_only_inside_an_if_is_captured() {
     // the other path, so `s` is a capture.
     let source = "
         s = \"outer\"
-        f = fn (flag: Bool) -> String
+        f = fn (flag: Bool) ->
           if flag
             s = \"inner\"
           end
@@ -290,7 +290,7 @@ fn compound_assignment_target_is_captured() {
     // a capture with no other read in the body.
     let source = "
         total = 10
-        add = fn (n: Int) -> Int
+        add = fn (n: Int) ->
           total += n
           n
         end
@@ -308,7 +308,7 @@ fn outer_local_that_the_body_only_writes_is_not_captured() {
     // and the env stays empty.
     let source = "
         z = 7
-        f = fn () -> Int
+        f = fn () ->
           z = 99
           1
         end
@@ -333,8 +333,8 @@ fn nested_closure_assignment_does_not_promote_the_outer_capture() {
     // `x`, so it reads `x` from its env and has no slot for it.
     let source = "
         x = 1
-        outer = fn () -> Int
-          inner = fn () -> Int
+        outer = fn () ->
+          inner = fn () ->
             x = x + 10
             x
           end
@@ -367,7 +367,7 @@ fn heap_capture_copies_into_env_via_local_read() {
     // (the binding stays live). There is no move-out.
     let source = "
         s = \"hi\" <> \"there\"
-        g = fn (x: Int) -> Int
+        g = fn (x: Int) ->
           len(s) + x
         end
         0
@@ -406,7 +406,7 @@ fn heap_capture_copies_into_env_via_local_read() {
 #[test]
 fn closure_typed_local_call_lowers_to_call_closure() {
     let source = "
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + 1
         end
         f(5)
@@ -536,7 +536,7 @@ fn fn_as_value_wrapper_is_cached_across_repeated_references() {
 fn capturing_closure_synthesizes_eq_env_glue_over_both_envs() {
     let source = "
         y = 10
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + y
         end
         g = f
@@ -594,7 +594,7 @@ fn capturing_closure_synthesizes_eq_env_glue_over_both_envs() {
 #[test]
 fn captureless_closure_has_no_eq_env_glue() {
     let source = "
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + 1
         end
         g = f

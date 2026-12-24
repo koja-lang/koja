@@ -105,7 +105,7 @@ fn entry_start_with_closure_lowers_without_duplicate_registration() {
 
         impl Process<(), (), ()> for ClosureEntry
           def start(config: ()) -> Result<Self, StopReason>
-            make = fn () -> Int
+            make = fn () ->
               41 + 1
             end
 

@@ -395,13 +395,15 @@ One parameter with no type takes no parentheses, as in `fn x ->` and `fn _ ->`. 
 
 A parameter with no type takes its type from the place the closure goes, such as a call argument or a binding with a function type.
 
-A closure takes the type of its last expression, and each `return` in its body must give that type. A body that ends with a `return` takes the type of its first `return`.
+A closure takes the type of its last expression, and each `return` in its body must give that type. A body that ends with a `return` takes the type of its first `return`. A body with no last expression, such as one that ends with an assignment, returns unit.
 
 When the place the closure goes gives a return type, the last expression and each `return` widen into that type, as they do in a function:
 
 ```koja
 adopt: (Cat -> Pet) = fn cat -> cat end
 ```
+
+When that return type is unit, the closure discards the value of its last expression, as a function with no return type does.
 
 A closure can also state a return type, in the form `fn (...) -> T ... end`. The parentheses are required in this form, and the body follows the type:
 
@@ -514,7 +516,7 @@ Closures capture variables from their enclosing scope by value. Each captured va
 multiplier = 3
 
 triple =
-  fn (x: Int) -> Int
+  fn (x: Int) ->
     x * multiplier # captures a copy of multiplier
   end
 
@@ -528,7 +530,7 @@ A captured variable is also a copy inside the closure body. An assignment in the
 total = 10
 
 add =
-  fn (n: Int) -> Int
+  fn (n: Int) ->
     total = total + n # changes the copy inside the closure
     total
   end
@@ -551,7 +553,7 @@ def apply(x: Int32, f: (Int32 -> Int32)) -> Int32
   f(x)
 end
 
-apply(5, fn (n: Int32) -> Int32 n * 2 end).print()
+apply(5, (n: Int32) -> n * 2).print()
 ```
 
 The parameter types go before the arrow with commas between them:
@@ -2036,7 +2038,7 @@ values behave as zero.
 The simplest way to run concurrent work. Wraps a closure, runs it in a spawned process, and returns the result:
 
 ```koja
-ref = Task.async(fn () -> Int expensive_computation() end)
+ref = Task.async(() -> expensive_computation())
 result = Task.await(ref) # Result<Int, Process.CallError>, times out after 5000ms
 ```
 
@@ -2269,7 +2271,7 @@ The context changes at each business message dequeue and keeps the last installe
 response = Trace.root(
   "GET /entities",
   Trace.RootOptions{kind: Trace.SpanKind.Server},
-  fn (span: Trace.Span) -> Response
+  fn (span: Trace.Span) ->
     response = router.dispatch(request)
     span.attribute("http.response.status_code", response.status.code)
     response
@@ -2852,7 +2854,7 @@ x.some?().print() # true
 y: Option<Int> = Option.None
 y.or(99).print() # 99
 
-mapped = x.map(fn (v: Int) -> Int v * 10 end)
+mapped = x.map((v: Int) -> v * 10)
 mapped.unwrap().print() # 420
 ```
 
@@ -2928,10 +2930,10 @@ Functions:
 
 ```koja
 nums = [1, 2, 3, 4, 5]
-doubled = nums.map(fn (n: Int) -> Int n * 2 end)
-evens = nums.filter(fn (n: Int) -> Bool n % 2 == 0 end)
-has_big = nums.any?(fn (n: Int) -> Bool n > 3 end)
-all_pos = nums.all?(fn (n: Int) -> Bool n > 0 end)
+doubled = nums.map((n: Int) -> n * 2)
+evens = nums.filter((n: Int) -> n % 2 == 0)
+has_big = nums.any?((n: Int) -> n > 3)
+all_pos = nums.all?((n: Int) -> n > 0)
 ```
 
 `==` compares lists element by element. Two lists are equal when they have the same length and the elements at each index are equal. The conformance is conditional (`impl Equality for List<T: Equality>`), and since every Koja type implements `Equality`, every list is comparable.
@@ -3550,9 +3552,7 @@ Two function values are equal when they come from the same function or closure e
 
 ```koja
 def make_adder(n: Int) -> (Int -> Int)
-  adder = fn (x: Int) -> Int
-    x + n
-  end
+  adder = fn (x: Int) -> x + n end
   adder
 end
 

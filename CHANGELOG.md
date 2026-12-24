@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The editor outline shows a function by its parameters and return type, as in `(self, item: T) -> Stack<T>`, with no keyword.
 - The hint for a `return` that does not fit the type of a closure body names the two ways to state the type, which are an annotation on the binding and a named function with `&name/arity`.
 
+### Fixed
+
+- A closure whose body ends in an assignment returns unit.
+
 ## [0.21.4] - 2026-12-17
 
 ### Added

@@ -7,7 +7,7 @@
 total = 10
 
 add =
-  fn (n: Int) -> Int
+  fn (n: Int) ->
     total = total + n
     total
   end
@@ -21,7 +21,7 @@ total.print()
 count = 10
 
 bump =
-  fn (n: Int) -> Int
+  fn (n: Int) ->
     count += n
     count
   end
@@ -35,7 +35,7 @@ count.print()
 s = "outer"
 
 pick =
-  fn (flag: Bool) -> String
+  fn (flag: Bool) ->
     if flag
       s = "inner"
     end
@@ -50,7 +50,7 @@ s.print()
 limit = 10
 
 pick_int =
-  fn (flag: Bool) -> Int
+  fn (flag: Bool) ->
     if flag
       limit = 99
     end
@@ -65,7 +65,7 @@ limit.print()
 xs = [1, 2, 3]
 
 pick_list =
-  fn (flag: Bool) -> Int
+  fn (flag: Bool) ->
     if flag
       xs = [9]
     end
@@ -82,7 +82,7 @@ xs.length().print()
 level = 10
 
 climb =
-  fn (n: Int) -> Int
+  fn (n: Int) ->
     i = 0
 
     while i < n
@@ -102,7 +102,7 @@ level.print()
 sum = 100
 
 add_all =
-  fn (items: List<Int>) -> Int
+  fn (items: List<Int>) ->
     for n in items
       sum = sum + n
     end
@@ -119,7 +119,7 @@ sum.print()
 best = "none"
 
 choose =
-  fn (o: Option<String>) -> String
+  fn (o: Option<String>) ->
     match o
       Option.Some(v) -> best = v
       Option.None -> ()
@@ -138,7 +138,7 @@ a = 1
 b = 2
 
 swap =
-  fn () -> Int
+  fn ->
     (a, b) = (b, a)
     a * 10 + b
   end
@@ -157,7 +157,7 @@ end
 config = Config{name: "cfg", scale: 1}
 
 rescale =
-  fn () -> String
+  fn ->
     config.scale = 7
     config.scale += 4
     config.name = config.name <> "!"
@@ -173,9 +173,9 @@ rescale().print()
 x = 1
 
 outer =
-  fn () -> Int
+  fn ->
     inner =
-      fn () -> Int
+      fn ->
         x = x + 10
         x
       end
@@ -191,8 +191,8 @@ x.print()
 y = 2
 
 late =
-  fn () -> Int
-    read = fn () -> Int y end
+  fn ->
+    read = fn -> y end
 
     y = 50
     read() + y
@@ -207,7 +207,7 @@ def in_function(flag: Bool) -> String
   word = "outer"
 
   f =
-    fn () -> String
+    fn ->
       if flag
         word = "inner"
       end
@@ -226,7 +226,7 @@ in_function(false).print()
 z = 7
 
 first =
-  fn () -> Int
+  fn ->
     z = 5
     z
   end
@@ -239,7 +239,7 @@ z.print()
 w = 7
 
 only_write =
-  fn () -> Int
+  fn ->
     w = 99
     1
   end
@@ -249,12 +249,12 @@ w.print()
 
 # a captured closure that the body replaces
 
-op = fn (n: Int) -> Int n + 1 end
+op = fn (n: Int) -> n + 1 end
 
 run =
-  fn (n: Int) -> Int
+  fn (n: Int) ->
     if n > 10
-      op = fn (m: Int) -> Int m * 2 end
+      op = fn (m: Int) -> m * 2 end
     end
 
     op(n)
@@ -269,7 +269,7 @@ op(3).print()
 log = "a"
 
 append =
-  fn (suffix: String) -> String
+  fn (suffix: String) ->
     log = log <> suffix
 
     if suffix == "stop"

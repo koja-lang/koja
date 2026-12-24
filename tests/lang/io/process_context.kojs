@@ -56,7 +56,7 @@ before = Process.context()
   Trace.root(
     "request",
     Trace.RootOptions{kind: Trace.SpanKind.Server},
-    fn (span: Trace.Span) -> (Process.Context, Process.Context, Ref<EchoMsg, Process.Context>)
+    fn (span: Trace.Span) ->
       inside = Process.context()
       echo = spawn Echo.start(())
       spawned = ask(echo, EchoMsg.ReportSpawn)

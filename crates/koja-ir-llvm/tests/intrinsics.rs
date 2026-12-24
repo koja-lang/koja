@@ -169,7 +169,7 @@ fn log_configure_hands_the_runtime_both_payload_shims() {
     // The copy shim is the by-pointer analog of `$envdrop$`: load the
     // value, route it through `$deep_copy$`, store it back in place.
     let source = "
-        handler = fn (record: Log.Record) -> Result<(), Log.Error> Result.Ok(()) end
+        handler: (Log.Record -> ! Log.Error) = fn record -> Result.Ok(()) end
         Log.configure(Log.Config{handlers: [handler]})
         ";
 

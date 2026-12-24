@@ -78,14 +78,11 @@ test "a nested span records its parent and shares the trace"
   drain()
 
   (outer, inner, restored) =
-    Trace.root(
-      "outer",
-      fn (span: Trace.Span) -> (Process.Context, Process.Context, Process.Context)
+    Trace.root("outer", fn (span: Trace.Span) ->
         outer = Process.context()
         inner = Trace.span("inner", inner_span -> Process.context())
         (outer, inner, Process.context())
-      end,
-    )
+      end)
 
   assert restored == outer
   inner_record = try require(pop_one())
@@ -105,7 +102,7 @@ test "a span outside any trace runs the closure and records nothing"
   drain()
 
   (recording, value) =
-    Trace.span("orphan", fn (span: Trace.Span) -> (Bool, Int)
+    Trace.span("orphan", fn (span: Trace.Span) ->
         span.attribute("ignored", 1)
         span.status(Trace.Status.Ok)
         (span.recording?(), 42)
@@ -177,13 +174,10 @@ test "a root ignores the context the process carries"
   drain()
 
   (outer, inner_root) =
-    Trace.root(
-      "outer",
-      fn (span: Trace.Span) -> (Process.Context, Process.Context)
+    Trace.root("outer", fn (span: Trace.Span) ->
         inner = Trace.root("inner", s -> Process.context())
         (Process.context(), inner)
-      end,
-    )
+      end)
 
   inner_record = try require(pop_one())
   _ = try require(pop_one())
@@ -226,7 +220,7 @@ test "a cast from inside a span carries the span's context"
   probe = spawn TraceProbe.start(())
 
   inside =
-    Trace.root("cast", fn (span: Trace.Span) -> Process.Context
+    Trace.root("cast", fn (span: Trace.Span) ->
         probe.cast(TraceProbeMsg.Remember)
         Process.context()
       end)

@@ -32,10 +32,10 @@ fn assert_fails_with_hint(source: &str, needles: &[&str]) {
 }
 
 const CLOSURES: &str = "
-    f = fn (x: Int) -> Int
+    f = fn (x: Int) ->
       x
     end
-    g = fn (x: Int) -> Int
+    g = fn (x: Int) ->
       x + 1
     end
     ";

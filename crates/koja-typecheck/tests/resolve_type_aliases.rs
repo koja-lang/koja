@@ -281,7 +281,7 @@ fn recursive_alias_resolves_through_list_and_map_arguments() {
         def count(value: Value) -> Int
           match value
             items: List<Value> ->
-              items.reduce(0, fn (total: Int, item: Value) -> Int total + count(item) end)
+              items.reduce(0, fn (total: Int, item: Value) -> total + count(item) end)
             _fields: Map<String, Value> -> 1
             _ -> 1
           end
@@ -338,7 +338,7 @@ fn mutually_recursive_aliases_resolve() {
           match a
             _n: Int -> 1
             items: List<B> ->
-              items.reduce(0, fn (sum: Int, item: B) -> Int sum + size_b(item) end)
+              items.reduce(0, fn (sum: Int, item: B) -> sum + size_b(item) end)
           end
         end
 
@@ -346,7 +346,7 @@ fn mutually_recursive_aliases_resolve() {
           match b
             _s: String -> 1
             items: List<A> ->
-              items.reduce(0, fn (sum: Int, item: A) -> Int sum + size_a(item) end)
+              items.reduce(0, fn (sum: Int, item: A) -> sum + size_a(item) end)
           end
         end
 
@@ -580,7 +580,7 @@ fn union_type_declaration_takes_the_members_of_a_later_recursive_one() {
             _n: Int -> 1
             _s: String -> 1
             items: List<V> ->
-              items.reduce(0, fn (sum: Int, item: V) -> Int sum + size(item) end)
+              items.reduce(0, fn (sum: Int, item: V) -> sum + size(item) end)
           end
         end
 

@@ -117,7 +117,7 @@ fn pair_with_function_field_format_substitutes_to_opaque_placeholder() {
     // panic for closure-typed type-param values.
     let source = format!(
         "{DUO_SNIPPET}
-        inc = fn (x: Int) -> Int x + 1 end
+        inc = fn (x: Int) -> x + 1 end
         pair: Duo<fn (Int) -> Int, Int> = Duo{{first: inc, second: 1}}
         _ = pair.format()
         0

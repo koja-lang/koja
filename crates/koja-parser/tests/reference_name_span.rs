@@ -268,7 +268,7 @@ fn params_type_params_and_closure_params_record_name_spans() {
     let (source, ast) = file(
         "
         def apply<T: Debug>(value: T, f: fn (T) -> T) -> T
-          g = fn(item: T) -> T
+          g = fn(item: T) ->
             f(item)
           end
           g(value)

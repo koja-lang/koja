@@ -70,7 +70,7 @@ fn script_mode_disambiguates_fn_item_from_closure_expr() {
     // disambiguator must treat `Fn` followed by `LParen` as an
     // expression starter. `Fn` followed by a name is the old spelling
     // of a function item. The parser reports it and reads the item.
-    let result = parse_failing_script("fn() -> Int\n  42\nend\nfn helper\n  2\nend\n");
+    let result = parse_failing_script("fn() ->\n  42\nend\nfn helper\n  2\nend\n");
     assert_eq!(
         error_messages(&result),
         vec!["a function declaration starts with `def`"],

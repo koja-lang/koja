@@ -24,7 +24,8 @@
 //!
 //! A closure that states no return type takes it from its body, and
 //! the value of the body widens into the return type of the
-//! destination. A body that uses `try`, `fail`, or `assert` also gets
+//! destination. A destination that returns unit discards the value. A
+//! body that uses `try`, `fail`, or `assert` also gets
 //! an error channel, and [`ChannelRule`] says where the channel comes
 //! from.
 //!
@@ -49,7 +50,7 @@ use super::error_channel::{
 };
 use super::expr::resolve_expr_with_expected;
 use super::return_type::{check_inferred_returns, check_return_expr, check_return_type};
-use super::types::peel_alias;
+use super::types::{is_primitive, peel_alias};
 use super::walker::{resolve_body_with_expected, resolve_returning_body};
 use crate::pipeline::lift_signatures::{TypeParamScope, resolve_type_expr};
 use crate::registry::{DisplayStyle, GlobalRegistry, display_type};
@@ -139,8 +140,9 @@ pub(super) fn resolve_short_closure(
             resolve_expr_with_expected(body, expected_return, resolver, diagnostics);
             frame.exit(resolver);
             let body_ty = body.resolution.clone();
-            widened_return(body, expected_return, resolver.registry)
-                .unwrap_or_else(|| closure_return_type(Some(body_ty), expected_return))
+            widened_return(body, expected_return, resolver.registry).unwrap_or_else(|| {
+                closure_return_type(Some(body_ty), expected_return, resolver.registry)
+            })
         }
         ChannelRule::Destination(channel) => {
             let result = channel.result.clone();
@@ -197,7 +199,7 @@ fn resolve_plain_body(
 ) -> ResolvedType {
     let frame = ClosureFrame::enter(resolver, expected_return.cloned(), None);
     resolve_body_with_expected(body, expected_return, resolver, diagnostics);
-    let mut body_ty = trailing_expr_type(body);
+    let mut body_ty = body_end_type(body, resolver.registry);
     // A resolved destination checks each `return` at its own site.
     // With none, the body gives the type and each `return` gets its
     // check here.
@@ -209,7 +211,7 @@ fn resolve_plain_body(
         Some(Statement::Expr(tail)) => widened_return(tail, expected_return, resolver.registry),
         _ => None,
     };
-    widened.unwrap_or_else(|| closure_return_type(body_ty, expected_return))
+    widened.unwrap_or_else(|| closure_return_type(body_ty, expected_return, resolver.registry))
 }
 
 /// Resolve the body of a block closure that takes its error channel
@@ -331,7 +333,7 @@ fn close_open_body(
     diagnostics: &mut Vec<Diagnostic>,
 ) -> ResolvedType {
     let registry = resolver.registry;
-    let tail = trailing_expr_type(body);
+    let tail = body_end_type(body, registry);
     let ok = check_inferred_returns(body, tail, resolver, diagnostics);
     let channel = frame.exit(resolver).unwrap_or_else(ErrorChannel::open);
     let quiet = diagnostics.len() == errors_before;
@@ -587,14 +589,19 @@ fn declare_closure_params(
     }
 }
 
-/// Pick the return type of a closure that states none. The type the
-/// body gives wins (its trailing expression or its first `return`),
-/// else the expected return from context, else
-/// [`ResolvedType::Unresolved`].
+/// Pick the return type of a closure that states none. A destination
+/// that returns unit wins, so the closure discards its last value as
+/// a function does. Then the type the body gives wins (its trailing
+/// expression or its first `return`), else the expected return from
+/// context, else [`ResolvedType::Unresolved`].
 fn closure_return_type(
     body_return: Option<ResolvedType>,
     expected: Option<&ResolvedType>,
+    registry: &GlobalRegistry,
 ) -> ResolvedType {
+    if let Some(unit) = expected.filter(|ty| is_primitive(ty, registry, "Unit")) {
+        return unit.clone();
+    }
     if let Some(ty) = body_return
         && ty.is_resolved()
     {
@@ -668,11 +675,14 @@ fn resolve_return_annotation(
     ))
 }
 
-fn trailing_expr_type(body: &[Statement]) -> Option<ResolvedType> {
-    body.last().and_then(|stmt| match stmt {
-        Statement::Expr(expr) => Some(expr.resolution.clone()),
-        _ => None,
-    })
+/// The type that the end of `body` gives. A body with no last
+/// expression gives unit, as the body of a function does.
+fn body_end_type(body: &[Statement], registry: &GlobalRegistry) -> Option<ResolvedType> {
+    match body.last() {
+        Some(Statement::Expr(expr)) => Some(expr.resolution.clone()),
+        Some(Statement::Return { .. }) => None,
+        _ => Some(registry.primitive("Unit")),
+    }
 }
 
 fn expected_function_params(expected: Option<&ResolvedType>) -> Option<&[ResolvedType]> {

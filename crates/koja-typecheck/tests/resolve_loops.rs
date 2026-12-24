@@ -405,7 +405,7 @@ fn break_inside_closure_inside_loop_diagnoses_and_outer_loop_stays_never() {
     // both the gate and the closure-boundary reset.
     let source = "
         loop
-          f = fn () -> Unit
+          f = fn () ->
             break
           end
         end

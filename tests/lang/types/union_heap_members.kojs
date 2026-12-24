@@ -157,7 +157,7 @@ def size_even(even: Even) -> Int
   match even
     _n: Int -> 1
     items: List<Odd> ->
-      items.reduce(0, fn (sum: Int, item: Odd) -> Int sum + size_odd(item) end)
+      items.reduce(0, (sum: Int, item: Odd) -> sum + size_odd(item))
   end
 end
 
@@ -165,10 +165,7 @@ def size_odd(odd: Odd) -> Int
   match odd
     _s: String -> 1
     items: List<Even> ->
-      items.reduce(
-        0,
-        fn (sum: Int, item: Even) -> Int sum + size_even(item) end,
-      )
+      items.reduce(0, (sum: Int, item: Even) -> sum + size_even(item))
   end
 end
 

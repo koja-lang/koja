@@ -180,7 +180,7 @@ fn string_interpolation_without_format_method_diagnoses() {
     // receiver's method-set diagnostic from the call resolver.
     let source = "
         priv def render -> String
-          f = fn (x: Int) -> Int
+          f = fn (x: Int) ->
             x
           end
           \"f = #{f}\"

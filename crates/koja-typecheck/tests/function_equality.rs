@@ -30,7 +30,7 @@ fn equality_operators_on_functions_resolve_to_bool() {
         same: Bool = &double/1 == &double/1
         different: Bool = &double/1 != &succ/1
         explicit: Bool = &double/1.equals?(&succ/1)
-        adder = fn (x: Int) -> Int x + 1 end
+        adder = fn (x: Int) -> x + 1 end
         (adder == adder).print()
         "
     );

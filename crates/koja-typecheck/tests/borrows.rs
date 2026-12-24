@@ -138,7 +138,7 @@ fn borrow_as_closure_tail_is_rejected() {
     assert_escape_diagnostic(
         "
         bytes = \"abc\".to_binary()
-        f = fn (n: Int) -> CPtr<UInt8>
+        f = fn (n: Int) ->
           CPtr.borrow(bytes)
         end
         ",
