@@ -27,6 +27,7 @@ use koja_ast::ast::{
     name_texts,
 };
 use koja_ast::identifier::{GlobalRegistryId, Identifier, ResolvedType};
+use koja_ast::span::Span;
 
 use crate::pipeline::aliases::collect_file_aliases;
 use crate::pipeline::collect::nominal_target_path;
@@ -37,8 +38,8 @@ use crate::registry::{BoundOverlay, FunctionSignature, GlobalRegistry};
 use super::assert::{AssertRewrite, is_assert_statement, rewrite_assert_statement};
 use super::ctx::{Resolver, ResolverEnv};
 use super::error_channel::{
-    channel_for_signature, hand_wrapped_result, is_fail_statement, ok_wrap_return,
-    resolve_fail_statement, resolve_return_try, return_site_expected,
+    channel_for_signature, is_fail_statement, ok_wrap_return, resolve_fail_statement,
+    resolve_open_ok, resolve_return_try, return_site_expected,
 };
 use super::expr::resolve_expr_with_expected;
 use super::field_defaults::{resolve_enum_defaults, resolve_struct_defaults};
@@ -284,27 +285,40 @@ fn resolve_function(
                 .filter(|sig| sig.return_type.is_resolved())
                 .map(|sig| sig.return_type.clone()),
         };
-        resolver.current_return_type = expected.clone();
-        // A hand-written `Result.Ok(...)` trailer retargets at the
-        // full `Result` type so `check_return_type` can teach the
-        // auto-wrap rule instead of failing `E` inference.
-        let trailing_expected = match (body.last(), &resolver.error_channel) {
-            (Some(Statement::Expr(trailing)), Some(channel))
-                if hand_wrapped_result(trailing, channel, resolver.registry) =>
-            {
-                Some(channel.result.clone())
-            }
-            _ => expected,
-        };
-        resolve_function_body(body, trailing_expected.as_ref(), &mut resolver, diagnostics);
-        check_return_type(
+        resolver.current_return_type = expected;
+        resolve_returning_body(
             body,
             Some(function.name.as_str()),
             function.span,
-            &resolver,
+            &mut resolver,
             diagnostics,
         );
     }
+}
+
+/// Resolve the body of a function, or of a closure that takes its
+/// return type from its destination, and check the value it ends in.
+/// The return type and the error channel come from `resolver`.
+/// `owner` is the function name for the messages, and `None` for a
+/// closure. `span` places the message for an empty body.
+pub(super) fn resolve_returning_body(
+    body: &mut Vec<Statement>,
+    owner: Option<&str>,
+    span: Span,
+    resolver: &mut Resolver<'_>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    // A hand-written `Result.Ok(...)` trailer retargets at the
+    // full `Result` type so `check_return_type` can teach the
+    // auto-wrap rule instead of failing `E` inference.
+    let trailing_expected = match body.last() {
+        Some(Statement::Expr(trailing)) => {
+            return_site_expected(trailing, resolver.current_return_type.as_ref(), resolver)
+        }
+        _ => resolver.current_return_type.clone(),
+    };
+    resolve_function_body(body, trailing_expected.as_ref(), resolver, diagnostics);
+    check_return_type(body, owner, span, resolver, diagnostics);
 }
 
 /// Mirrors `lift_signatures::functions::type_param_owners` for the
@@ -451,7 +465,7 @@ pub(super) fn resolve_statement_with_expected(
                     if resolve_return_try(value, resolver, diagnostics) {
                         return;
                     }
-                } else {
+                } else if !resolve_open_ok(value, resolver, diagnostics) {
                     let expected = return_site_expected(
                         value,
                         resolver.current_return_type.as_ref(),

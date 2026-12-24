@@ -15,6 +15,9 @@
 //!   The temporaries and the `if` that read them stay quiet.
 //! - **Position**: an `assert` embedded in a larger expression is an
 //!   error, like `fail`.
+//! - **Closures**: an `assert` gives a closure with no destination
+//!   the `Test.Failure` channel, and is an error where the destination
+//!   has no `!`.
 
 use std::path::PathBuf;
 
@@ -367,5 +370,51 @@ fn each_assert_gets_its_own_operand_slots() {
             "$assert_left_1",
             "$assert_right_1"
         ]
+    );
+}
+
+#[test]
+fn assert_gives_a_closure_the_test_failure_channel() {
+    typecheck_file(&dedent(
+        "
+        def check(x: Int) ! Test.Failure
+          positive = fn (n: Int) ->
+            assert n > 0
+          end
+          try positive(x)
+        end
+        ",
+    ));
+}
+
+#[test]
+fn assert_in_a_closure_that_cannot_fail_is_rejected() {
+    let failure = typecheck_file_fail(&dedent(
+        "
+        def each(f: (Int -> Int)) -> Int
+          f(1)
+        end
+
+        def check(x: Int) ! Test.Failure
+          each(fn n ->
+            assert n > 0
+            n
+          end)
+        end
+        ",
+    ));
+    let [diagnostic] = failure.diagnostics.as_slice() else {
+        panic!("expected one diagnostic, got: {:#?}", failure.diagnostics);
+    };
+    assert_eq!(
+        diagnostic.message,
+        "`assert` needs an error channel, and this closure goes where `(Int -> Int)` is expected",
+    );
+    assert_eq!(
+        diagnostic.hint.as_deref(),
+        Some(
+            "that type has no `!`, so the closure cannot fail. Move the `assert` out of the \
+             closure"
+        ),
     );
 }

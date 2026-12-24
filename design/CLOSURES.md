@@ -436,8 +436,8 @@ is `(A -> T ! E)`. The body gives both halves.
 
 - **The success type** comes from the last expression, as above.
 - **The error type** comes from the first `try` or `fail`. Each later
-  one must agree with it. Two different types are an error, and no
-  union is inferred. A destination can name a union.
+  one must fit it. Two different types are an error, and no union is
+  inferred. A destination can name a union.
 
 ```koja
 # The type is (String -> Int ! ParseError).
@@ -455,6 +455,15 @@ port_of: (String -> Int ! ConfigError | ParseError) =
   end
 ```
 
+A destination that gives a return type decides the channel. When that
+type is a `Result`, the body checks against it. When it has no `!`, a
+`try` or a `fail` in the body is an error, and the fix is a `rescue` in
+the body. A return type that the call has not inferred yet, such as the
+`T` of `(Int -> T ! E)`, is no destination.
+
+An `assert` counts as a `fail`. A `try` or a `fail` in a nested closure
+belongs to that closure and gives the outer one no channel.
+
 A closure that uses neither has no channel. It returns its last
 expression as written, and a `Result` passes through as data.
 
@@ -469,8 +478,8 @@ the type `Int ! ParseError`, and that is `Result<Int, ParseError>`.
 
 A body with a channel then reads like the body of a `!` function:
 
-- It ends in the plain value. A `Result.Ok(...)` there gives a `Result`
-  in a `Result`.
+- It ends in the plain value. A `Result` there is an error, and the
+  error asks for a `try`.
 - It forwards a `Result` on its last line with `try`.
 - An error leaves only at a `try` or a `fail`.
 
@@ -1085,17 +1094,15 @@ The compiler work, as far as it is known:
   return type.
 - The type checker gives a closure that uses `try` or `fail` the type
   `T ! E` from its body. It checks each later `try` or `fail` against
-  the first.
+  the first. It reports a `try` or a `fail` where the destination has
+  no `!`, and a channel body that ends in a `Result`.
 - The type checker widens the body of a full closure into the return
-  type its destination gives. Today
-  `adopt: fn (Cat) -> Pet = fn (cat) cat end` is an error, because a
-  block closure does not widen. A short closure in a call argument
-  already does.
+  type its destination gives, as it does for a bare closure in a call
+  argument. `adopt: (Cat -> Pet) = fn cat -> cat end` compiles.
 - The type checker reads `apply` on a value of a function type as a
   call of that value. It reports a call that names both a local closure
   and a function.
-- The hint from #223 says "Add `-> T` to declare one". It has to name
-  the binding or a named function.
+- The hint from #223 names the binding or a named function.
 - The formatter prints the arrow on a full closure, and it prints a full
   closure with one expression in a call argument as a bare closure. It
   prints
@@ -1198,10 +1205,10 @@ its number.
    Extending the rule would change
    [ERROR-HANDLING.md](ERROR-HANDLING.md) and `LANGUAGE.md`. This is not
    decided.
-4. **A channel body that ends in a `Result`.** With a destination, the
-   mismatch is an error. With none, the body would infer a `Result` in
-   a `Result` in silence. The compiler could report it and ask for a
-   `try`.
+4. **A channel body that ends in a `Result`.** Closed on 2026-12-24.
+   With a destination, the mismatch is an error. With none, the
+   compiler reports the `Result` and asks for a `try`, so no body
+   infers a `Result` in a `Result` in silence.
 5. **Parentheses in a parameter.** Closed on 2026-12-21. `f: (T -> U)`
    is noisier than `f: fn (T) -> U`, and the parentheses stay required
    so the type has one spelling.

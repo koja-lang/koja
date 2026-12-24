@@ -126,3 +126,36 @@ report(3)
 
     x
   end).print()
+
+# block closure whose last expression widens into the return type
+# of its destination
+def adopt(cat: Cat, f: (Cat -> Pet)) -> Pet
+  f(cat)
+end
+
+adopt(Cat{name: "Sam"}, fn cat ->
+    IO.puts("adopting")
+    cat
+  end).print()
+
+as_pet: (Cat -> Pet) = fn cat -> cat end
+
+as_pet(Cat{name: "Max"}).print()
+
+# block closure that widens a return and its last expression
+choose: (Int -> Pet) =
+  fn n ->
+    if n > 5
+      return Dog{name: "Rex"}
+    end
+
+    Cat{name: "Tom"}
+  end
+
+choose(9).print()
+choose(3).print()
+
+# block closure that widens a sized number
+grow: (Int32 -> Int) = fn n -> n end
+
+apply(grow(small), inc).print()

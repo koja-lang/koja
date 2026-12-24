@@ -702,8 +702,14 @@ fn unannotated_closure_rejects_a_return_of_another_type() {
         diagnostic_messages(&failure),
         vec!["return type mismatch. Expected `Int`, found `String`"],
     );
-    let hint = failure.diagnostics[0].hint.as_deref().unwrap_or_default();
-    assert!(hint.contains("no return annotation"), "got hint `{hint}`");
+    assert_eq!(
+        failure.diagnostics[0].hint.as_deref(),
+        Some(
+            "a closure takes its return type from its body. To state the type, annotate the \
+             binding, as in `name: (A -> B) = fn ...`, or pass a named function with \
+             `&name/arity`"
+        ),
+    );
 }
 
 #[test]
@@ -885,4 +891,103 @@ fn return_in_a_nested_closure_is_not_checked_against_the_outer_closure() {
     let checked = typecheck(&dedent(source));
     let int = global_leaf(&checked, "Int");
     assert_eq!(last_closure_type(&checked), fn_type(vec![int.clone()], int));
+}
+
+// A block closure widens into the return type of its destination
+
+const PETS: &str = "
+    struct Cat
+      name: String
+    end
+
+    struct Dog
+      name: String
+    end
+
+    type Pet = Cat | Dog
+";
+
+fn with_pets(body: &str) -> String {
+    format!("{}\n{}", dedent(PETS), dedent(body))
+}
+
+#[test]
+fn block_closure_in_an_annotated_binding_widens_its_last_expression() {
+    let source = "
+        adopt: (Cat -> Pet) = fn cat -> cat end
+        ";
+
+    let checked = typecheck(&with_pets(source));
+    let cat = package_leaf(&checked, "Cat");
+    let pet = package_leaf(&checked, "Pet");
+    assert_eq!(last_closure_type(&checked), fn_type(vec![cat], pet.clone()));
+    assert_eq!(
+        closure_last_expr(&checked).coercion,
+        Some(Coercion::UnionWiden(pet)),
+    );
+}
+
+#[test]
+fn block_closure_argument_widens_its_last_expression() {
+    let source = "
+        def adopt_with(f: (Cat -> Pet)) -> Pet
+          f(Cat{name: \"a\"})
+        end
+
+        def make -> Pet
+          adopt_with(fn cat ->
+            IO.puts(cat.name)
+            cat
+          end)
+        end
+        ";
+
+    let checked = typecheck(&with_pets(source));
+    let cat = package_leaf(&checked, "Cat");
+    let pet = package_leaf(&checked, "Pet");
+    let closure = first_argument_of_make(&checked);
+    assert_eq!(closure.resolution, fn_type(vec![cat], pet));
+}
+
+#[test]
+fn block_closure_widens_a_return_and_its_last_expression() {
+    let source = "
+        pick: (Bool -> Pet) = fn flag ->
+          if flag
+            return Cat{name: \"a\"}
+          end
+
+          Dog{name: \"b\"}
+        end
+        ";
+
+    typecheck(&with_pets(source));
+}
+
+#[test]
+fn block_closure_literal_widens_into_a_sized_return() {
+    let source = "
+        def pick32(f: (Int -> Int32)) -> Int32
+          f(1)
+        end
+
+        xs = [1, 2, 3]
+        a = pick32(fn x -> 1 end)
+        narrow: List<Int32> = xs.map(fn x -> 1 end)
+        ";
+
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn block_closure_does_not_narrow_into_the_expected_return() {
+    let source = "
+        def pick32(f: (Int -> Int32)) -> Int32
+          f(1)
+        end
+
+        a = pick32(fn x -> x end)
+        ";
+
+    assert_script_fails_with(source, &["expects `(Int -> Int32)`, got `(Int -> Int)`"]);
 }

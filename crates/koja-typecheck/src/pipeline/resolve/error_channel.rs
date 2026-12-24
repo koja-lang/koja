@@ -10,19 +10,26 @@
 //! once. In particular a desugared `return` is never re-walked,
 //! since re-checking it against the Ok-wrapped expected type would
 //! misfire.
+//!
+//! A closure that states no return type has no `Result` to read. Its
+//! channel comes from its destination or from its body, and
+//! [`ChannelKind`] names the source.
 
 use koja_ast::ast::{
     Diagnostic, EnumConstructionData, Expr, ExprKind, Literal, MatchArm, Name, Pattern, Statement,
 };
 use koja_ast::identifier::{GlobalRegistryId, Identifier, Resolution, ResolvedType};
+use koja_ast::labels::function_type_label;
 use koja_ast::span::Span;
+use koja_ast::visit_mut::{VisitorMut, walk_body_mut, walk_expr_mut, walk_statement_mut};
 
 use super::builders::{binding_pattern, ident};
 use super::coercion::check_compatible_stamping;
 use super::ctx::Resolver;
 use super::expr::{resolve_expr, resolve_expr_with_expected};
 use super::match_expr::resolve_match_arms;
-use super::types::{is_primitive, peel_alias, types_equivalent};
+use super::return_type::body_can_fall_off;
+use super::types::{canonical_union, is_primitive, peel_alias, types_equivalent};
 use crate::registry::{DisplayStyle, FunctionSignature, GlobalRegistry, display_type};
 
 /// Binder names for the synthesized `match` arms. Leading
@@ -32,22 +39,79 @@ const RESCUE_OK_BINDER: &str = "__rescue_ok";
 const TRY_ERR_BINDER: &str = "__try_err";
 const TRY_OK_BINDER: &str = "__try_ok";
 
+/// The source of the types in an [`ErrorChannel`].
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum ChannelKind {
+    /// The return type of a function, or of a closure that states
+    /// one.
+    Declared,
+    /// The place that a closure with no return type goes. The body
+    /// reads like the body of a `!` function.
+    Destination,
+    /// The body of a closure with no return type and no destination.
+    /// The first `try` or `fail` gives `error`. The other types stay
+    /// unresolved until [`close_open_channel`] builds the `Result`.
+    Open,
+    /// A closure that goes where a type with no `!` is expected. The
+    /// closure reports that once, so `try` and `fail` stay quiet.
+    Refused,
+}
+
 /// The enclosing function-shape's error channel, present when the
-/// declared return type is `Result<T, E>` under either spelling.
-/// `ok_wraps` is true only for the `-> T ! E` spelling, where
-/// success values wrap in `Result.Ok` automatically.
+/// declared return type is `Result<T, E>` under either spelling, and
+/// in a closure with no return type that uses `try` or `fail`.
+/// `ok_wraps` is true where success values wrap in `Result.Ok`
+/// automatically.
 #[derive(Clone)]
 pub(super) struct ErrorChannel {
-    /// The declared error type `E`.
+    /// The error type `E`.
     pub error: ResolvedType,
-    /// The declared success type `T`.
+    pub kind: ChannelKind,
+    /// The success type `T`.
     pub ok: ResolvedType,
-    /// True when the function was declared with `! E`, so `return`
+    /// True when the function was declared with `! E`, and in a
+    /// closure that takes its channel from its destination. `return`
     /// values and the trailing expression check as `T` and wrap.
     pub ok_wraps: bool,
     /// The full `Result<T, E>` as declared, preserved verbatim for
     /// stamping synthesized constructions.
     pub result: ResolvedType,
+    /// Each `try` or `fail` of an open channel whose error type does
+    /// not fit `error`. The close of the channel reports them.
+    pub unfit: Vec<UnfitError>,
+}
+
+/// A `try` or a `fail` whose error type `ty` does not fit the first
+/// error type of an open channel.
+#[derive(Clone)]
+pub(super) struct UnfitError {
+    message: String,
+    span: Span,
+    ty: ResolvedType,
+}
+
+impl ErrorChannel {
+    /// The channel of a closure with no destination, before its body
+    /// gives the types.
+    pub(super) fn open() -> Self {
+        Self::without_types(ChannelKind::Open)
+    }
+
+    /// The channel of a closure whose destination has no `!`.
+    pub(super) fn refused() -> Self {
+        Self::without_types(ChannelKind::Refused)
+    }
+
+    fn without_types(kind: ChannelKind) -> Self {
+        Self {
+            error: ResolvedType::Unresolved,
+            kind,
+            ok: ResolvedType::Unresolved,
+            ok_wraps: false,
+            result: ResolvedType::Unresolved,
+            unfit: Vec::new(),
+        }
+    }
 }
 
 /// Project a lifted signature onto its error channel. `None` when
@@ -59,31 +123,45 @@ pub(super) fn channel_for_signature(
     channel_for_return(
         &signature.return_type,
         signature.declared_fallible,
+        ChannelKind::Declared,
         registry,
     )
 }
 
-/// Error channel for a closure boundary. Closures have no `!`
-/// spelling, so `try` and `fail` resolve against a `Result` return
-/// type but success values never auto-wrap.
+/// Error channel for a closure that states its return type. A stated
+/// type has no `!` spelling, so `try` and `fail` resolve against a
+/// `Result` return type but success values never auto-wrap.
 pub(super) fn channel_for_closure(
-    return_type: Option<&ResolvedType>,
+    return_type: &ResolvedType,
     registry: &GlobalRegistry,
 ) -> Option<ErrorChannel> {
-    channel_for_return(return_type?, false, registry)
+    channel_for_return(return_type, false, ChannelKind::Declared, registry)
+}
+
+/// Error channel for a closure that states no return type and goes
+/// where `return_type` is expected. `None` when that type is not a
+/// `Result`.
+pub(super) fn channel_for_destination(
+    return_type: &ResolvedType,
+    registry: &GlobalRegistry,
+) -> Option<ErrorChannel> {
+    channel_for_return(return_type, true, ChannelKind::Destination, registry)
 }
 
 fn channel_for_return(
     return_type: &ResolvedType,
     ok_wraps: bool,
+    kind: ChannelKind,
     registry: &GlobalRegistry,
 ) -> Option<ErrorChannel> {
     let (ok, error) = result_type_args(return_type, registry)?;
     Some(ErrorChannel {
         error,
+        kind,
         ok,
         ok_wraps,
         result: return_type.clone(),
+        unfit: Vec::new(),
     })
 }
 
@@ -327,21 +405,30 @@ pub(super) fn resolve_fail_statement(
         ));
         return;
     };
+    if matches!(channel.kind, ChannelKind::Open | ChannelKind::Refused) {
+        resolve_fail_without_result(value, &channel, resolver, diagnostics);
+        // The channel has no `Result` to build yet. Until it closes,
+        // the `fail` is the value of a `return`, so every check on
+        // the body reads it as an exit.
+        expr.resolution = resolver.registry.primitive("Never");
+        let pending = std::mem::replace(expr, unit_literal(span));
+        *stmt = Statement::Return {
+            value: Some(pending),
+            span,
+        };
+        return;
+    }
     resolve_expr_with_expected(value, Some(&channel.error), resolver, diagnostics);
     let actual = value.resolution.clone();
     if actual.is_resolved()
         && !is_primitive(&actual, resolver.registry, "Never")
         && check_compatible_stamping(value, &actual, &channel.error, resolver.registry).is_some()
     {
-        diagnostics.push(Diagnostic::error_with_hint(
-            format!(
-                "`fail` sends `{}`, but the enclosing function declares error type `{}`",
-                display_type(&actual, resolver.registry, DisplayStyle::Source),
-                display_type(&channel.error, resolver.registry, DisplayStyle::Source),
-            ),
-            "widen the declared error union to include this type, or rescue it \
-             into a declared one",
-            value.span,
+        diagnostics.push(error_mismatch_diagnostic(
+            value,
+            &actual,
+            &channel,
+            resolver.registry,
         ));
     }
     let payload = std::mem::replace(
@@ -357,6 +444,141 @@ pub(super) fn resolve_fail_statement(
         value: Some(result_construction("Err", payload, &channel.result, span)),
         span,
     };
+}
+
+/// Resolve the payload of a `fail` in a closure channel that has no
+/// `Result` type. In an open channel the first payload gives the
+/// error type, and each later one must fit it. One that does not fit
+/// goes on the channel, and the close of the channel reports it. A
+/// refused channel checks nothing.
+fn resolve_fail_without_result(
+    value: &mut Expr,
+    channel: &ErrorChannel,
+    resolver: &mut Resolver<'_>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let known = channel.error.is_resolved();
+    let expected = known.then_some(&channel.error);
+    resolve_expr_with_expected(value, expected, resolver, diagnostics);
+    let actual = value.resolution.clone();
+    if channel.kind == ChannelKind::Refused
+        || !actual.is_resolved()
+        || is_primitive(&actual, resolver.registry, "Never")
+    {
+        return;
+    }
+    if !known {
+        if let Some(open) = resolver.error_channel.as_mut() {
+            open.error = actual;
+        }
+        return;
+    }
+    if check_compatible_stamping(value, &actual, &channel.error, resolver.registry).is_some() {
+        let message = error_mismatch_message(value, &actual, channel, resolver.registry);
+        if let Some(open) = resolver.error_channel.as_mut() {
+            open.unfit.push(UnfitError {
+                message,
+                span: value.span,
+                ty: actual,
+            });
+        }
+    }
+}
+
+/// The error for a `fail` payload of the type `actual` that does not
+/// fit the error type that a function or a destination gives
+/// `channel`. `value` is the payload.
+fn error_mismatch_diagnostic(
+    value: &Expr,
+    actual: &ResolvedType,
+    channel: &ErrorChannel,
+    registry: &GlobalRegistry,
+) -> Diagnostic {
+    let hint = match channel.kind {
+        ChannelKind::Declared => {
+            "widen the declared error union to include this type, or rescue it \
+             into a declared one"
+        }
+        _ => {
+            "a closure takes its error type from the place it goes. Widen the error \
+             type there to include this type, or rescue it into that type"
+        }
+    };
+    let message = error_mismatch_message(value, actual, channel, registry);
+    Diagnostic::error_with_hint(message, hint, value.span)
+}
+
+/// The message for a `fail` payload of the type `actual` that does
+/// not fit the error type of `channel`. A `try` sends its error
+/// through a `fail` that the compiler writes, and the closure
+/// messages name the `try`.
+fn error_mismatch_message(
+    value: &Expr,
+    actual: &ResolvedType,
+    channel: &ErrorChannel,
+    registry: &GlobalRegistry,
+) -> String {
+    let sent = display_type(actual, registry, DisplayStyle::Source);
+    let declared = display_type(&channel.error, registry, DisplayStyle::Source);
+    if channel.kind == ChannelKind::Declared {
+        return format!(
+            "`fail` sends `{sent}`, but the enclosing function declares error type `{declared}`"
+        );
+    }
+    let from_try = matches!(&value.kind, ExprKind::Ident { name, .. } if name == TRY_ERR_BINDER);
+    let action = if from_try {
+        "`try` propagates"
+    } else {
+        "`fail` sends"
+    };
+    format!("{action} `{sent}`, but the closure fails with `{declared}`")
+}
+
+/// The one error for the `try` and `fail` sites of the open `channel`
+/// whose error types do not fit the first one. It goes at the first
+/// such site, and its hint shows the function type that names every
+/// error type. `params` are the parameter types of the closure, and
+/// `result` is the type that [`close_open_channel`] gave it.
+pub(super) fn unfit_errors_diagnostic(
+    channel: &ErrorChannel,
+    params: &[ResolvedType],
+    result: &ResolvedType,
+    registry: &GlobalRegistry,
+) -> Option<Diagnostic> {
+    let first = channel.unfit.first()?;
+    let show = |ty: &ResolvedType| display_type(ty, registry, DisplayStyle::Source);
+    let params: Vec<String> = params.iter().map(show).collect();
+    let mut errors = vec![channel.error.clone()];
+    errors.extend(channel.unfit.iter().map(|unfit| unfit.ty.clone()));
+    let errors = show(&canonical_union(errors, registry));
+    // A body that ends in a `Result`, or that gives no value, leaves
+    // the success type to the author.
+    let ok = result_type_args(result, registry)
+        .map(|(ok, _)| ok)
+        .filter(|ok| !is_primitive(ok, registry, "Never"));
+    let (ok, note) = match &ok {
+        Some(ty) if is_primitive(ty, registry, "Unit") => (None, ""),
+        Some(ty) => (Some(show(ty)), ""),
+        None => (Some("T".to_string()), ", where `T` is the success type"),
+    };
+    let annotation = function_type_label(&params, ok.as_deref(), Some(&errors));
+    Some(Diagnostic::error_with_hint(
+        first.message.clone(),
+        format!(
+            "a closure takes its error type from its first `try` or `fail`. To fail with \
+             more than one type, annotate the binding, as in `name: {annotation} = fn ...`{note}"
+        ),
+        first.span,
+    ))
+}
+
+pub(super) fn unit_literal(span: Span) -> Expr {
+    Expr::new(
+        ExprKind::Literal {
+            value: Literal::Unit,
+        },
+        span,
+    )
 }
 
 /// Detect a hand-written `Result.Ok(...)` / `Result.Err(...)` in a
@@ -456,6 +678,186 @@ pub(super) fn ok_unit_construction(
     );
     unit.resolution = registry.primitive("Unit");
     result_construction("Ok", unit, result, span)
+}
+
+/// The hint for a `Result` where a closure with an error channel
+/// gives its success value.
+pub(super) const CLOSURE_WRAP_HINT: &str = "a closure that uses `try` or `fail` wraps its success \
+     value in `Result.Ok`, so end in the plain value, or add `try` to forward a `Result`";
+
+/// Close the open channel of a closure after its body resolves. `ok`
+/// is the success type that the body gives, and `error` is the type
+/// that its first `try` or `fail` gave. `quiet` is true when the body
+/// reported no error.
+///
+/// Builds `Result<ok, error>`, turns each `fail` of the body into
+/// `return Result.Err(...)`, and wraps each `return` value and the
+/// last expression in `Result.Ok`. Returns the `Result`, or
+/// [`ResolvedType::Failed`] when the body does not give both types.
+pub(super) fn close_open_channel(
+    body: &mut Vec<Statement>,
+    ok: Option<ResolvedType>,
+    error: ResolvedType,
+    quiet: bool,
+    span: Span,
+    registry: &GlobalRegistry,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> ResolvedType {
+    let ok = match ok {
+        Some(ty) if ty.is_resolved() => ty,
+        Some(_) => return ResolvedType::Failed,
+        None if body_can_fall_off(body, registry) => registry.primitive("Unit"),
+        None => registry.primitive("Never"),
+    };
+    let error = match error {
+        ty if ty.is_resolved() => ty,
+        // Each `fail` of the body sends a value that never returns.
+        _ if quiet => registry.primitive("Never"),
+        _ => return ResolvedType::Failed,
+    };
+    if result_type_args(&ok, registry).is_some() {
+        let span = match body.last() {
+            Some(Statement::Expr(tail)) => tail.span,
+            _ => span,
+        };
+        let found = format!("`{}`", display_type(&ok, registry, DisplayStyle::Source));
+        diagnostics.push(plain_value_diagnostic(&found, span));
+        return ResolvedType::Failed;
+    }
+    let result = result_type(ok, error, registry);
+    let mut exits = OpenChannelExits {
+        registry,
+        result: &result,
+    };
+    walk_body_mut(&mut exits, body);
+    match body.last_mut() {
+        Some(Statement::Return { .. }) => {}
+        Some(Statement::Expr(tail)) => {
+            if !is_primitive(&tail.resolution, registry, "Never") {
+                ok_wrap_expr(tail, &result);
+            }
+        }
+        _ => body.push(Statement::Expr(ok_unit_construction(
+            &result, span, registry,
+        ))),
+    }
+    result
+}
+
+/// Rewrites each `return` of a closure body for
+/// [`close_open_channel`]. A nested closure has its own exits.
+struct OpenChannelExits<'a> {
+    registry: &'a GlobalRegistry,
+    result: &'a ResolvedType,
+}
+
+impl VisitorMut for OpenChannelExits<'_> {
+    fn visit_statement_mut(&mut self, statement: &mut Statement) {
+        walk_statement_mut(self, statement);
+        let Statement::Return { value, span } = statement else {
+            return;
+        };
+        match value {
+            Some(pending) if matches!(pending.kind, ExprKind::Fail { .. }) => {
+                let taken = std::mem::replace(pending, unit_literal(*span));
+                let ExprKind::Fail { value: payload } = taken.kind else {
+                    unreachable!("the arm matched a pending `fail`");
+                };
+                *pending = result_construction("Err", *payload, self.result, *span);
+            }
+            Some(returned) => ok_wrap_expr(returned, self.result),
+            None => *value = Some(ok_unit_construction(self.result, *span, self.registry)),
+        }
+    }
+
+    fn visit_expr_mut(&mut self, expr: &mut Expr) {
+        if matches!(
+            expr.kind,
+            ExprKind::Closure { .. } | ExprKind::ShortClosure { .. }
+        ) {
+            return;
+        }
+        walk_expr_mut(self, expr);
+    }
+}
+
+/// Resolve a hand-written `Result.Ok(value)` at a return site of an
+/// open channel, and report it. An open channel has no `Result` type
+/// for the construction to read, so the construction cannot resolve
+/// on its own. Returns `false`, with `expr` as it was, in every other
+/// case.
+pub(super) fn resolve_open_ok(
+    expr: &mut Expr,
+    resolver: &mut Resolver<'_>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> bool {
+    let open = resolver
+        .error_channel
+        .as_ref()
+        .is_some_and(|channel| channel.kind == ChannelKind::Open);
+    if !open || !is_hand_written_ok(expr) {
+        return false;
+    }
+    let ExprKind::EnumConstruction {
+        data: EnumConstructionData::Tuple(payload),
+        ..
+    } = &mut expr.kind
+    else {
+        return false;
+    };
+    let [value] = payload.as_mut_slice() else {
+        return false;
+    };
+    resolve_expr(value, resolver, diagnostics);
+    let ok = value.resolution.clone();
+    let error = resolver
+        .error_channel
+        .as_ref()
+        .map_or(ResolvedType::Unresolved, |channel| channel.error.clone());
+    if ok.is_resolved() {
+        let found = if error.is_resolved() {
+            let result = result_type(ok, error, resolver.registry);
+            format!(
+                "`{}`",
+                display_type(&result, resolver.registry, DisplayStyle::Source)
+            )
+        } else {
+            "a `Result`".to_string()
+        };
+        diagnostics.push(plain_value_diagnostic(&found, expr.span));
+    }
+    expr.resolution = ResolvedType::Failed;
+    true
+}
+
+/// True when `expr` is `Result.Ok(...)` as written.
+pub(super) fn is_hand_written_ok(expr: &Expr) -> bool {
+    matches!(
+        &expr.kind,
+        ExprKind::EnumConstruction { type_path, variant, .. }
+            if type_path.len() == 1 && type_path[0] == "Result" && *variant == "Ok"
+    )
+}
+
+/// The error for a `Result` where a closure with an open channel
+/// gives its success value. `found` is the text for that `Result`.
+fn plain_value_diagnostic(found: &str, span: Span) -> Diagnostic {
+    Diagnostic::error_with_hint(
+        format!("a closure that uses `try` or `fail` ends in the plain value, found {found}"),
+        CLOSURE_WRAP_HINT,
+        span,
+    )
+}
+
+/// The type `Result<ok, error>`.
+fn result_type(ok: ResolvedType, error: ResolvedType, registry: &GlobalRegistry) -> ResolvedType {
+    let (result_id, _) = registry
+        .lookup(&Identifier::single("Global", "Result"))
+        .expect("`Global.Result` is in the registry");
+    ResolvedType::Named {
+        resolution: Resolution::Global(result_id),
+        type_args: vec![ok, error],
+    }
 }
 
 /// Build a `Result.<variant>(payload)` construction stamped with

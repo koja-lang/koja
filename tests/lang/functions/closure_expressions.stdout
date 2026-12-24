@@ -14,3 +14,9 @@
 4
 small
 [1, 0, 3]
+adopting
+Cat{name: "Sam"}
+Cat{name: "Max"}
+Dog{name: "Rex"}
+Cat{name: "Tom"}
+8

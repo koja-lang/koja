@@ -12,7 +12,7 @@ Koja is a statically typed, compiled language targeting native binaries via LLVM
 - [Variables and Constants](#variables-and-constants): Assignment, Type Annotations, Compound Assignment, Constants
 - [Value Semantics](#value-semantics): Rules, Copy Cost
 - [Functions](#functions): Declaration, Parameters, `return`, Private Declarations
-- [Closures and Function Types](#closures-and-function-types): Block Closures, Short Closures, Capture Semantics, Function Types
+- [Closures and Function Types](#closures-and-function-types): Block Closures, Short Closures, Errors in a Closure, Capture Semantics, Function Types
 - [Control Flow](#control-flow): `if`/`else`, `while`, `loop`/`break`, `for`...`in`, Ternary, `cond`, Definite Assignment
 - [Types](#types): Primitives, Builtin Declarations, Numeric Widening, Arithmetic Faults, Unit, Strings, Structs, Enums, Nested Types, Union Types, Tuples, Generics
 - [Pattern Matching](#pattern-matching): `match`, OR Patterns
@@ -397,13 +397,19 @@ A parameter with no type takes its type from the place the closure goes, such as
 
 A closure takes the type of its last expression, and each `return` in its body must give that type. A body that ends with a `return` takes the type of its first `return`.
 
+When the place the closure goes gives a return type, the last expression and each `return` widen into that type, as they do in a function:
+
+```koja
+adopt: (Cat -> Pet) = fn cat -> cat end
+```
+
 A closure can also state a return type, in the form `fn (...) -> T ... end`. The parentheses are required in this form, and the body follows the type:
 
 ```koja
 double = fn (x: Int32) -> Int32 x * 2 end
 ```
 
-A closure that declares a return type checks its last expression against that type, with the same rules as a function.
+A closure that declares a return type checks its last expression against that type, with the same rules as a function. Its body gives it no error channel. A `try` or a `fail` there needs a `Result` return type, and the body gives the `Result` as written.
 
 A function declaration starts with `def`, so `fn` always makes a closure. A function body can start with one:
 
@@ -459,6 +465,46 @@ double: (Int -> Int) = fn x -> x * 2 end
 
 hooks = Hooks{each: fn x -> x + 1 end}
 ```
+
+### Errors in a Closure
+
+A `try` or a `fail` in a closure belongs to the closure and never reaches the enclosing function. A closure that uses one has an [error channel](#error-handling), and its body reads like the body of a `!` function. The body ends in the plain value, and the closure returns a `Result`:
+
+```koja
+# The type is (String -> Int ! ParseError).
+parse_plus =
+  fn (s: String) ->
+    n = try parse(s)
+    n + offset
+  end
+```
+
+The types of the channel come from the place the closure goes, when that place gives a return type. With no such place, the first `try` or `fail` gives the error type, and each later one must fit it. To fail with more than one type, give the closure a destination that names the union:
+
+```koja
+port_of: (String -> Int ! ConfigError | ParseError) =
+  fn path ->
+    config = try read_config(path)
+    try parse_port(config.port)
+  end
+```
+
+Three shapes are compile errors:
+
+- A `try` or a `fail` in a closure that goes where the function type has no `!`. Handle the error in the body with `rescue`.
+- A second error type in a closure that takes its error type from its body.
+- A body with a channel that ends in a `Result`. End in the plain value, or add `try` to forward the `Result`.
+
+A closure that uses neither `try` nor `fail` has no channel. It returns its last expression as written, so a `Result` there is a value like any other:
+
+```koja
+Command{name: "count", run: fn args -> Result.Ok(args.length()) end}
+issue = try with_retry(3, attempt -> fetch(token, attempt))
+```
+
+An `assert` counts as a `fail` of `Test.Failure`.
+
+Both closure forms follow these rules. A closure that states a return type does not.
 
 ### Capture Semantics
 
@@ -1642,7 +1688,7 @@ def load(path: String) -> Server ! ConfigError
 end
 ```
 
-The subject must produce a `Result`, and the enclosing function (or closure) must declare an error type for the propagated error to fit into, under either spelling. For an `Option`, name the error first: `try option.or_err(error)`.
+The subject must produce a `Result`, and the enclosing function must declare an error type for the propagated error to fit into, under either spelling. A `try` in a closure propagates out of the closure (see [Errors in a Closure](#errors-in-a-closure)). For an `Option`, name the error first: `try option.or_err(error)`.
 
 ### Error Unions
 
