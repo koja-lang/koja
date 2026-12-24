@@ -280,7 +280,7 @@ Trace.set_sampled(parent.sampled?)
 Trace.root(
   "#{method} #{path}",
   Trace.SpanKind.Server,
-  fn (span: Trace.Span) -> Response
+  fn (span: Trace.Span) ->
     response = router.dispatch(request)
     span.attribute("http.response.status_code", response.status.code)
     response
@@ -290,7 +290,7 @@ Trace.root(
 # Anything below reads Process.context and needs no parent argument.
 Trace.span(
   "db.query",
-  fn (span: Trace.Span) -> Rows
+  fn (span: Trace.Span) ->
     span.attribute("db.system", "postgresql")
     work(db)
   end,

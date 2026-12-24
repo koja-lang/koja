@@ -95,10 +95,10 @@ fn short_block_closure_assignment_stays_inline() {
     assert_fmt_script(
         "
         f =
-          fn (x: Int, y: Int) -> Int x + y end
+          fn (x: Int, y: Int) -> x + y end
         ",
         "
-        f = fn (x: Int, y: Int) -> Int x + y end
+        f = fn (x: Int, y: Int) -> x + y end
         ",
     );
 }
@@ -107,11 +107,11 @@ fn short_block_closure_assignment_stays_inline() {
 fn long_block_closure_assignment_breaks_after_eq() {
     assert_fmt_script(
         "
-        transform = fn (input_value: Int, scaling_factor: Int) -> Int input_value * scaling_factor + 1 end
+        transform = fn (input_value: Int, scaling_factor: Int) -> input_value * scaling_factor + 1 end
         ",
         "
         transform =
-          fn (input_value: Int, scaling_factor: Int) -> Int
+          fn (input_value: Int, scaling_factor: Int) ->
             input_value * scaling_factor + 1
           end
         ",
@@ -122,13 +122,13 @@ fn long_block_closure_assignment_breaks_after_eq() {
 fn closure_body_trailing_comment_forces_broken_layout() {
     assert_fmt_script(
         "
-        add = fn (a: Int32) -> Int32
+        add = fn (a: Int32) ->
           a # body comment
         end
         ",
         "
         add =
-          fn (a: Int32) -> Int32
+          fn (a: Int32) ->
             a # body comment
           end
         ",
@@ -136,7 +136,7 @@ fn closure_body_trailing_comment_forces_broken_layout() {
     assert_unchanged_script(
         "
         add =
-          fn (a: Int32) -> Int32
+          fn (a: Int32) ->
             a # body comment
           end
         ",
@@ -148,7 +148,7 @@ fn closure_body_leading_comment_forces_broken_layout() {
     assert_unchanged_script(
         "
         g =
-          fn (x: Int32) -> Int32
+          fn (x: Int32) ->
             # double it
             x * 2
           end
@@ -158,7 +158,7 @@ fn closure_body_leading_comment_forces_broken_layout() {
 
 #[test]
 fn closure_end_line_comment_stays_inline() {
-    assert_unchanged_script("f = fn () -> Int 42 end # note");
+    assert_unchanged_script("f = fn -> 42 end # note");
 }
 
 #[test]
@@ -203,21 +203,21 @@ fn sole_block_closure_arg_hugs_and_breaks_internally() {
 fn short_call_with_inline_closure_stays_glued() {
     // The assignment only breaks when the value renders as a
     // multi-line block. An inline-fitting closure does not count.
-    assert_unchanged_script("ref = Task.async(fn () -> Int 42 end)");
+    assert_unchanged_script("ref = Task.async(() -> 42)");
 }
 
 #[test]
 fn call_with_multiline_closure_breaks_after_equals() {
     assert_fmt_script(
         "
-        ref = Task.async(fn () -> Int
+        ref = Task.async(fn () ->
           a = 1
           a + 1
         end)
         ",
         "
         ref =
-          Task.async(fn () -> Int
+          Task.async(fn ->
             a = 1
             a + 1
           end)
@@ -232,7 +232,7 @@ fn closure_with_block_body_takes_broken_layout() {
     assert_unchanged_script(
         r#"
         g =
-          fn () -> String
+          fn ->
             match 1
               1 -> "a"
               _ -> "b"
@@ -248,13 +248,13 @@ fn comment_between_equals_and_closure_leads_the_statement() {
         "
         failing =
         # note
-          fn () -> Bool
+          fn () ->
             false
           end
         ",
         "
         # note
-        failing = fn () -> Bool false end
+        failing = fn -> false end
         ",
     );
 }
@@ -265,11 +265,11 @@ fn comment_before_closure_in_compound_assignment_leads_the_statement() {
         "
         handlers +=
         # note
-          fn (n: Int) -> Int n + 1 end
+          fn (n: Int) -> n + 1 end
         ",
         "
         # note
-        handlers += fn (n: Int) -> Int n + 1 end
+        handlers += fn (n: Int) -> n + 1 end
         ",
     );
 }
@@ -280,11 +280,11 @@ fn comment_before_closure_in_destructure_leads_the_statement() {
         "
         (first, second) =
         # note
-          fn () -> (Int, Int) (1, 2) end
+          fn -> (1, 2) end
         ",
         "
         # note
-        (first, second) = fn () -> (Int, Int) (1, 2) end
+        (first, second) = fn -> (1, 2) end
         ",
     );
 }
@@ -295,12 +295,12 @@ fn comment_between_argument_name_and_closure_leads_the_argument() {
         "
         run(job:
         # note
-          fn (n: Int) -> Int n + 1 end)
+          fn (n: Int) -> n + 1 end)
         ",
         "
         run(
           # note
-          job: fn (n: Int) -> Int n + 1 end,
+          job: (n: Int) -> n + 1,
         )
         ",
     );
@@ -312,11 +312,11 @@ fn comment_before_closure_in_ternary_branch_leads_the_statement() {
         "
         pick = fast ?
         # note
-          fn (n: Int) -> Int n end : fn (n: Int) -> Int n + 1 end
+          fn (n: Int) -> n end : fn (n: Int) -> n + 1 end
         ",
         "
         # note
-        pick = fast ? fn (n: Int) -> Int n end : fn (n: Int) -> Int n + 1 end
+        pick = fast ? fn (n: Int) -> n end : fn (n: Int) -> n + 1 end
         ",
     );
 }
@@ -327,11 +327,11 @@ fn comment_before_closure_in_group_leads_the_statement() {
         "
         wrapped = (
         # note
-          fn (n: Int) -> Int n + 1 end)
+          fn (n: Int) -> n + 1 end)
         ",
         "
         # note
-        wrapped = (fn (n: Int) -> Int n + 1 end)
+        wrapped = (fn (n: Int) -> n + 1 end)
         ",
     );
 }

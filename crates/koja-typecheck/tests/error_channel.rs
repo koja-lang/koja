@@ -593,12 +593,12 @@ fn try_in_closure_targets_the_closure_channel() {
     // `Result` return type.
     let source = "
         def run() -> Int
-          double = fn (n: Int) -> Result<Int, MyError>
+          double = fn (n: Int) ->
             if n > 10
               fail MyError.Nope
             end
             v = try parse(\"1\")
-            Result.Ok(n * 2 + v)
+            n * 2 + v
           end
           double(3) rescue _ -> 0
         end

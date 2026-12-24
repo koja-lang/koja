@@ -400,7 +400,7 @@ struct Task<R>: Process<Task<R>, (), R>
   `Task.await` collects it.
 
   ```koja
-  ref = Task.async(fn () -> Int expensive_work() end)
+  ref = Task.async(() -> expensive_work())
   ```
   """
   def async(fun: (-> R)) -> Ref<(), R>

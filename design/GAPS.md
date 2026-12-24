@@ -521,7 +521,7 @@ closure keeps its count of 1.
 
 A constant gets a closure with a capture only through the body of a
 literal protocol, as in `const SIZER: Sizer = 42` where
-`Sizer.from_int` stores `fn (x: Int) -> String label end` in a field.
+`Sizer.from_int` stores `fn (x: Int) -> label end` in a field.
 
 Consequence: a call that copies the capture writes its count from
 each process that runs the call, and the count is not atomic. Eight

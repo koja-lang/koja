@@ -117,7 +117,7 @@ fn closure_capturing_maybe_assigned_local_diagnoses() {
         if flag
           greeting = \"hi\"
         end
-        f = fn () -> String
+        f = fn () ->
           greeting
         end
         f().print()
@@ -314,7 +314,7 @@ fn closure_params_and_definite_captures_compile() {
     typecheck_script(&dedent(
         "
         base = 10
-        add = fn (x: Int) -> Int
+        add = fn (x: Int) ->
           base + x
         end
         add(1).print()

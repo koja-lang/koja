@@ -25,13 +25,13 @@ end
 
 test "map transforms Ok value"
   ok: Result<Int, Int> = Result.Ok(42)
-  mapped = ok.map(fn (v: Int) -> Int v + 8 end)
+  mapped = ok.map((v: Int) -> v + 8)
   assert mapped.unwrap() == 50
 end
 
 test "map returns Err unchanged"
   err: Result<Int, Int> = Result.Err(1)
-  err_mapped = err.map(fn (v: Int) -> Int v + 8 end)
+  err_mapped = err.map((v: Int) -> v + 8)
   assert err_mapped.or(-1) == -1
 end
 
@@ -53,7 +53,7 @@ end
 
 test "map_err transforms Err and leaves Ok unchanged"
   err: Result<Int, Int> = Result.Err(1)
-  mapped = err.map_err(fn (e: Int) -> Int e + 100 end)
+  mapped = err.map_err((e: Int) -> e + 100)
 
   match mapped
     Result.Ok(_) -> fail "expected Err"
@@ -61,6 +61,6 @@ test "map_err transforms Err and leaves Ok unchanged"
   end
 
   ok: Result<Int, Int> = Result.Ok(42)
-  ok_mapped = ok.map_err(fn (e: Int) -> Int e + 100 end)
+  ok_mapped = ok.map_err((e: Int) -> e + 100)
   assert ok_mapped.or(-1) == 42
 end

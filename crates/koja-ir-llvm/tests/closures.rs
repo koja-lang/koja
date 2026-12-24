@@ -32,7 +32,7 @@ use common::{APP_NAME, assert_contains, assert_main_shape, lower_script_source a
 fn closure_body_declares_env_pointer_param() {
     let source = "
         y = 10
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + y
         end
         f(5)
@@ -49,7 +49,7 @@ fn closure_body_declares_env_pointer_param() {
 fn make_closure_with_capture_mallocs_and_stores_into_env() {
     let source = "
         y = 10
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + y
         end
         f(5)
@@ -68,7 +68,7 @@ fn make_closure_with_capture_mallocs_and_stores_into_env() {
 fn call_closure_dispatches_indirectly_with_env_first() {
     let source = "
         y = 10
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + y
         end
         f(5)
@@ -88,7 +88,7 @@ fn call_closure_dispatches_indirectly_with_env_first() {
 fn load_capture_indexes_through_env_struct() {
     let source = "
         y = 10
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + y
         end
         f(5)
@@ -135,7 +135,7 @@ fn fn_as_value_wrapper_emits_make_closure_with_static_env() {
 fn closure_equals_compares_site_ids_then_dispatches_eq_glue() {
     let source = "
         y = 10
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + y
         end
         g = f
@@ -164,7 +164,7 @@ fn closure_equals_compares_site_ids_then_dispatches_eq_glue() {
 fn heap_capture_closure_emits_drop_env_glue_and_rc_dec_teardown() {
     let source = "
         greeting = \"hi\"
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + greeting.length()
         end
         f(5)
@@ -186,7 +186,7 @@ fn heap_capture_closure_emits_drop_env_glue_and_rc_dec_teardown() {
 #[test]
 fn closure_body_loads_user_param_from_alloca_after_env() {
     let source = "
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + 1
         end
         f(41)

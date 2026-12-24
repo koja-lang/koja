@@ -394,7 +394,7 @@ fn closure_captures_outer_local_with_local_resolution() {
     let source = "
         def make_scaler -> Int
           factor = 3
-          scaler = fn (x: Int) -> Int
+          scaler = fn (x: Int) ->
             x * factor
           end
           5
@@ -432,7 +432,7 @@ fn nested_closures_resolve_through_layers() {
 
         def make -> Int
           outer = 10
-          stage1 = fn (x: Int) -> Int
+          stage1 = fn (x: Int) ->
             x + outer
           end
           apply(stage1, 5)
@@ -446,7 +446,7 @@ fn nested_closures_resolve_through_layers() {
 fn closure_value_stored_in_local_resolves_to_function_type() {
     let source = "
         def make -> Int
-          f = fn (x: Int) -> Int
+          f = fn (x: Int) ->
             x * 2
           end
           5
@@ -467,7 +467,7 @@ fn closure_value_stored_in_local_resolves_to_function_type() {
 fn closure_param_local_ids_stamped_for_seal() {
     let source = "
         def caller -> Int
-          adder = fn (a: Int, b: Int) -> Int
+          adder = fn (a: Int, b: Int) ->
             a + b
           end
           5
@@ -809,6 +809,108 @@ fn unannotated_closure_that_ends_with_a_return_takes_its_type() {
     let checked = typecheck(&dedent(source));
     let int = global_leaf(&checked, "Int");
     assert_eq!(last_closure_type(&checked), fn_type(vec![int.clone()], int));
+}
+
+#[test]
+fn closure_that_ends_with_an_assignment_returns_unit() {
+    let source = "
+        keep = fn (n: Int) ->
+          copy = n
+        end
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let int = global_leaf(&checked, "Int");
+    let unit = global_leaf(&checked, "Unit");
+    assert_eq!(last_closure_type(&checked), fn_type(vec![int], unit));
+}
+
+#[test]
+fn closure_that_ends_with_an_assignment_gives_a_generic_payload_its_type() {
+    let source = "
+        kept = Option.Some(fn (n: Int) -> _ = n end)
+        ";
+
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn closure_that_ends_with_an_assignment_rejects_a_return_value() {
+    let source = "
+        keep = fn (n: Int) ->
+          if n > 0
+            return 5
+          end
+
+          copy = n
+        end
+        ";
+
+    assert_script_fails_with(source, &["cannot return a value", "`Unit`"]);
+}
+
+#[test]
+fn closure_that_ends_with_an_assignment_does_not_fit_a_value_return() {
+    let source = "
+        def apply(n: Int, f: (Int -> Int)) -> Int
+          f(n)
+        end
+
+        apply(5, fn (x: Int) -> copy = x end)
+        ";
+
+    assert_script_fails_with(source, &["expects `(Int -> Int)`, got `(Int -> Unit)`"]);
+}
+
+const UNIT_DESTINATION: &str = "
+    def run(f: (Int -> ())) -> ()
+      f(1)
+    end
+    ";
+
+#[test]
+fn closure_with_a_unit_destination_discards_its_last_value() {
+    for call in [
+        "run(n -> n + 1)",
+        "run(fn n -> n + 1 end)",
+        "run(fn n ->\n  IO.puts(\"side effect\")\n  \"text\"\nend)",
+        "keep: (Int -> ()) = fn n -> n + 1 end",
+    ] {
+        let source = format!("{}{call}\n", dedent(UNIT_DESTINATION));
+        let checked = typecheck(&source);
+        let int = global_leaf(&checked, "Int");
+        let unit = global_leaf(&checked, "Unit");
+        let closure = match script_body(&checked).last() {
+            Some(Statement::Assignment { value, .. }) => value,
+            Some(Statement::Expr(Expr {
+                kind: ExprKind::Call { args, .. },
+                ..
+            })) => &args[0].value,
+            other => panic!("expected a call or an assignment in `{call}`, got {other:?}"),
+        };
+        assert_eq!(closure.resolution, fn_type(vec![int], unit), "in `{call}`");
+    }
+}
+
+#[test]
+fn closure_with_a_unit_destination_rejects_a_return_value() {
+    let source = format!(
+        "{}{}",
+        dedent(UNIT_DESTINATION),
+        dedent(
+            "
+            run(fn n ->
+              if n > 0
+                return 5
+              end
+
+              n
+            end)
+            "
+        ),
+    );
+
+    assert_script_fails_with(&source, &["cannot return a value", "`Unit`"]);
 }
 
 #[test]

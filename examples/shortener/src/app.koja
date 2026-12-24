@@ -52,12 +52,10 @@ struct App: Process<List<String>, TCPEvent, String>
       .with_statement_cache_size(settings.db_statement_cache)
 
     pool_config = PoolConfig{
-      create: fn () -> Result<Connection, String>
-        Connection.connect(db_config).map_err(e -> e.message())
-      end,
-      destroy: Option.Some(fn (conn: Connection) -> () _ = conn.close() end),
+      create: fn -> Connection.connect(db_config).map_err(e -> e.message()) end,
+      destroy: Option.Some(fn (conn: Connection) -> _ = conn.close() end),
       size: POOL_SIZE,
-      valid: Option.Some(fn (conn: Connection) -> Bool conn.idle?() end),
+      valid: Option.Some(fn (conn: Connection) -> conn.idle?() end),
     }
 
     pool =

@@ -96,7 +96,7 @@ def total(flag: Bool, n: Int) -> Int
   more = [n * 10, n * 20]
 
   add =
-    fn (extra: Int) -> Int
+    fn (extra: Int) ->
       items.length() + more.length() + items.get(2).unwrap() + extra
     end
 

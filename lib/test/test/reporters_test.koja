@@ -13,7 +13,7 @@ struct ReportersTest
       file: "test/stack_test.koja",
       group: "StackTest",
       line: 14,
-      run: fn () -> Result<(), Failure> Result.Ok(()) end,
+      run: fn -> Result.Ok(()) end,
     }
   end
 

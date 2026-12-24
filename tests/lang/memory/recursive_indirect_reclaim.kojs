@@ -92,7 +92,7 @@ end
 def count_doc(doc: Doc) -> Int
   match doc
     items: List<Doc> ->
-      items.reduce(0, fn (sum: Int, item: Doc) -> Int sum + count_doc(item) end)
+      items.reduce(0, (sum: Int, item: Doc) -> sum + count_doc(item))
     fields: Map<String, Doc> -> count_fields(fields)
     box: Box<Doc> -> count_doc(box.value)
     _ -> 1

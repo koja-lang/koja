@@ -49,7 +49,7 @@ def size(tree: Tree) -> Int
     _n: Int -> 1
     _s: String -> 1
     items: List<Tree> ->
-      items.reduce(0, fn (sum: Int, item: Tree) -> Int sum + size(item) end)
+      items.reduce(0, (sum: Int, item: Tree) -> sum + size(item))
   end
 end
 

@@ -17,7 +17,7 @@ use common::evaluate_script as evaluate;
 #[test]
 fn captureless_block_closure_invokes_through_local_call() {
     let source = "
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + 1
         end
         f(41)
@@ -29,7 +29,7 @@ fn captureless_block_closure_invokes_through_local_call() {
 fn block_closure_with_int_capture_reads_through_load_capture() {
     let source = "
         y = 10
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + y
         end
         f(5)
@@ -42,7 +42,7 @@ fn closure_capturing_two_locals_indexes_env_in_declaration_order() {
     let source = "
         a = 100
         b = 20
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           a + b + x
         end
         f(3)
@@ -54,7 +54,7 @@ fn closure_capturing_two_locals_indexes_env_in_declaration_order() {
 fn closure_invoked_twice_reuses_environment() {
     let source = "
         y = 7
-        f = fn (x: Int) -> Int
+        f = fn (x: Int) ->
           x + y
         end
         f(1) + f(2)
@@ -75,7 +75,7 @@ fn heap_typed_capture_routes_through_env_and_runs_inside_body() {
         end
 
         s = \"hi\" <> \"there\"
-        f = fn (n: Int) -> Int
+        f = fn (n: Int) ->
           length(s) + n
         end
         f(10)
@@ -96,7 +96,7 @@ fn heap_capture_is_independent_and_survives_repeated_invocation() {
         end
 
         s = \"hello\"
-        f = fn (n: Int) -> Int
+        f = fn (n: Int) ->
           length(s) + n
         end
         a = f(1)
@@ -130,7 +130,7 @@ fn higher_order_function_invokes_user_closure_through_param_slot() {
         end
 
         y = 10
-        g = fn (x: Int) -> Int
+        g = fn (x: Int) ->
           x + y
         end
         apply(g, 5)
@@ -176,7 +176,7 @@ fn closure_value_renders_through_display() {
     // the LLVM backend's expected stdout).
     let source = "
         y = 7
-        fn (x: Int) -> Int
+        fn (x: Int) ->
           x + y
         end
         ";
@@ -200,7 +200,7 @@ fn closure_equality_compares_body_then_captures() {
     // compare equal.
     let source = "
         def make(n: Int) -> fn (Int) -> Int
-          adder = fn (x: Int) -> Int
+          adder = fn (x: Int) ->
             x + n
           end
           adder
@@ -209,10 +209,10 @@ fn closure_equality_compares_body_then_captures() {
         a = make(1)
         b = make(1)
         c = make(2)
-        d = fn (x: Int) -> Int
+        d = fn (x: Int) ->
           x + 1
         end
-        e = fn (x: Int) -> Int
+        e = fn (x: Int) ->
           x + 1
         end
         \"#{a == b} #{a == c} #{d == e} #{d == d}\"

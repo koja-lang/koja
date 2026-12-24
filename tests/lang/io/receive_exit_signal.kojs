@@ -18,7 +18,7 @@ struct Watcher: Process<(), ExitSignal, Int>
   end
 
   def run(self) -> StopReason
-    task = Task.async(fn () -> Int Kernel.panic("boom") end)
+    task = Task.async(() -> Kernel.panic("boom"))
     Process.monitor(task.pid())
     IO.puts("watcher: #{self.wait_exit()}")
     StopReason.Normal
@@ -84,7 +84,7 @@ end
 watcher = spawn Watcher.start(())
 wait_for(watcher)
 
-quiet = Task.async(fn () -> Int 1 end)
+quiet = Task.async(() -> 1)
 first = spawn FirstStatement.start(quiet)
 Task.await(quiet)
 wait_for(first)

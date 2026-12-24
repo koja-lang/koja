@@ -132,10 +132,10 @@ fn untyped_closure_params_get_types() {
         end
 
         def main
-          a = apply(fn (a, b) -> Int
+          a = apply(fn (a, b) ->
             a + b
           end)
-          b = typed(fn (a: Int) -> Int
+          b = typed(fn (a: Int) ->
             a
           end)
           a + b

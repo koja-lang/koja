@@ -88,7 +88,7 @@ fn closure_with_typed_params() {
     let expr = first_function_expr(
         "
         def run
-          add = fn(a: Int, b: Int) -> Int
+          add = fn(a: Int, b: Int) ->
             a + b
           end
         end

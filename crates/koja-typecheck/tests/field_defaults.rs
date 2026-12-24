@@ -612,7 +612,7 @@ fn closure_literal_default_diagnoses() {
     assert_script_fails_with(
         "
         struct Config
-          hook: fn (Int) -> Int = fn (x: Int) -> Int
+          hook: fn (Int) -> Int = fn (x: Int) ->
             x
           end
         end

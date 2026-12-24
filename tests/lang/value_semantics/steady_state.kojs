@@ -67,25 +67,22 @@ def check(label: String, body: (-> Unit))
 end
 
 # owned-temp call argument: f(a <> b)
-check("call_arg", fn () -> Unit sink_string("a" <> "b") end)
+check("call_arg", () -> sink_string("a" <> "b"))
 
 # method-receiver chain: each intermediate receiver is a fresh temp
-check(
-  "method_chain",
-  fn () -> Unit sink_int([1, 2].append(3).append(4).length()) end,
-)
+check("method_chain", () -> sink_int([1, 2].append(3).append(4).length()))
 
 # list literal as an owned temp
-check("list_literal", fn () -> Unit sink_int([1, 2, 3].length()) end)
+check("list_literal", () -> sink_int([1, 2, 3].length()))
 
 # map literal as an owned temp
-check("map_literal", fn () -> Unit
+check("map_literal", fn ->
     m: Map<String, Int> = ["a": 1, "b": 2]
     sink_int(m.length())
   end)
 
 # struct construction bound to a local, then dropped at scope exit
-check("struct_bind", fn () -> Unit
+check("struct_bind", fn ->
     m = Msg{text: "x" <> "y", count: 1}
     sink_int(m.count)
   end)
@@ -94,23 +91,23 @@ check("struct_bind", fn () -> Unit
 # consumed through a match (arm-tail acquire / merge release)
 check(
   "enum_bind",
-  fn () -> Unit sink_int(describe_shape(Shape.Named{label: "p" <> "q"})) end,
+  () -> sink_int(describe_shape(Shape.Named{label: "p" <> "q"})),
 )
 
 # `<>` chain
-check("concat_chain", fn () -> Unit
+check("concat_chain", fn ->
     r = "a" <> "b" <> "c"
     sink_string(r)
   end)
 
 # FieldGet on a fresh temp: the base struct is dead after the read
-check("fieldget_temp", fn () -> Unit
+check("fieldget_temp", fn ->
     t = make_msg("u" <> "v").text
     sink_string(t)
   end)
 
 # if-expression whose heap-typed merge value must be owned at the join
-check("if_merge", fn () -> Unit
+check("if_merge", fn ->
     flag = true
 
     r =
@@ -125,13 +122,10 @@ check("if_merge", fn () -> Unit
 
 # identity/no-op returns must clone, not alias the borrowed receiver:
 # an out-of-bounds replace_at returns the (unchanged) list...
-check(
-  "replace_at_oob",
-  fn () -> Unit sink_int([1, 2, 3].replace_at(10, 99).length()) end,
-)
+check("replace_at_oob", () -> sink_int([1, 2, 3].replace_at(10, 99).length()))
 
 # ...and removing an absent key returns the (unchanged) map
-check("map_remove_absent", fn () -> Unit
+check("map_remove_absent", fn ->
     m: Map<String, Int> = ["a": 1, "b": 2]
     sink_int(m.remove("z").length())
   end)

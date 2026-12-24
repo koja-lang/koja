@@ -30,9 +30,7 @@ protocol Log.Handler
   def to_fn(self) -> (Log.Record -> ! Log.Error)
     handler = self
 
-    fn (record: Log.Record) -> Result<(), Log.Error>
-      handler.handle_log(record)
-    end
+    fn (record: Log.Record) -> handler.handle_log(record) end
   end
 end
 

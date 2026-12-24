@@ -32,27 +32,25 @@ end
 
 test "map transforms Some value"
   x = Option.Some(42)
-  mapped = x.map(fn (v: Int) -> Int v * 10 end)
+  mapped = x.map((v: Int) -> v * 10)
   assert mapped.unwrap() == 420
 end
 
 test "map returns None for None"
   y: Option<Int> = Option.None
-  none_mapped = y.map(fn (v: Int) -> Int v * 10 end)
+  none_mapped = y.map((v: Int) -> v * 10)
   assert none_mapped.or(-1) == -1
 end
 
 test "then chains Some values"
-  chained = Option.Some(10).then(fn (v: Int) -> Option<Int>
-    Option.Some(v + 5)
-  end)
+  chained = Option.Some(10).then((v: Int) -> Option.Some(v + 5))
 
   assert chained.unwrap() == 15
 end
 
 test "then returns None for None"
   y: Option<Int> = Option.None
-  none_chained = y.then(fn (v: Int) -> Option<Int> Option.Some(v + 5) end)
+  none_chained = y.then((v: Int) -> Option.Some(v + 5))
   assert none_chained.or(-1) == -1
 end
 

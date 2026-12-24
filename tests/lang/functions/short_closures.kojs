@@ -103,7 +103,7 @@ def run_it(body: (-> Int)) -> Int
 end
 
 # match-arm payload binding inside a closure
-run_it(fn () -> Int
+run_it(fn ->
   o = Option.Some(3)
 
   match o
@@ -113,7 +113,7 @@ run_it(fn () -> Int
 end).print()
 
 # assignment nested in an if block inside a closure
-run_it(fn () -> Int
+run_it(fn ->
   if true
     y = 2
     y
@@ -123,7 +123,7 @@ run_it(fn () -> Int
 end).print()
 
 # for-loop binding inside a closure
-run_it(fn () -> Int
+run_it(fn ->
   total = 0
 
   for item in [1, 2, 3]
@@ -136,7 +136,7 @@ end).print()
 # arm binding shadow-named like an outer local still captures the
 # *outer* one in the guard subject and binds its own in the arm
 outer = 40
-run_it(fn () -> Int
+run_it(fn ->
   o = Option.Some(2)
 
   match o

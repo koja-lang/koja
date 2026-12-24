@@ -25,11 +25,11 @@ end
 
 # Aggregate parameter passed through an indirect call.
 p = Point{x: 3, y: 4}
-apply_point(p, fn (q: Point) -> Int q.x * 10 + q.y end).print()
+apply_point(p, (q: Point) -> q.x * 10 + q.y).print()
 
 # Float32 stays 32-bit across the closure boundary.
 quarter: Float32 = 0.25
-apply_f32(quarter, fn (v: Float32) -> Float32 v + v end).print()
+apply_f32(quarter, (v: Float32) -> v + v).print()
 
 # Tuple parameter with a Bool element.
 double_if =
@@ -47,10 +47,10 @@ apply_pair((21, true), double_if).print()
 apply_pair((21, false), double_if).print()
 
 # Aggregate return from a closure.
-built = make_point(7, fn (x: Int) -> Point Point{x: x, y: x + 1} end)
+built = make_point(7, (x: Int) -> Point{x: x, y: x + 1})
 built.x.print()
 built.y.print()
 
 # Capture plus aggregate parameter together.
 offset = 100
-apply_point(p, fn (q: Point) -> Int q.x + q.y + offset end).print()
+apply_point(p, (q: Point) -> q.x + q.y + offset).print()

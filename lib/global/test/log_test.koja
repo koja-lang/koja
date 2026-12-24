@@ -106,7 +106,7 @@ test "a record carries the context the emitting process held"
   Log.configure(Log.Config{handlers: [capture.handler()]})
 
   inside =
-    Trace.root("request", fn (span: Trace.Span) -> Process.Context
+    Trace.root("request", fn (span: Trace.Span) ->
         Log.info("in span")
         Process.context()
       end)
@@ -157,10 +157,8 @@ end
 test "a failing handler is skipped and the others see one warning"
   capture = Log.Capture.start()
 
-  failing =
-    fn (record: Log.Record) -> Result<(), Log.Error>
-      Result.Err(Log.Error.Failed("sink is down"))
-    end
+  failing: (Log.Record -> ! Log.Error) =
+    fn record -> Result.Err(Log.Error.Failed("sink is down")) end
 
   Log.configure(Log.Config{handlers: [failing, capture.handler()]})
 
@@ -179,8 +177,8 @@ end
 test "a handler that logs does not recurse"
   capture = Log.Capture.start()
 
-  chatty =
-    fn (record: Log.Record) -> Result<(), Log.Error>
+  chatty: (Log.Record -> ! Log.Error) =
+    fn record ->
       Log.error("from inside a handler")
       Result.Ok(())
     end

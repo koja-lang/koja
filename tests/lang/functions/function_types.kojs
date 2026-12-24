@@ -39,7 +39,7 @@ def add_pair(pair: (Int, Int)) -> Int
 end
 
 def twice(f: (Int -> Int)) -> (Int -> Int)
-  result = fn (x: Int) -> Int f(f(x)) end
+  result = fn (x: Int) -> f(f(x)) end
 
   result
 end
@@ -164,7 +164,7 @@ match parse_again("seven")
 end
 
 # function types in struct fields and in a generic argument
-double = fn (n: Int) -> Int n * 2 end
+double = fn (n: Int) -> n * 2 end
 
 hooks = Hooks{
   on_value: double,

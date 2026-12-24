@@ -208,7 +208,7 @@ fn allows_nested_closure_to_shadow_parameter_name() {
           f(x)
         end
 
-        def wrapper(x: Int, f: fn (Int) -> Int = fn (x: Int) -> Int x end) -> Int
+        def wrapper(x: Int, f: fn (Int) -> Int = fn (x: Int) -> x end) -> Int
           apply(f)
         end
         "#,
@@ -462,7 +462,7 @@ fn match_bindings_shadow_parameter_names_in_defaults() {
         r#"
         def wrapper(
           value: Int,
-          callback: fn (Int) -> Int = fn (input: Int) -> Int
+          callback: fn (Int) -> Int = fn (input: Int) ->
             match input
               value -> value
             end

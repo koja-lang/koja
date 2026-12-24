@@ -249,7 +249,7 @@ parent = Propagation.parse(request.headers.get("traceparent"))
 Trace.root(
   "GET /entities",
   Trace.RootOptions{kind: Trace.SpanKind.Server, parent: parent},
-  fn (span: Trace.Span) -> Response
+  fn (span: Trace.Span) ->
     response = router.dispatch(request)
     span.attribute("http.response.status_code", response.status.code)
     response

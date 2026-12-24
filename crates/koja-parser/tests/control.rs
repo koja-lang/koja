@@ -334,7 +334,7 @@ fn cond_arm_body_accepts_assigned_block_closure() {
         def run
           cond
             ready ->
-              transform = fn (x: Int) -> Int
+              transform = fn (x: Int) ->
                 x * 2
               end
               transform(1)
@@ -357,7 +357,7 @@ fn match_arm_body_accepts_assigned_block_closure() {
         def run
           match value
             _ ->
-              transform = fn (x: Int) -> Int
+              transform = fn (x: Int) ->
                 x * 2
               end
               transform(1)
@@ -380,7 +380,7 @@ fn match_arm_body_accepts_direct_block_closure() {
         def run
           match value
             _ ->
-              fn (x: Int) -> Int
+              fn (x: Int) ->
                 x * 2
               end
             1 -> 1
@@ -473,7 +473,7 @@ fn receive_arm_body_accepts_assigned_block_closure() {
         def run
           receive
             _ ->
-              transform = fn (x: Int) -> Int
+              transform = fn (x: Int) ->
                 x * 2
               end
               transform(1)
