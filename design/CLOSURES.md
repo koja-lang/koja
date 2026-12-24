@@ -13,6 +13,9 @@ The draft of 2026-12-16 proposed one closure form with a bare block
 body. The design was regrounded on 2026-12-21, and the bare block is now
 a rejected alternative. The rename to `def` was decided on the same day.
 The two spellings for the call of a closure were decided on 2026-12-22.
+The design of 2026-12-21 also made a bare closure valid outside a call.
+That was built and then dropped on 2026-12-23, so the bare closure stays
+a call argument.
 
 ## Summary
 
@@ -20,7 +23,7 @@ A closure has a bare form and a full form, and neither states a return
 type. A declaration starts with `def`, and `fn` is only a closure.
 
 - The bare closure is `params -> expr`. It holds one expression, it has
-  no `end`, and it needs a slot.
+  no `end`, and it is valid only as a call argument.
 - The full closure is `fn params -> body end`. It takes any body, and
   it is valid in every position. `fn` and `end` always come as a pair.
 - Both forms share one parameter rule. A list with more than one
@@ -34,7 +37,8 @@ type. A declaration starts with `def`, and `fn` is only a closure.
   place the closure goes gives it.
 - A closure that uses `try` or `fail` has an error channel. The body
   gives the error type by the same rule.
-- A bare closure is valid in every slot, not only as a call argument.
+- An argument of a tuple variant counts as a call argument. In every
+  other place a closure takes the full form.
 - A `rescue` handler takes a block that closes with `end`.
 - A function type is written `(A -> B)`, with the parentheses around the
   whole type. It can carry `!`, as in `(A -> B ! E)`. The type
@@ -44,12 +48,14 @@ type. A declaration starts with `def`, and `fn` is only a closure.
   or a function is an error.
 
 ```koja
-# One expression in a slot is a bare closure.
+# One expression in a call argument is a bare closure.
 titles = issues.map(issue -> issue.title)
 id_sum = issues.reduce(0, (sum, issue) -> sum + issue.id)
-describe = (issue: Issue) -> "#{issue.id} #{issue.title}"
 
-# Statements take `fn` and `end`.
+# A closure outside a call takes `fn` and `end`.
+describe = fn (issue: Issue) -> "#{issue.id} #{issue.title}" end
+
+# Statements take `fn` and `end` too.
 each(issues, fn issue ->
   state = issue.open? ? "open" : "closed"
   IO.puts("#{issue.id} #{state}")
@@ -60,8 +66,7 @@ counts = issues.reduce(Map.new(), fn (acc, issue) ->
   acc.put(key, acc.get(key).or(0) + 1)
 end)
 
-# A declaration is `def`. A closure that stands alone takes `fn` and
-# `end` too.
+# A declaration is `def`, so a function body can start with a closure.
 def label_filter(label: String) -> (Issue -> Bool)
   fn issue -> issue.labels.any?(l -> l == label) end
 end
@@ -187,33 +192,41 @@ safe = ids.map(id -> fetch(id).map(issue -> issue.title).or("missing"))
 This is the short closure of today. Its body does not change. The
 expression can wrap onto the next line after the arrow, as it can today.
 
-A bare closure needs a slot. A slot is a place where an expression
-starts and an arm cannot:
-
-- a call argument
-- the right of `=`
-- a struct field value
-- an element of a list or a map
-- the value after `return`
-- the body of another arrow, as in a one-line arm or `a -> b -> a + b`
+A bare closure is valid only as a call argument. An argument of a tuple
+variant counts as one, as in `Option.Some(x -> x + 1)`. A field of a
+struct variant does not. In every other place a closure takes the full
+form:
 
 ```koja
 commands = [
-  Command{name: "count", run: args -> Result.Ok(args.length())},
-  Command{name: "none", run: _ -> Result.Err(ApiError.Unauthorized)}
+  Command{name: "count", run: fn args -> Result.Ok(args.length()) end},
+  Command{name: "none", run: fn _ -> Result.Err(ApiError.Unauthorized) end}
 ]
 
-double = (x: Int) -> x * 2
+double = fn (x: Int) -> x * 2 end
 ```
 
-This removes the limit from 2026-07-18. That decision noted that it
-could be loosened later without a break, and this is the loosening.
+This is the limit from 2026-07-18, and it stays. The parentheses of the
+call bound the closure, so a name and an arrow there can mean nothing
+else. Outside a call they can. A name and an arrow at the start of a
+line is an arm, and in a ternary or a one-line arm the bare form needs
+parentheses or a rule of its own.
 
-A closure can return a closure. The arrow groups to the right:
+The limit costs less than it did. The other choice used to be
+`fn (x: Int) -> Int x * 2 end`. It is now `fn x -> x * 2 end`, which is
+seven characters longer than the bare form.
+
+The body of a bare closure is not a call argument. A closure that
+returns a closure writes the inner one in the full form:
 
 ```koja
-add: (Int -> (Int -> Int)) = a -> b -> a + b
+adders = offsets.map(a -> fn b -> a + b end)
 ```
+
+A bare closure outside a call argument is a parse error, and so is
+`(x -> x + 1)` there. The error shows the full form. A later release can
+open more places with no break (see
+[Rejected alternatives](#rejected-alternatives)).
 
 ### The full closure
 
@@ -235,9 +248,9 @@ ref = Task.async(fn ->
 end)
 ```
 
-The full form is the general one. It is valid in every place a bare
-closure is valid, and it is valid alone on a line. The bare form is its
-short spelling for one expression in a slot.
+The full form is the general one. It is valid in every place an
+expression is valid, and it is valid alone on a line. The bare form is
+its short spelling for one expression in a call argument.
 
 `fn` and `end` come as a pair, on a one-line body too:
 
@@ -259,7 +272,8 @@ and `end` on a one-line closure too.
 
 ### A closure that stands alone
 
-A closure that starts a statement has no slot. It takes the full form.
+A closure that starts a statement is not a call argument. It takes the
+full form.
 
 ```koja
 def handler(self) -> (Log.Record -> ! Log.Error)
@@ -274,12 +288,12 @@ match kind
   Kind.Double ->
     fn x -> x * 2 end
 
-  Kind.Same -> x -> x
+  Kind.Same -> fn x -> x end
 end
 ```
 
-A statement that starts with a name and an arrow looks like an arm. So
-the rule has two halves.
+This is the place that shows why the bare form stays in a call. A
+statement that starts with a name and an arrow looks like an arm.
 
 - **In a function body or a closure body.** A bare closure that starts
   a statement is a parse error. The error shows the full form.
@@ -287,8 +301,8 @@ the rule has two halves.
   the next arm, and no parser can tell the two apart. The full form is
   the only spelling there.
 
-The one-line arm `Kind.Same -> x -> x` is valid. The body of an arrow is
-a slot.
+A one-line arm takes the full form too. `Kind.Same -> x -> x` would put
+two arrows with two meanings on one line.
 
 ### Parameters and parentheses
 
@@ -320,9 +334,7 @@ This is the rule of the short closure that ships today (decided
 same rule for an arrow function.
 
 - **One typed parameter always takes parentheses.** In a call,
-  `f(x: Int -> ...)` is a named argument. Outside a call that clash is
-  absent, and the rule holds there too. A statement that starts
-  `x: Int -> ...` would read as an annotated binding.
+  `f(x: Int -> ...)` is a named argument.
 - **A typed list takes parentheses after `fn` too.** The list would
   parse without them. It would read badly, because `Int -> n + 1` in
   `fn n: Int -> n + 1 end` looks like a function type. A typed list
@@ -342,18 +354,18 @@ The body takes no parentheses of its own. `x -> (x, x)` returns a tuple.
 
 ### One spelling in each place
 
-Both forms parse in a slot, and the formatter picks one. The split is by
-body.
+Both forms parse in a call argument, and the formatter picks one. The
+split is by body.
 
-- **One expression in a slot.** The formatter prints the bare form. It
-  rewrites `issues.map(fn issue -> issue.title end)` to
+- **One expression in a call argument.** The formatter prints the bare
+  form. It rewrites `issues.map(fn issue -> issue.title end)` to
   `issues.map(issue -> issue.title)`.
 - **Statements, in any place.** The full form is the only spelling.
-- **A closure that stands alone.** The full form is the only spelling,
-  and the formatter keeps it.
+- **A closure outside a call argument.** The full form is the only
+  spelling, and the formatter keeps it.
 
-So the full form in a slot is a convenience for input. It is what an
-Elixir hand or a model writes first.
+So the full form with one expression in a call argument is a convenience
+for input. It is what an Elixir hand or a model writes first.
 
 ### No return type
 
@@ -407,10 +419,10 @@ writes them. The rule is the same for both forms.
 titles = issues.map(issue -> issue.title)
 
 # preferred
-double = (x: Int) -> x * 2
+double = fn (x: Int) -> x * 2 end
 
 # the fallback, for a body that cannot give the type
-missing: (Int -> Option<Issue>) = _ -> Option.None
+missing: (Int -> Option<Issue>) = fn _ -> Option.None end
 ```
 
 The compiler accepts a type in both places and checks that they agree.
@@ -450,7 +462,7 @@ A closure that uses neither has no channel. It returns its last
 expression as written, and a `Result` passes through as data.
 
 ```koja
-Command{name: "count", run: args -> Result.Ok(args.length())}
+Command{name: "count", run: fn args -> Result.Ok(args.length()) end}
 issue = try with_retry(3, attempt -> fetch(token, attempt))
 ```
 
@@ -735,7 +747,7 @@ A closure in a struct field:
 Command{name: "count", run: fn (args) Result.Ok(args.length()) end}
 
 # 0.22
-Command{name: "count", run: args -> Result.Ok(args.length())}
+Command{name: "count", run: fn args -> Result.Ok(args.length()) end}
 ```
 
 A span, from the tracing section of `LANGUAGE.md`:
@@ -837,10 +849,46 @@ sizes. Its `end` had no keyword above it. It made a wrapped expression
 body a break. A bare block on the last line of an arm read as the next
 arm, and the draft had no answer for that.
 
+**A bare closure in every slot.** This was the design of 2026-12-21, and
+it was built. A slot was a call argument, the right of `=`, a field
+value, an element of a list or a map, the value after `return`, and the
+body of another arrow. Each place where a name and an arrow already
+mean something needed a rule of its own. A bare closure that starts a
+statement reads as an arm. The else branch of a ternary needed a
+lookahead. A one-line arm put two arrows on one line. The full head had
+already made a closure outside a call light, so a bare slot saved seven
+characters. A bare closure outside a call is a parse error, so a later
+release can open a slot with no break.
+
+**Parentheses as part of the closure.** `(x -> x + 1)` in every place
+but a call argument, as a tuple always takes its parentheses. It gives
+one rule, and the value mirrors the type `(Int -> Int)`. A parameter
+list then takes two pairs, as in `((a, b) -> a + b)`. A call argument is
+where most closures go, and it would be the one place with no
+parentheses. A narrower version asked for them only in a ternary branch
+and a one-line arm. There the parser understands the code and refuses
+it, so the parentheses carry load. A reader can then no longer remove a
+pair that precedence does not need.
+
+**No short closure.** Every closure is `fn ... end`, as in Elixir. The
+language gets one closure form. An arrow in an expression always
+follows a keyword, and the parser loses the lookahead that tells
+`(a, b) -> ...` from a tuple. The cost is the line that a collection
+pipeline is made of:
+
+```koja
+issues.filter(i -> i.open?()).map(i -> i.title)
+issues.filter(fn i -> i.open?() end).map(fn i -> i.title end)
+```
+
+Nested closures are worse, since each level closes with `end)`. Elixir
+added `&(&1 * 2)` for this case. This stays possible later, because the
+formatter can print each bare closure as a full one.
+
 **Parentheses around a closure that stands alone.** `(issue -> ...)`
-gives the closure a slot. It manages the arm problem and does not remove
-it. A block in parentheses also opens with `(issue ->` and closes with
-`end)`, and that reads badly.
+sets the closure apart from an arm. It manages the arm problem and does
+not remove it. A block in parentheses also opens with `(issue ->` and
+closes with `end)`, and that reads badly.
 
 **Square brackets.** Brackets only around a closure that stands alone
 have two collisions. `[x -> f(x)]` is already a list that holds one
@@ -1006,8 +1054,8 @@ This is a break. Koja is in Public Preview, so a break can ship before
   blocks of `LANGUAGE.md`, `README.md`, and the other design docs.
 - **Block closures.** 114 in `lib`, `examples`, and `tests`, across 31
   files. Each one gains an arrow, and 108 lose a return type. One bare
-  parameter loses its parentheses. A body of one expression in a slot
-  becomes a bare closure.
+  parameter loses its parentheses. A body of one expression in a call
+  argument becomes a bare closure.
 - **Function types.** About 63 uses of `fn (A) -> B` in the same
   directories. Each one takes the new spelling.
 - **A wrapped `rescue` handler.** Today `rescue e ->` followed by a
@@ -1027,8 +1075,9 @@ The compiler work, as far as it is known:
 
 - The lexer gets `def`, and the parser reads it at every declaration
   site. The formatter, the diagnostics, hover, and `koja doc` print it.
-- The parser accepts a bare closure in every slot. It reports a bare
-  closure that starts a statement in a function body or a closure body.
+- The parser accepts a bare closure as an argument of a tuple variant.
+  The error for a bare closure outside a call argument shows the full
+  form.
 - The parser reads `fn params -> body end` with the parameter rule. A
   declaration starts with `def`, so a function body can start with a
   closure.
@@ -1052,12 +1101,13 @@ The compiler work, as far as it is known:
 - The hint from #223 says "Add `-> T` to declare one". It has to name
   the binding or a named function.
 - The formatter prints the arrow on a full closure, and it prints a full
-  closure with one expression in a slot as a bare closure. It prints
+  closure with one expression in a call argument as a bare closure. It
+  prints
   `fn (x) ->` as `fn x ->` and `fn () ->` as `fn ->`. The layout of a
   block closure stays.
-- `grammar.ebnf`, `LANGUAGE.md`, and the sentence in
+- `grammar.ebnf` and `LANGUAGE.md`. The sentence in
   [TYPES.md](TYPES.md#functions-and-closures) that says a stored closure
-  uses the block form.
+  uses the block form stays true.
 - `tree-sitter-koja` needs `def`, the full closure, the block handler,
   and the new function type. The Zed extension pins a grammar commit, so
   the grammar release comes first. The VS Code and Vim grammars need the
@@ -1116,8 +1166,9 @@ A head with a body after the arrow on the same line is new when the
 body cannot start a type, as in `fn (a, b) -> a + b end`. A type starts
 with a type name, `(`, or `fn (`. A tuple and a struct value start the
 same way, so on the line of the arrow they read as a return type until
-the old head is removed. The formatter stays clear of that case. It
-ends the line of a new head that has parentheses with the arrow.
+the old head is removed. The formatter stays clear of that case. When
+the body of a new head with parentheses starts like a type, the arrow
+ends the line.
 
 The formatter helps during the staging. It already rewrites some
 spellings. It prints `(x) -> expr` as `x -> expr` and `-> () ! E` as
@@ -1167,10 +1218,9 @@ its number.
    `return`, `break`, and `fail` valid as a one-statement body after an
    arrow. A bare closure such as `_ -> fail ApiError.Unauthorized` needs
    it. Whether 0.22 includes it is not decided.
-9. **A bare closure in parentheses that stands alone.** Any expression
-   can take parentheses, so `(x -> x + 1)` alone on a line has a slot
-   under the grammar. It could stay legal, or the parser could ask for
-   the full form there too. This is not decided.
+9. **A bare closure in parentheses that stands alone.** Closed on
+   2026-12-23. `(x -> x + 1)` outside a call argument is a parse error,
+   like every bare closure there. The parser asks for the full form.
 10. **An old declaration at the top level of a script.** Closed on
     2026-12-21. In a type body, a protocol, or a module file a closure
     cannot stand alone, so `fn level -> Int` there is an old declaration
@@ -1210,6 +1260,8 @@ too.
 
 ## Out of scope
 
+- A bare closure outside a call argument. A later release can add it
+  with no break.
 - A closure after the call, in any spelling.
 - Flattening nested callbacks, as Gleam does with `use`.
 - Type arguments at a call.

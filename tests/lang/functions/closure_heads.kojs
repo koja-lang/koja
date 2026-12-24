@@ -1,7 +1,9 @@
 # The closure head of 0.22. `fn x ->`, `fn _ ->`, and `fn ->` have
-# no parentheses. The formatter ends the line of a parameter list in
-# parentheses with the arrow. The head from before 0.22 runs beside
-# the new one.
+# no parentheses. The head from before 0.22 runs beside the new one.
+#
+# The formatter prints a block closure with one expression in a call
+# argument as a short closure. So each block closure in a call argument
+# here has two statements.
 
 def apply(x: Int, f: (Int -> Int)) -> Int
   f(x)
@@ -31,8 +33,11 @@ def pick(double: Bool) -> (Int -> Int)
   end
 end
 
-# one bare name with the body on the same line
-apply(5, fn x -> x * 2 end).print()
+# one bare name in a call argument
+apply(5, fn x ->
+    twice = x * 2
+    twice
+  end).print()
 
 # one bare name with statements in the body
 scale: (Int -> Int) =
@@ -44,30 +49,38 @@ scale: (Int -> Int) =
 apply(5, scale).print()
 
 # wildcard
-apply(999, fn _ -> 42 end).print()
+apply(999, fn _ ->
+    answer = 42
+    answer
+  end).print()
 
 # no parameters
-run(fn -> 7 end).print()
+run(fn ->
+  seven = 7
+  seven
+end).print()
 
 # no parameters and a capture
 base = 100
-run(fn -> base + 1 end).print()
+run(fn ->
+  next = base + 1
+  next
+end).print()
 
 # parameter list with types from the slot
 fold(3, 4, fn (a, b) ->
-    a * b
+    product = a * b
+    product
   end).print()
 
 # parameter list with a wildcard
 fold(3, 4, fn (a, _) ->
-    a
+    first = a
+    first
   end).print()
 
 # parameter list with types, so the closure needs no slot
-add =
-  fn (a: Int, b: Int) ->
-    a + b
-  end
+add = fn (a: Int, b: Int) -> a + b end
 
 add(20, 22).print()
 
@@ -101,7 +114,11 @@ apply(21, pick(false)).print()
 apply(5, fn (x: Int) -> Int x + 1 end).print()
 
 # new head in a method chain
-[1, 2, 3].map(fn x -> x * x end).print()
+[1, 2, 3].map(fn x ->
+    square = x * x
+    square
+  end).print()
 [1, 2, 3].reduce(0, fn (acc, x) ->
-      acc + x
+      sum = acc + x
+      sum
     end).print()

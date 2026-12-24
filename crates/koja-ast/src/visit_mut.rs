@@ -244,11 +244,8 @@ pub fn walk_param_mut<V: VisitorMut + ?Sized>(v: &mut V, param: &mut Param) {
 }
 
 pub fn walk_closure_param_mut<V: VisitorMut + ?Sized>(v: &mut V, param: &mut ClosureParam) {
-    if let ClosureParam::Name {
-        type_expr: Some(type_expr),
-        ..
-    } = param
-    {
+    let (ClosureParam::Name { type_expr, .. } | ClosureParam::Wildcard { type_expr, .. }) = param;
+    if let Some(type_expr) = type_expr {
         v.visit_type_expr_mut(type_expr);
     }
 }

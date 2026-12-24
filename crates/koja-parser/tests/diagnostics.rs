@@ -7,12 +7,12 @@
 //! test still pins the *spirit* of the diagnostic.
 
 use koja_ast::ast::{ExprKind, Item, Literal, Statement};
+use koja_parser::ParseResult;
 
 mod common;
 
 use common::{
-    assert_hint_contains, assert_message_contains, error_messages, parse_failing,
-    parse_failing_script, parse_failing_with,
+    assert_hint_contains, error_messages, parse_failing, parse_failing_script, parse_failing_with,
 };
 
 #[test]
@@ -374,20 +374,239 @@ fn return_prefix_preserves_assignment_recovery() {
     ));
 }
 
-#[test]
-fn short_closure_outside_call_argument_is_rejected() {
-    let result = parse_failing_script("transform = x -> x * 2");
-    assert_message_contains(&result, "short closures are only valid as call arguments");
-    assert_hint_contains(&result, "fn (...) -> ... end");
+/// Asserts that `result` holds one error for each entry of `heads`,
+/// each for a short closure that is not a call argument, and that each
+/// hint shows its block closure head.
+fn assert_short_closure_outside_call(result: &ParseResult, heads: &[&str]) {
+    assert_eq!(
+        error_messages(result),
+        vec!["short closures are only valid as call arguments"; heads.len()],
+    );
+    for head in heads {
+        assert_hint_contains(result, &format!("write `{head} ... end` here"));
+    }
 }
 
 #[test]
-fn short_closure_param_list_outside_call_argument_is_rejected() {
-    let result = parse_failing_script("add = (a, b) -> a + b");
+fn short_closure_in_a_binding_gives_one_error() {
+    let result = parse_failing_script("transform = x -> x * 2");
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_in_parentheses_in_a_binding_gives_one_error() {
+    let result = parse_failing_script("transform = (x -> x * 2)");
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_in_parentheses_in_a_call_argument_gives_one_error() {
+    let result = parse_failing_script("apply(5, (x -> x * 2))");
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_in_a_list_gives_one_error() {
+    let result = parse_failing_script("steps = [x -> x + 1]");
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_in_a_struct_field_gives_one_error() {
+    let result = parse_failing_script("hooks = Hooks{each: x -> x + 1}");
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_in_a_struct_variant_field_gives_one_error() {
+    let result = parse_failing_script("hook = Hook.Each{run: x -> x + 1}");
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_after_return_gives_one_error() {
+    let result = parse_failing(
+        "
+        def make() -> (Int -> Int)
+          return x -> x + 1
+        end
+        ",
+    );
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_in_the_body_of_a_short_closure_gives_one_error() {
+    let result = parse_failing_script("apply(a -> b -> a + b)");
+    assert_short_closure_outside_call(&result, &["fn b ->"]);
+}
+
+#[test]
+fn short_closure_alone_in_a_function_body_gives_one_error() {
+    let result = parse_failing(
+        "
+        def make() -> (Int -> Int)
+          x -> x + 1
+        end
+        ",
+    );
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_alone_on_a_line_of_a_block_closure_body_gives_one_error() {
+    let result = parse_failing_script(
+        "
+        add = fn a ->
+          b -> a + b
+        end
+        ",
+    );
+    assert_short_closure_outside_call(&result, &["fn b ->"]);
+}
+
+#[test]
+fn short_closure_on_the_first_line_of_an_arm_body_gives_one_error() {
+    let result = parse_failing(
+        "
+        def pick(double: Bool) -> (Int -> Int)
+          match double
+            true ->
+              x -> x * 2
+
+            false -> fn x -> x end
+          end
+        end
+        ",
+    );
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_on_the_line_of_a_match_arm_gives_one_error() {
+    let result = parse_failing(
+        "
+        def pick(double: Bool) -> (Int -> Int)
+          match double
+            true -> x -> x * 2
+            false -> fn x -> x end
+          end
+        end
+        ",
+    );
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_on_the_line_of_a_cond_arm_gives_one_error() {
+    let result = parse_failing(
+        "
+        def sign(n: Int) -> (Int -> Int)
+          cond
+            n < 0 -> x -> 0 - x
+            else -> fn x -> x end
+          end
+        end
+        ",
+    );
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_on_the_line_of_a_cond_else_gives_one_error() {
+    let result = parse_failing(
+        "
+        def sign(n: Int) -> (Int -> Int)
+          cond
+            n < 0 -> fn x -> 0 - x end
+            else -> x -> x
+          end
+        end
+        ",
+    );
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_on_the_line_of_a_block_closure_head_gives_one_error() {
+    let result = parse_failing_script("add = fn a -> b -> a + b end");
+    assert_short_closure_outside_call(&result, &["fn b ->"]);
+}
+
+#[test]
+fn short_closure_in_the_then_branch_of_a_ternary_gives_one_error() {
+    let result = parse_failing_script("step = up ? x -> x + 1 : fn y -> y - 1 end");
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+}
+
+#[test]
+fn short_closure_in_the_else_branch_of_a_ternary_gives_one_error() {
+    let result = parse_failing_script("step = up ? fn x -> x + 1 end : y -> y - 1");
+    assert_short_closure_outside_call(&result, &["fn y ->"]);
+}
+
+#[test]
+fn short_closure_list_in_the_else_branch_of_a_ternary_gives_one_error() {
+    let result = parse_failing_script("step = up ? fn x -> x + 1 end : (y: Int) -> y - 1");
+    assert_short_closure_outside_call(&result, &["fn (y: Int) ->"]);
+}
+
+#[test]
+fn short_closure_in_both_branches_of_a_ternary_gives_one_error_each() {
+    let result = parse_failing_script("step = up ? x -> x + 1 : y -> y - 1");
+    assert_short_closure_outside_call(&result, &["fn x ->", "fn y ->"]);
+}
+
+#[test]
+fn short_closure_in_a_ternary_in_a_call_argument_gives_one_error_each() {
+    let result = parse_failing_script("apply(5, up ? x -> x + 1 : y -> y - 1)");
+    assert_short_closure_outside_call(&result, &["fn x ->", "fn y ->"]);
+}
+
+#[test]
+fn short_closure_outside_a_call_with_a_bad_parameter_gives_one_error() {
+    let result = parse_failing_script("step = x + 1 -> x");
     assert_eq!(
         error_messages(&result),
-        vec!["short closures are only valid as call arguments"],
+        vec!["expected closure parameter before `->`"],
     );
+}
+
+#[test]
+fn short_closure_outside_a_call_with_a_partly_typed_list_gives_one_error() {
+    let result = parse_failing_script("add = (a: Int, b) -> a + b");
+    assert_eq!(
+        error_messages(&result),
+        vec!["closure parameters are all typed or all untyped"],
+    );
+}
+
+#[test]
+fn short_closure_alone_at_the_top_level_of_a_script_gives_one_error() {
+    let result = parse_failing_script("_ -> 42");
+    assert_short_closure_outside_call(&result, &["fn _ ->"]);
+}
+
+#[test]
+fn short_closure_alone_shows_its_parameter_list_in_the_hint() {
+    let result = parse_failing_script("(a: Int, b: Int) -> a + b");
+    assert_short_closure_outside_call(&result, &["fn (a: Int, b: Int) ->"]);
+}
+
+#[test]
+fn short_closure_alone_with_no_parameters_shows_the_empty_head() {
+    let result = parse_failing_script("() -> 42");
+    assert_short_closure_outside_call(&result, &["fn ->"]);
+}
+
+#[test]
+fn short_closure_partly_typed_list_gives_one_error() {
+    let result = parse_failing_script("total = list.reduce(0, (acc: Int, x) -> acc + x)");
+    assert_eq!(
+        error_messages(&result),
+        vec!["closure parameters are all typed or all untyped"],
+    );
+    assert_hint_contains(&result, "as in `(a: Int, b: Int)`, or none, as in `(a, b)`");
 }
 
 #[test]

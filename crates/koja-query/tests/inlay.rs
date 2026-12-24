@@ -172,7 +172,7 @@ fn short_closure_params_get_types() {
 }
 
 #[test]
-fn short_closure_param_list_hints_only_untyped_params() {
+fn short_closure_param_list_hints_an_untyped_list_and_not_a_typed_list() {
     let found = all_hints(
         "
         def fold(f: fn (Int, String, Int) -> Int) -> Int
@@ -180,13 +180,20 @@ fn short_closure_param_list_hints_only_untyped_params() {
         end
 
         def main
-          fold((a, b: String, c) -> a + c)
+          fold((a, b, c) -> a + c)
+          fold((a: Int, _: String, c: Int) -> a + c)
         end
         ",
     );
     assert_eq!(
         found,
-        vec![param(6, 8, "f:"), ty(6, 10, ": Int"), ty(6, 24, ": Int")]
+        vec![
+            param(6, 8, "f:"),
+            ty(6, 10, ": Int"),
+            ty(6, 13, ": String"),
+            ty(6, 16, ": Int"),
+            param(7, 8, "f:"),
+        ]
     );
 }
 

@@ -250,11 +250,7 @@ pub fn walk_param<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, param: &'ast Param
 }
 
 pub fn walk_closure_param<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, param: &'ast ClosureParam) {
-    if let ClosureParam::Name {
-        type_expr: Some(type_expr),
-        ..
-    } = param
-    {
+    if let Some(type_expr) = param.type_expr() {
         v.visit_type_expr(type_expr);
     }
 }

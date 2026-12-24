@@ -108,7 +108,9 @@ impl Parser {
         start: Span,
     ) -> Expr {
         if self.eat(&TokenKind::LParen).is_some() {
-            let args = self.comma_separated(&TokenKind::RParen, Self::parse_expr);
+            // A tuple variant argument takes a short closure, as a call
+            // argument does.
+            let args = self.comma_separated(&TokenKind::RParen, Self::parse_call_arg_expr);
             self.expect(&TokenKind::RParen);
             let data = if args.is_empty() {
                 EnumConstructionData::Unit

@@ -85,6 +85,12 @@ impl Parser {
         self.parse_expr_bp_with_short_closure(min_bp, false)
     }
 
+    /// Parses one argument of a call or of a tuple variant. It is the
+    /// one place that takes a short closure.
+    pub(crate) fn parse_call_arg_expr(&mut self) -> Expr {
+        self.parse_expr_bp_with_short_closure(0, true)
+    }
+
     fn parse_expr_bp_with_short_closure(&mut self, min_bp: u8, allow_short_closure: bool) -> Expr {
         let mut lhs = if min_bp <= BP_ARROW
             && let Some(close) = self.short_closure_params_end()
@@ -228,13 +234,17 @@ impl Parser {
         match self.peek() {
             TokenKind::Dot => self.parse_dot_postfix(lhs),
             TokenKind::LParen => self.parse_call_postfix(lhs),
-            TokenKind::Question if BP_TERNARY >= min_bp => self.parse_ternary_tail(lhs),
+            TokenKind::Question if BP_TERNARY >= min_bp => self.parse_ternary_tail(lhs, min_bp),
             token => unreachable!("not a postfix token: {token:?}"),
         }
     }
 
     fn parse_short_closure_tail(&mut self, lhs: Expr, allowed: bool) -> Expr {
+        let errors_before = self.errors.len();
         let param = self.expr_to_closure_param(&lhs);
+        // One error is enough. A parameter with an error does not get
+        // the call argument error too.
+        let allowed = allowed || self.errors.len() > errors_before;
         self.parse_short_closure_body(vec![param], lhs.span, allowed)
     }
 
@@ -271,7 +281,7 @@ impl Parser {
         )
     }
 
-    fn parse_ternary_tail(&mut self, condition: Expr) -> Expr {
+    fn parse_ternary_tail(&mut self, condition: Expr, min_bp: u8) -> Expr {
         let question_span = self.current_span();
         self.reject_nested_ternary(&condition, question_span);
         self.advance(); // ?
@@ -280,7 +290,17 @@ impl Parser {
         self.reject_nested_ternary(&then_expr, then_expr.span);
         self.skip_newlines();
         self.expect(&TokenKind::Colon);
-        let else_expr = self.parse_expr_bp(BP_TERNARY + 1);
+        // The else branch binds tighter than the closure arrow. A short
+        // closure here parses whole, so it gets the call argument error
+        // and not an error about its parameter. A `cond` condition
+        // stops before the arrow of its arm, so an arrow there is not a
+        // closure.
+        let else_bp = if min_bp <= BP_ARROW && self.at_short_closure() {
+            BP_ARROW
+        } else {
+            BP_TERNARY + 1
+        };
+        let else_expr = self.parse_expr_bp(else_bp);
         self.reject_nested_ternary(&else_expr, else_expr.span);
         let span = condition.span.to(else_expr.span);
         Expr::new(
@@ -588,7 +608,7 @@ impl Parser {
         {
             self.advance(); // ident
             self.advance(); // :
-            let value = self.parse_expr_bp_with_short_closure(0, true);
+            let value = self.parse_call_arg_expr();
             return Arg {
                 name: Some(name),
                 value,
@@ -596,7 +616,7 @@ impl Parser {
             };
         }
 
-        let value = self.parse_expr_bp_with_short_closure(0, true);
+        let value = self.parse_call_arg_expr();
         Arg {
             name: None,
             value,

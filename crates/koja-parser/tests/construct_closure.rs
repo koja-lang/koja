@@ -231,7 +231,7 @@ fn new_head_with_parentheses_ends_the_line_with_the_arrow() {
 fn new_head_with_typed_parameters_ends_the_line_with_the_arrow() {
     let expr = first_script_expr(
         "
-        f = fn (n: Int, _) ->
+        f = fn (n: Int, _: Int) ->
           # the body starts on the next line
           n
         end
@@ -253,7 +253,10 @@ fn new_head_with_typed_parameters_ends_the_line_with_the_arrow() {
                 type_expr: Some(_),
                 ..
             },
-            ClosureParam::Wildcard { .. },
+            ClosureParam::Wildcard {
+                type_expr: Some(_),
+                ..
+            },
         ]
     ));
 }
@@ -417,9 +420,77 @@ fn typed_parameter_with_no_parentheses_gives_one_error() {
     );
     assert_eq!(
         error_messages(&result),
-        vec!["expected `->` in closure head, found `:`"],
+        vec!["a closure parameter with a type takes parentheses"],
     );
-    assert_hint_contains(&result, "a closure head is `fn x ->`");
+    assert_hint_contains(&result, "write `fn (n: Int) ->`");
+}
+
+#[test]
+fn typed_parameter_list_with_no_parentheses_gives_one_error() {
+    let result = parse_failing(
+        "
+        def run
+          f = fn a: Int, f: (Int -> Int) ->
+            f(a)
+          end
+        end
+        ",
+    );
+    assert_eq!(
+        error_messages(&result),
+        vec!["a closure parameter with a type takes parentheses"],
+    );
+    assert_hint_contains(&result, "write `fn (a: Int, f: (Int -> Int)) ->`");
+}
+
+#[test]
+fn partly_typed_list_in_a_block_closure_gives_one_error() {
+    let result = parse_failing(
+        "
+        def run
+          f = fn (a: Int, b) ->
+            a + b
+          end
+        end
+        ",
+    );
+    assert_eq!(
+        error_messages(&result),
+        vec!["closure parameters are all typed or all untyped"],
+    );
+    assert_hint_contains(&result, "as in `(a: Int, b: Int)`, or none, as in `(a, b)`");
+}
+
+#[test]
+fn partly_typed_list_in_the_old_head_gives_one_error() {
+    let result = parse_failing(
+        "
+        def run
+          f = fn (a, b: Int) -> Int a + b end
+        end
+        ",
+    );
+    assert_eq!(
+        error_messages(&result),
+        vec!["closure parameters are all typed or all untyped"],
+    );
+}
+
+#[test]
+fn partly_typed_list_with_a_wildcard_gives_one_error() {
+    let result = parse_failing(
+        "
+        def run
+          f = fn (n: Int, _) ->
+            n
+          end
+        end
+        ",
+    );
+    assert_eq!(
+        error_messages(&result),
+        vec!["closure parameters are all typed or all untyped"],
+    );
 }
 
 #[test]

@@ -795,7 +795,15 @@ impl<'a> Printer<'a> {
                 }
                 self.header(&header, *span);
             }
-            ClosureParam::Wildcard { span, .. } => self.header("Wildcard", *span),
+            ClosureParam::Wildcard {
+                span, type_expr, ..
+            } => {
+                let mut header = String::from("Wildcard");
+                if let Some(ty) = type_expr {
+                    let _ = write!(header, ": {}", type_expr_inline(ty));
+                }
+                self.header(&header, *span);
+            }
         }
     }
 
