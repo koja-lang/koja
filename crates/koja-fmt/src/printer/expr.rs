@@ -59,8 +59,7 @@ impl Printer {
                 match data {
                     EnumConstructionData::Unit => text(prefix),
                     EnumConstructionData::Tuple(exprs) => {
-                        let elems: Vec<Doc> =
-                            exprs.iter().map(|e| self.call_arg_to_doc(e)).collect();
+                        let elems: Vec<Doc> = exprs.iter().map(|e| self.expr_to_doc(e)).collect();
                         concat(vec![
                             text(prefix),
                             text("("),
@@ -492,9 +491,9 @@ impl Printer {
         }
     }
 
-    /// The value of a call argument or of a tuple variant argument. It
-    /// is the one place that takes a short closure, so a block closure
-    /// with one expression prints as a short closure here.
+    /// The value of a call argument. It is the one place that takes a
+    /// short closure, so a block closure with one expression prints as
+    /// a short closure here.
     fn call_arg_to_doc(&mut self, value: &Expr) -> Doc {
         match self.short_closure_in_call_arg(value) {
             Some((params, body)) => self.short_closure_to_doc(params, body),

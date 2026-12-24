@@ -12,7 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A block closure has a head that ends with an arrow, as in `fn x -> x + 1 end`. One parameter with no type takes no parentheses. A parameter with a type, or more than one parameter, takes parentheses, as in `fn (a: Int, b: Int) ->`. A closure with no parameters is `fn -> 42 end`. A parameter with no type takes its type from the place the closure goes, such as a call argument. `koja format` prints a block closure that states no return type with this head.
 - A function body can start with a closure, as in `def adder(n: Int) -> (Int -> Int)` with the body `fn x -> x + n end`.
 - A function type takes an error type after `!`, as a function signature does. `(String -> Int ! ParseError)` is the same type as `(String -> Result<Int, ParseError>)`. With no return type before the `!`, the success type is unit, as in `(String -> ! WriteError)`.
-- A short closure is valid as an argument of a tuple variant, as in `fallback: Option<(Int -> Int)> = Option.Some(x -> x + 1)`. A field of a struct variant takes a block closure.
 - The `_` parameter of a closure takes a type, as in `list.reduce(0, (acc: Int, _: Int) -> acc + 1)` and `fn (_: Int) -> 0 end`.
 
 ### Changed

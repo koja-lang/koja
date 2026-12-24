@@ -73,10 +73,9 @@ violation of any rule is a bug, never a judgment call.
   keeps them, as in `fn (a, b) ->`.
 - A block closure in a call argument prints as a short closure when its
   body is one expression, so `items.map(fn x -> x + 1 end)` becomes
-  `items.map(x -> x + 1)`. An argument of a tuple variant counts as a
-  call argument. The block form stays when the closure has a return
-  type, a comment, or a body that is a block, a heredoc, `fail`, or
-  `assert`.
+  `items.map(x -> x + 1)`. The block form stays when the closure has a
+  return type, a comment, or a body that is a block, a heredoc, `fail`,
+  or `assert`.
 - A block closure with one statement stays on one line when it fits, as
   in `add = fn (a, b) -> a + b end`. A head in parentheses has one limit.
   When the body starts with a type name or `(`, the arrow ends the line

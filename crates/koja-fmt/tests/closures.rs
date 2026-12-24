@@ -597,20 +597,6 @@ fn block_closure_with_the_old_head_in_a_call_argument_prints_short() {
 }
 
 #[test]
-fn block_closure_with_one_expression_in_a_tuple_variant_prints_short() {
-    assert_fmt_script(
-        "
-        each = Hook.Each(fn x -> x + 1 end)
-        both = Hook.Both(fn x -> x * 2 end, 5)
-        ",
-        "
-        each = Hook.Each(x -> x + 1)
-        both = Hook.Both(x -> x * 2, 5)
-        ",
-    );
-}
-
-#[test]
 fn block_closures_in_a_method_chain_print_short() {
     assert_fmt_script(
         "
@@ -722,6 +708,8 @@ fn block_closure_outside_a_call_argument_stays() {
     assert_unchanged_script("in_list = [fn x -> x + 1 end]");
     assert_unchanged_script("in_field = Point{f: fn x -> x + 1 end}");
     assert_unchanged_script("in_variant_field = Shape.Circle{f: fn x -> x + 1 end}");
+    assert_unchanged_script("in_variant = Hook.Each(fn x -> x + 1 end)");
+    assert_unchanged_script("in_variant_list = Hook.Both(fn x -> x * 2 end, 5)");
     assert_unchanged_script("in_group = (fn x -> x + 1 end)");
     assert_unchanged_script("in_ternary = flag ? fn x -> x + 1 end : fn x -> x end");
 }

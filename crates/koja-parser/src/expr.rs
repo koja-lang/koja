@@ -85,9 +85,9 @@ impl Parser {
         self.parse_expr_bp_with_short_closure(min_bp, false)
     }
 
-    /// Parses one argument of a call or of a tuple variant. It is the
-    /// one place that takes a short closure.
-    pub(crate) fn parse_call_arg_expr(&mut self) -> Expr {
+    /// Parses one argument of a call. It is the one place that takes a
+    /// short closure.
+    fn parse_call_arg_expr(&mut self) -> Expr {
         self.parse_expr_bp_with_short_closure(0, true)
     }
 

@@ -24,20 +24,6 @@ def fold(a: Int, b: Int, f: (Int, Int -> Int)) -> Int
   f(a, b)
 end
 
-enum Hook
-  Each((Int -> Int))
-  Both((Int -> Int), Int)
-  None
-end
-
-def fire(hook: Hook, x: Int) -> Int
-  match hook
-    Hook.Each(f) -> f(x)
-    Hook.Both(f, n) -> f(x) + n
-    Hook.None -> x
-  end
-end
-
 # basic short closure passed inline to a typed function
 apply(5, x -> x * 2).print()
 
@@ -105,21 +91,6 @@ pick(9, (_: Int) -> 0).print()
 ignore = fn (_: Int) -> 3 end
 
 pick(9, ignore).print()
-
-# short closure in a tuple variant
-fire(Hook.Each(x -> x + 1), 1).print()
-fire(Hook.Both(x -> x * 2, 5), 1).print()
-fire(Hook.None, 1).print()
-
-# short closure in a generic variant, typed by the binding
-kept: Option<(Int -> Int)> = Option.Some(x -> x + 100)
-kept_step = kept.or(x -> x)
-kept_step(1).print()
-
-# typed parameter in a generic variant, which gives no type
-typed = Option.Some((x: Int) -> x + 1000)
-typed_step = typed.or(x -> x)
-typed_step(1).print()
 
 # closure_pattern_locals
 

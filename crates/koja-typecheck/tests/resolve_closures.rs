@@ -7,7 +7,7 @@
 //! capture of outer locals, nested closures, and "value-of-fn-type"
 //! storage in a local binding.
 
-use koja_ast::ast::{ClosureParam, EnumConstructionData, Expr, ExprKind, Statement};
+use koja_ast::ast::{ClosureParam, Expr, ExprKind, Statement};
 use koja_ast::coercion::Coercion;
 use koja_ast::identifier::{AnonymousKind, Resolution, ResolvedType};
 use koja_ast::util::dedent;
@@ -317,87 +317,23 @@ fn block_closure_with_a_bare_name_against_a_thunk_slot_reports_count() {
     );
 }
 
-/// The value that the last statement of the script assigns.
-fn last_assigned_value(checked: &CheckedProgram) -> &Expr {
-    let Some(Statement::Assignment { value, .. }) = script_body(checked).last() else {
-        panic!("expected the script to end with an assignment");
-    };
-    value
-}
-
-/// The first argument of the tuple variant that the last statement of
-/// the script assigns.
-fn last_assigned_variant_argument(checked: &CheckedProgram) -> &Expr {
-    let value = last_assigned_value(checked);
-    let ExprKind::EnumConstruction {
-        data: EnumConstructionData::Tuple(args),
-        ..
-    } = &value.kind
-    else {
-        panic!("expected a tuple variant, got {:?}", value.kind);
-    };
-    &args[0]
-}
-
 #[test]
-fn short_closure_in_a_tuple_variant_takes_its_type_from_the_payload() {
+fn typed_wildcard_in_a_generic_call_argument_needs_no_slot() {
     let source = "
-        enum Hook
-          Each((Int -> String))
-          None
+        def hold<T>(value: T) -> T
+          value
         end
 
-        hook = Hook.Each(x -> \"#{x}\")
+        def make -> (String, Int -> Int)
+          hold((_: String, y: Int) -> y)
+        end
         ";
 
     let checked = typecheck(&dedent(source));
     let int = global_leaf(&checked, "Int");
     let string = global_leaf(&checked, "String");
     assert_eq!(
-        last_assigned_variant_argument(&checked).resolution,
-        fn_type(vec![int], string)
-    );
-}
-
-#[test]
-fn short_closure_in_a_generic_variant_takes_its_type_from_the_binding() {
-    let source = "
-        kept: Option<(Int -> Int)> = Option.Some(x -> x + 100)
-        ";
-
-    let checked = typecheck(&dedent(source));
-    let int = global_leaf(&checked, "Int");
-    assert_eq!(
-        last_assigned_variant_argument(&checked).resolution,
-        fn_type(vec![int.clone()], int)
-    );
-}
-
-#[test]
-fn short_closure_with_a_typed_list_in_a_generic_variant_needs_no_slot() {
-    let source = "
-        add = Option.Some((a: Int, b: Int) -> a + b)
-        ";
-
-    let checked = typecheck(&dedent(source));
-    let int = global_leaf(&checked, "Int");
-    assert_eq!(
-        last_assigned_variant_argument(&checked).resolution,
-        fn_type(vec![int.clone(), int.clone()], int)
-    );
-}
-
-#[test]
-fn typed_wildcard_in_a_generic_variant_needs_no_slot() {
-    let source = "
-        second = Option.Some((_: String, y: Int) -> y)
-        ";
-
-    let checked = typecheck(&dedent(source));
-    let int = global_leaf(&checked, "Int");
-    let string = global_leaf(&checked, "String");
-    assert_eq!(
-        last_assigned_variant_argument(&checked).resolution,
+        first_argument_of_make(&checked).resolution,
         fn_type(vec![string, int.clone()], int)
     );
 }
@@ -435,9 +371,9 @@ fn typed_wildcard_is_checked_against_its_slot() {
 }
 
 #[test]
-fn short_closure_with_a_bare_name_in_a_generic_variant_needs_a_type() {
+fn block_closure_with_a_bare_name_and_no_slot_needs_a_type() {
     let source = "
-        double = Option.Some(x -> x * 2)
+        double = fn x -> x * 2 end
         ";
 
     let failure = typecheck_fail(&dedent(source));

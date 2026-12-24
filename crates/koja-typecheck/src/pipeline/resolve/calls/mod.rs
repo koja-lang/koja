@@ -52,7 +52,7 @@ use super::coercion::{check_compatible_stamping, mismatch_message};
 use super::ctx::{BoundContext, Callee, Resolver};
 use super::expr::resolve_expr_with_expected;
 use super::inference::{
-    PhantomContext, fill_from_expected, finalize_inference, infer_expected_first,
+    PhantomContext, fill_from_expected, finalize_inference, infer_expected_first, substitute_return,
 };
 use super::paths::{PackageMember, lookup_package_member};
 use super::process::check_monitor_call_site;
@@ -767,7 +767,7 @@ fn infer_call_type_args(
             ty: substitute(&p.ty, &subst, ctx.registry),
         })
         .collect();
-    let substituted_return = substitute(&sig.return_type, &subst, ctx.registry);
+    let substituted_return = substitute_return(&sig.return_type, &subst, ctx.registry);
     *out_type_args = subst.args(callee.id);
     (substituted_params, substituted_return)
 }

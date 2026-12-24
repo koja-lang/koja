@@ -450,16 +450,13 @@ Task.async(() -> compute())
 assert Test.crashes(() -> list.get(5).unwrap())
 ```
 
-Both positional and named arguments accept the short form, including arguments to generic functions. An argument of a tuple variant counts as a call argument:
-
-```koja
-fallback: Option<(Int -> Int)> = Option.Some(x -> x + 1)
-```
+Both positional and named arguments accept the short form, including arguments to generic functions.
 
 Use the block form outside a call argument, or when the closure needs more than one statement. A short closure in any other place is a compile error:
 
 ```koja
 double: (Int -> Int) = fn x -> x * 2 end
+
 hooks = Hooks{each: fn x -> x + 1 end}
 ```
 

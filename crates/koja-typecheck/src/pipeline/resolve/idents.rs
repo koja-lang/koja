@@ -37,7 +37,12 @@ pub(super) fn resolve_ident(
 ) -> ResolvedType {
     if let Some((local_id, ty)) = resolver.scope.lookup(name) {
         *resolution = Resolution::Local(local_id);
-        return ty.clone();
+        // A local whose type is a hole has no type to read. The call
+        // or the pattern that left the hole reports the error.
+        return match ty {
+            ResolvedType::Unresolved => ResolvedType::Failed,
+            ty => ty.clone(),
+        };
     }
     let global_id =
         alias_target(name, resolver).unwrap_or_else(|| Identifier::single(resolver.package, name));

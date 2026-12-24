@@ -424,6 +424,16 @@ fn short_closure_in_a_struct_variant_field_gives_one_error() {
 }
 
 #[test]
+fn short_closure_in_a_tuple_variant_argument_gives_one_error() {
+    let result = parse_failing_script("hook = Hook.Each(x -> x + 1)");
+    assert_short_closure_outside_call(&result, &["fn x ->"]);
+    let result = parse_failing_script("hook = Hook.Both((a, b) -> a + b, 5)");
+    assert_short_closure_outside_call(&result, &["fn (a, b) ->"]);
+    let result = parse_failing_script("hook = Hooks.Hook.Each(_ -> 0)");
+    assert_short_closure_outside_call(&result, &["fn _ ->"]);
+}
+
+#[test]
 fn short_closure_after_return_gives_one_error() {
     let result = parse_failing(
         "

@@ -336,13 +336,9 @@ field_init = IDENT , ":" , expr ;
 
 enum_construction = named_type , "." , TYPE_IDENT                     (* unit *)
                   | named_type , "." , TYPE_IDENT ,
-                    "(" , variant_arg , { "," , variant_arg } , ")"   (* tuple *)
+                    "(" , expr , { "," , expr } , ")"                 (* tuple *)
                   | named_type , "." , TYPE_IDENT ,
                     "{" , [ field_init , { "," , field_init } ] , "}" ; (* struct *)
-
-(* An argument of a tuple variant takes a short closure, like a call
-   argument. A field of a struct variant does not. *)
-variant_arg = short_closure | expr ;
 
 
 (* ========================================================================== *)
@@ -363,9 +359,8 @@ closure_params = closure_param , { "," , closure_param } ;
 closure_param = IDENT , [ ":" , type_expr ]
               | "_" , [ ":" , type_expr ] ;
 
-(* Short arrow closure. It is valid only as a call argument or as an
-   argument of a tuple variant. `()` is a thunk. A parameter with a type
-   needs the parens. *)
+(* Short arrow closure. It is valid only as a call argument. `()` is a
+   thunk. A parameter with a type needs the parens. *)
 short_closure = ( IDENT | "_" | "(" , [ closure_params ] , ")" ) , "->" , expr ;
 
 function_reference = "&" , function_ref_path , "/" , INT_LIT ;

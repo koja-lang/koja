@@ -37,8 +37,7 @@ type. A declaration starts with `def`, and `fn` is only a closure.
   place the closure goes gives it.
 - A closure that uses `try` or `fail` has an error channel. The body
   gives the error type by the same rule.
-- An argument of a tuple variant counts as a call argument. In every
-  other place a closure takes the full form.
+- In every place but a call argument, a closure takes the full form.
 - A `rescue` handler takes a block that closes with `end`.
 - A function type is written `(A -> B)`, with the parentheses around the
   whole type. It can carry `!`, as in `(A -> B ! E)`. The type
@@ -192,10 +191,8 @@ safe = ids.map(id -> fetch(id).map(issue -> issue.title).or("missing"))
 This is the short closure of today. Its body does not change. The
 expression can wrap onto the next line after the arrow, as it can today.
 
-A bare closure is valid only as a call argument. An argument of a tuple
-variant counts as one, as in `Option.Some(x -> x + 1)`. A field of a
-struct variant does not. In every other place a closure takes the full
-form:
+A bare closure is valid only as a call argument. In every other place a
+closure takes the full form:
 
 ```koja
 commands = [
@@ -1075,8 +1072,7 @@ The compiler work, as far as it is known:
 
 - The lexer gets `def`, and the parser reads it at every declaration
   site. The formatter, the diagnostics, hover, and `koja doc` print it.
-- The parser accepts a bare closure as an argument of a tuple variant.
-  The error for a bare closure outside a call argument shows the full
+- The error for a bare closure outside a call argument shows the full
   form.
 - The parser reads `fn params -> body end` with the parameter rule. A
   declaration starts with `def`, so a function body can start with a

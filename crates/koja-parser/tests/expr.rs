@@ -13,8 +13,7 @@
 //!   `expr rescue e -> handler`
 
 use koja_ast::ast::{
-    BinOp, ClosureParam, EnumConstructionData, Expr, ExprKind, Item, Literal, Statement, TypeExpr,
-    UnaryOp,
+    BinOp, ClosureParam, Expr, ExprKind, Item, Literal, Statement, TypeExpr, UnaryOp,
 };
 use koja_ast::identifier::Resolution;
 
@@ -441,24 +440,7 @@ fn parenthesized_tuple_argument_stays_a_tuple() {
     assert!(matches!(expr.kind, ExprKind::Tuple { .. }));
 }
 
-// ---- Short closures in a named argument and in a tuple variant ----
-
-fn is_short_closure(expr: &Expr) -> bool {
-    matches!(expr.kind, ExprKind::ShortClosure { .. })
-}
-
-/// The arguments of the tuple variant that `source` constructs.
-fn tuple_variant_arguments(source: &str) -> Vec<Expr> {
-    let expr = first_script_expr(source);
-    let ExprKind::EnumConstruction {
-        data: EnumConstructionData::Tuple(args),
-        ..
-    } = expr.kind
-    else {
-        panic!("expected a tuple variant, got {expr:?}");
-    };
-    args
-}
+// ---- Short closures in a named argument ----
 
 #[test]
 fn short_closure_is_a_named_argument() {
@@ -468,29 +450,7 @@ fn short_closure_is_a_named_argument() {
     };
     assert_eq!(args.len(), 2);
     assert_eq!(args[1].name.as_deref(), Some("f"));
-    assert!(is_short_closure(&args[1].value));
-}
-
-#[test]
-fn short_closure_is_a_tuple_variant_argument() {
-    let args = tuple_variant_arguments("Option.Some(x -> x + 1)");
-    assert_eq!(args.len(), 1);
-    assert!(is_short_closure(&args[0]));
-}
-
-#[test]
-fn short_closure_with_a_list_is_a_tuple_variant_argument() {
-    let args = tuple_variant_arguments("Hook.Both((a, b) -> a + b, 5)");
-    assert_eq!(args.len(), 2);
-    assert!(is_short_closure(&args[0]));
-    assert!(!is_short_closure(&args[1]));
-}
-
-#[test]
-fn short_closure_is_an_argument_of_a_variant_with_a_package_path() {
-    let args = tuple_variant_arguments("Hooks.Hook.Each(_ -> 0)");
-    assert_eq!(args.len(), 1);
-    assert!(is_short_closure(&args[0]));
+    assert!(matches!(args[1].value.kind, ExprKind::ShortClosure { .. }));
 }
 
 #[test]
