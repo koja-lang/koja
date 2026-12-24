@@ -142,12 +142,10 @@ impl Printer {
         }
         match &expr.kind {
             ExprKind::Binary { right, .. } => self.forces_assignment_break(right),
-            ExprKind::Call { args, .. } => {
-                args.iter().any(|a| self.forces_assignment_break(&a.value))
-            }
+            ExprKind::Call { args, .. } => args.iter().any(|a| self.arg_forces_break(&a.value)),
             ExprKind::MethodCall { receiver, args, .. } => {
                 self.forces_assignment_break(receiver)
-                    || args.iter().any(|a| self.forces_assignment_break(&a.value))
+                    || args.iter().any(|a| self.arg_forces_break(&a.value))
             }
             ExprKind::Ternary {
                 condition,
@@ -160,6 +158,12 @@ impl Printer {
             }
             _ => false,
         }
+    }
+
+    /// [`Printer::forces_assignment_break`] for a call argument. A block
+    /// closure that prints as a short closure there is not a block.
+    fn arg_forces_break(&self, value: &Expr) -> bool {
+        self.short_closure_in_call_arg(value).is_none() && self.forces_assignment_break(value)
     }
 }
 

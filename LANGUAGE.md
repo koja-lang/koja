@@ -381,10 +381,13 @@ A block closure is `fn params -> body end`. The arrow ends the head, and the bod
 ```koja
 double: (Int32 -> Int32) = fn x -> x * 2 end
 
-add =
-  fn (a: Int32, b: Int32) ->
+add = fn (a: Int32, b: Int32) -> a + b end
+
+scale =
+  fn (n: Int32) ->
+    doubled = n * 2
     # the last expression is the return value
-    a + b
+    doubled + 1
   end
 ```
 
@@ -418,7 +421,7 @@ measure = fn (data: String) -> Int data.length() end
 
 ### Short Closures
 
-Short closures use `param -> expr` syntax as direct call arguments, with parameter types inferred from the call:
+A short closure is `param -> expr`. It is valid only as a call argument, and the call gives the parameter types:
 
 ```koja
 option.map(x -> x + 1)
@@ -432,11 +435,12 @@ A closure with more than one parameter puts the parameters in parentheses:
 list.reduce(0, (acc, x) -> acc + x)
 ```
 
-A parameter in parentheses can carry a type. Add one when the call does not give the type:
+A parameter in parentheses can carry a type. Add one when the call does not give the type. The parameters of one list are all typed or all untyped, and `_` can carry a type too:
 
 ```koja
 list.map((x: Int) -> x + 5)
-list.reduce(0, (acc: Int, x) -> acc + x)
+list.reduce(0, (acc: Int, x: Int) -> acc + x)
+list.reduce(0, (acc: Int, _: Int) -> acc + 1)
 ```
 
 A closure with no parameters writes `()` on the left of the arrow:
@@ -446,7 +450,15 @@ Task.async(() -> compute())
 assert Test.crashes(() -> list.get(5).unwrap())
 ```
 
-Both positional and named arguments accept the short form, including arguments to generic functions. Use the block form outside a call argument or when the closure needs more than one statement.
+Both positional and named arguments accept the short form, including arguments to generic functions.
+
+Use the block form outside a call argument, or when the closure needs more than one statement. A short closure in any other place is a compile error:
+
+```koja
+double: (Int -> Int) = fn x -> x * 2 end
+
+hooks = Hooks{each: fn x -> x + 1 end}
+```
 
 ### Capture Semantics
 

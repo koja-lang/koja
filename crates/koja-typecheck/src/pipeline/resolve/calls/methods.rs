@@ -14,7 +14,9 @@ use koja_ast::span::Span;
 
 use super::super::ctx::{BoundContext, Callee, Resolver};
 use super::super::expr::resolve_expr;
-use super::super::inference::{PhantomContext, finalize_inference, infer_expected_first};
+use super::super::inference::{
+    PhantomContext, finalize_inference, infer_expected_first, substitute_return,
+};
 use super::super::paths::static_dotted_path;
 use super::super::types::{lookup_type, peel_alias};
 use super::structural::StructuralShape;
@@ -354,7 +356,7 @@ pub(super) fn infer_method_call_type_args(
             ty: substitute(&p.ty, &subst, ctx.registry),
         })
         .collect();
-    let substituted_return = substitute(&sig.return_type, &subst, ctx.registry);
+    let substituted_return = substitute_return(&sig.return_type, &subst, ctx.registry);
     *outputs.method_type_args = subst.args(method.id);
     *outputs.receiver_type_args = subst.args(receiver.id);
     (substituted_params, substituted_return)

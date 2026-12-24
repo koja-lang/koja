@@ -45,7 +45,13 @@ fn zero_param_short_closure_round_trips() {
 #[test]
 fn short_closure_param_list_keeps_parens() {
     assert_unchanged_script("total = items.reduce(0, (acc, x) -> acc + x)");
-    assert_unchanged_script("total = fold(items, (acc: Int, _) -> acc + 1)");
+    assert_unchanged_script("total = fold(items, (acc: Int, _: Int) -> acc + 1)");
+}
+
+#[test]
+fn typed_wildcard_keeps_its_type_and_its_parens() {
+    assert_unchanged_script("zero = items.map((_: Int) -> 0)");
+    assert_unchanged_script("zero = fn (_: Int) -> 0 end");
 }
 
 #[test]
@@ -354,7 +360,6 @@ fn new_head_with_no_parentheses_round_trips() {
     assert_unchanged_script("g = fn x -> x + 1 end");
     assert_unchanged_script("h = fn _ -> 0 end");
     assert_unchanged_script("pair = fn x -> (x, x) end");
-    assert_unchanged_script("doubled = nums.map(fn n -> compute(n) end)");
 }
 
 #[test]
@@ -377,36 +382,112 @@ fn new_head_drops_parentheses_it_does_not_need() {
 }
 
 #[test]
-fn new_head_with_parentheses_ends_the_line_with_the_arrow() {
-    // A type, or a second parameter, keeps the parentheses. On one
-    // line, the body could read as the return type of the old head.
+fn new_head_with_parentheses_stays_on_one_line() {
+    // A type, or a second parameter, keeps the parentheses.
     assert_fmt_script(
         "
         add = fn (a: Int, b: Int) a + b end
         ",
         "
-        add =
-          fn (a: Int, b: Int) ->
-            a + b
-          end
+        add = fn (a: Int, b: Int) -> a + b end
         ",
     );
     assert_fmt_script(
         "
-        swap = fn (a, b) -> a + b end
+        typed =
+          fn (n: Int) ->
+            n + 1
+          end
         ",
         "
-        swap =
+        typed = fn (n: Int) -> n + 1 end
+        ",
+    );
+    assert_unchanged_script("sum = fn (a, b) -> a + b end");
+    assert_unchanged_script("pair = fn (a, b) -> [a, b] end");
+    assert_unchanged_script("diff = fn (a, b) -> -a + b end");
+    assert_unchanged_script("text = fn (a, b) -> \"#{a} #{b}\" end");
+    assert_unchanged_script("most = fn (a, b) -> a.max(b) end");
+    assert_unchanged_script("pick = fn (a, b) -> a > b ? a : b end");
+    assert_unchanged_script("keep = fn (a, b) -> total = a + b end");
+}
+
+#[test]
+fn new_head_with_parentheses_ends_the_line_before_a_type_name() {
+    // On one line, the body would read as the return type of the old
+    // head.
+    assert_unchanged_script(
+        "
+        point =
           fn (a, b) ->
-            a + b
+            Point{x: a, y: b}
           end
         ",
     );
     assert_unchanged_script(
         "
-        typed =
-          fn (n: Int) ->
-            n + 1
+        some =
+          fn (a, b) ->
+            Option.Some(a + b)
+          end
+        ",
+    );
+    assert_unchanged_script(
+        "
+        most =
+          fn (a, b) ->
+            Math.max(a, b) > 3 ? a : b
+          end
+        ",
+    );
+}
+
+#[test]
+fn new_head_with_parentheses_ends_the_line_before_a_parenthesis() {
+    assert_unchanged_script(
+        "
+        pair =
+          fn (a, b) ->
+            (a, b)
+          end
+        ",
+    );
+    assert_unchanged_script(
+        "
+        twice =
+          fn (a, b) ->
+            (a + b) * 2
+          end
+        ",
+    );
+    assert_unchanged_script(
+        "
+        unit =
+          fn (a, b) ->
+            ()
+          end
+        ",
+    );
+    assert_unchanged_script(
+        "
+        parts =
+          fn (a, b) ->
+            (x, y) = split(a, b)
+          end
+        ",
+    );
+}
+
+#[test]
+fn long_new_head_with_parentheses_breaks_after_the_arrow() {
+    assert_fmt_script(
+        "
+        scale = fn (input_value, scaling_factor) -> input_value * scaling_factor + another_rather_long_offset_name end
+        ",
+        "
+        scale =
+          fn (input_value, scaling_factor) ->
+            input_value * scaling_factor + another_rather_long_offset_name
           end
         ",
     );
@@ -443,12 +524,221 @@ fn new_head_with_statements_takes_the_broken_layout() {
 fn sole_new_head_closure_arg_hugs_the_call() {
     assert_fmt_script(
         "
-        run(fn (a: Int, b: Int) a + b end)
+        run(fn (a: Int, b: Int)
+          sum = a + b
+          sum * 2
+        end)
         ",
         "
         run(fn (a: Int, b: Int) ->
-          a + b
+          sum = a + b
+          sum * 2
         end)
+        ",
+    );
+}
+
+#[test]
+fn block_closure_with_one_expression_in_a_call_argument_prints_short() {
+    assert_fmt_script(
+        "
+        titles = issues.map(fn issue -> issue.title end)
+        doubled = apply(5, fn x -> x * 2 end)
+        named = run(job: fn n -> n + 1 end)
+        ",
+        "
+        titles = issues.map(issue -> issue.title)
+        doubled = apply(5, x -> x * 2)
+        named = run(job: n -> n + 1)
+        ",
+    );
+}
+
+#[test]
+fn block_closure_in_a_call_argument_keeps_the_parentheses_it_needs() {
+    assert_fmt_script(
+        "
+        seven = run(fn -> 7 end)
+        typed = run(fn (a: Int, b: Int) -> a + b end)
+        total = items.reduce(0, fn (acc, x) -> acc + x end)
+        ",
+        "
+        seven = run(() -> 7)
+        typed = run((a: Int, b: Int) -> a + b)
+        total = items.reduce(0, (acc, x) -> acc + x)
+        ",
+    );
+}
+
+#[test]
+fn block_closure_written_across_lines_in_a_call_argument_prints_short() {
+    assert_fmt_script(
+        "
+        names = items.map(fn item ->
+          item.name
+        end)
+        ",
+        "
+        names = items.map(item -> item.name)
+        ",
+    );
+}
+
+#[test]
+fn block_closure_with_the_old_head_in_a_call_argument_prints_short() {
+    assert_fmt_script(
+        "
+        sum = run(fn (a: Int, b: Int) a + b end)
+        ",
+        "
+        sum = run((a: Int, b: Int) -> a + b)
+        ",
+    );
+}
+
+#[test]
+fn block_closures_in_a_method_chain_print_short() {
+    assert_fmt_script(
+        "
+        sum = items.map(fn x -> x + 1 end).filter(fn x -> x > 2 end)
+        ",
+        "
+        sum = items.map(x -> x + 1).filter(x -> x > 2)
+        ",
+    );
+}
+
+#[test]
+fn short_closure_from_a_block_closure_is_stable() {
+    let once = fmt_script("run(fn (a, b) ->\n  a + b\nend)\n");
+    assert_eq!(once, "run((a, b) -> a + b)\n");
+    assert_eq!(fmt_script(&once), once);
+}
+
+#[test]
+fn block_closure_with_a_return_type_in_a_call_argument_stays() {
+    assert_unchanged_script("next = run(fn (x: Int) -> Int x + 1 end)");
+}
+
+#[test]
+fn block_closure_with_statements_in_a_call_argument_stays() {
+    assert_unchanged_script(
+        "
+        run(fn x ->
+          y = x + 1
+          y * 2
+        end)
+        ",
+    );
+    assert_unchanged_script("run(fn x -> total = x end)");
+}
+
+#[test]
+fn block_closure_with_a_block_body_in_a_call_argument_stays() {
+    assert_unchanged_script(
+        r#"
+        run(fn x ->
+          match x
+            1 -> "a"
+            _ -> "b"
+          end
+        end)
+        "#,
+    );
+    assert_unchanged_script(
+        r#"
+        run(fn ->
+          """
+          text
+          """
+        end)
+        "#,
+    );
+}
+
+#[test]
+fn block_closure_with_a_statement_keyword_in_a_call_argument_stays() {
+    // `fail` and `assert` are valid only as a statement. The body of a
+    // short closure is not a statement.
+    assert_unchanged_script(r#"run(fn x -> fail "no" end)"#);
+    assert_unchanged_script("check(fn x -> assert x > 0 end)");
+}
+
+#[test]
+fn block_closure_with_a_comment_in_a_call_argument_stays() {
+    assert_unchanged_script(
+        "
+        run(fn x ->
+          # note
+          x + 1
+        end)
+        ",
+    );
+    assert_unchanged_script(
+        "
+        run(fn x -> # note
+          x + 1
+        end)
+        ",
+    );
+    assert_unchanged_script(
+        "
+        run(fn x ->
+          x + 1 # note
+        end)
+        ",
+    );
+    assert_unchanged_script(
+        "
+        run(fn x ->
+          x + 1
+          # note
+        end)
+        ",
+    );
+}
+
+#[test]
+fn comment_after_the_call_does_not_keep_the_block_closure() {
+    assert_fmt_script("run(fn -> 7 end) # after", "run(() -> 7) # after");
+}
+
+#[test]
+fn block_closure_outside_a_call_argument_stays() {
+    assert_unchanged_script("in_list = [fn x -> x + 1 end]");
+    assert_unchanged_script("in_field = Point{f: fn x -> x + 1 end}");
+    assert_unchanged_script("in_variant_field = Shape.Circle{f: fn x -> x + 1 end}");
+    assert_unchanged_script("in_variant = Hook.Each(fn x -> x + 1 end)");
+    assert_unchanged_script("in_variant_list = Hook.Both(fn x -> x * 2 end, 5)");
+    assert_unchanged_script("in_group = (fn x -> x + 1 end)");
+    assert_unchanged_script("in_ternary = flag ? fn x -> x + 1 end : fn x -> x end");
+}
+
+#[test]
+fn block_closure_in_the_body_of_a_short_closure_stays() {
+    assert_unchanged_script("curried = f(a -> fn b -> a + b end)");
+    assert_unchanged_script(
+        "
+        curried =
+          f(fn a ->
+            fn b -> a + b end
+          end)
+        ",
+    );
+}
+
+#[test]
+fn long_short_closure_from_a_block_closure_breaks_like_a_short_closure() {
+    assert_fmt_script(
+        "
+        each(fn item -> do_something_rather_long_with(item, and_another_argument, and_more_again) end)
+        ",
+        "
+        each(item -> do_something_rather_long_with(
+          item,
+          and_another_argument,
+          and_more_again,
+        ))
         ",
     );
 }

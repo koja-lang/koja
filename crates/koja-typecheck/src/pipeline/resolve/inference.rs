@@ -25,7 +25,7 @@ use koja_ast::span::Span;
 
 use super::ctx::{BoundContext, Callee};
 use super::types::{peel_alias, verify_bounds};
-use crate::pipeline::unify::{Conflict, Substitution, unify_into};
+use crate::pipeline::unify::{Conflict, Substitution, substitute, unify_into};
 use crate::registry::GlobalRegistry;
 
 /// Where the inference is happening, used to shape the
@@ -289,6 +289,22 @@ pub(super) fn finalize_inference(
             ));
         }
         verify_bounds(*callee, subst, span, ctx, diagnostics);
+    }
+}
+
+/// The return type of a generic call after [`finalize_inference`].
+/// A return type that is one empty slot, as in `def hold<T>(value: T)
+/// -> T`, gives [`ResolvedType::Failed`], because
+/// [`finalize_inference`] has reported that slot. A hole inside a
+/// type stays, as in `Option<?>`.
+pub(super) fn substitute_return(
+    return_type: &ResolvedType,
+    subst: &Substitution,
+    registry: &GlobalRegistry,
+) -> ResolvedType {
+    match substitute(return_type, subst, registry) {
+        ResolvedType::Unresolved => ResolvedType::Failed,
+        ty => ty,
     }
 }
 

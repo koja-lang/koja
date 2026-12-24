@@ -27,6 +27,9 @@ const CLOSURE_HEAD_HINT: &str = "a closure head is `fn x ->`, `fn ->`, or `fn (a
 const CLOSURE_PARAM_HINT: &str = "a closure parameter is a name (`x` or `x: Int`) or `_`. \
      Destructuring patterns are not valid here";
 
+const CLOSURE_PARAM_TYPES_HINT: &str = "give every parameter a type, as in `(a: Int, b: Int)`, \
+     or none, as in `(a, b)`";
+
 impl Parser {
     pub(crate) fn parse_closure_expr(&mut self) -> Expr {
         let start = self.current_span();
@@ -57,9 +60,13 @@ impl Parser {
     /// as in `fn (n: Int) -> Int`. Any other head is new, and its body
     /// starts after the arrow.
     fn parse_paren_closure_head(&mut self) -> (Vec<ClosureParam>, Option<TypeExpr>) {
-        self.advance(); // (
+        let open = self.advance(); // (
+        let errors_before = self.errors.len();
         let params = self.comma_separated(&TokenKind::RParen, Self::parse_closure_param);
         self.expect(&TokenKind::RParen);
+        if self.errors.len() == errors_before {
+            self.check_closure_param_types(&params, self.span_from(open.span));
+        }
 
         let Some(arrow) = self.eat(&TokenKind::Arrow) else {
             return (params, None);
@@ -88,6 +95,11 @@ impl Parser {
     /// head is `->` alone, or one bare name or `_` and then `->`.
     fn parse_bare_closure_head(&mut self) -> Vec<ClosureParam> {
         let start = self.current_span();
+        if matches!(self.peek(), TokenKind::Ident(_))
+            && matches!(self.peek_nth(1), TokenKind::Colon)
+        {
+            return self.parse_typed_head_with_no_parens();
+        }
         let params = match self.peek().clone() {
             TokenKind::Ident(name) => {
                 self.advance();
@@ -101,6 +113,27 @@ impl Parser {
                 CLOSURE_HEAD_HINT.into(),
                 self.current_span(),
             );
+            self.skip_rest_of_closure_head();
+        }
+        params
+    }
+
+    /// Reports a typed parameter list that has no parentheses after
+    /// `fn`, as in `fn n: Int ->`, and reads it as the list. The hint
+    /// shows the list in parentheses.
+    fn parse_typed_head_with_no_parens(&mut self) -> Vec<ClosureParam> {
+        let start = self.current_span();
+        let mut params = vec![self.parse_closure_param()];
+        while self.eat(&TokenKind::Comma).is_some() {
+            params.push(self.parse_closure_param());
+        }
+        let list = self.span_from(start);
+        self.error_with_hint(
+            "a closure parameter with a type takes parentheses".into(),
+            format!("write `fn ({}) ->`", self.source_slice(list)),
+            list,
+        );
+        if self.eat(&TokenKind::Arrow).is_none() {
             self.skip_rest_of_closure_head();
         }
         params
@@ -123,18 +156,16 @@ impl Parser {
         match self.peek().clone() {
             TokenKind::Ident(name) if name == "_" => {
                 self.advance();
+                let type_expr = self.parse_closure_param_type();
                 ClosureParam::Wildcard {
                     local_id: None,
                     span: self.span_from(start),
+                    type_expr,
                 }
             }
             TokenKind::Ident(_) => {
                 let name = self.expect_name();
-                let type_expr = if self.eat(&TokenKind::Colon).is_some() {
-                    Some(self.parse_type_expr())
-                } else {
-                    None
-                };
+                let type_expr = self.parse_closure_param_type();
                 ClosureParam::Name {
                     local_id: None,
                     name,
@@ -153,9 +184,35 @@ impl Parser {
                 ClosureParam::Wildcard {
                     local_id: None,
                     span,
+                    type_expr: None,
                 }
             }
         }
+    }
+
+    /// Reads the type of a closure parameter, when a colon follows
+    /// the name or the `_`.
+    fn parse_closure_param_type(&mut self) -> Option<TypeExpr> {
+        self.eat(&TokenKind::Colon)?;
+        Some(self.parse_type_expr())
+    }
+
+    /// Reports a parameter list in which some parameters state a type
+    /// and some do not. `list` is the span of the list with its
+    /// parentheses.
+    fn check_closure_param_types(&mut self, params: &[ClosureParam], list: Span) {
+        let typed = params
+            .iter()
+            .filter(|param| param.type_expr().is_some())
+            .count();
+        if typed == 0 || typed == params.len() {
+            return;
+        }
+        self.error_with_hint(
+            "closure parameters are all typed or all untyped".into(),
+            CLOSURE_PARAM_TYPES_HINT.into(),
+            list,
+        );
     }
 
     /// The index of the `)` that closes a short closure parameter list
@@ -188,7 +245,9 @@ impl Parser {
     }
 
     /// Parses `(params) -> body`. The cursor is at `(`, and `close` is
-    /// the index from [`Parser::short_closure_params_end`].
+    /// the index from [`Parser::short_closure_params_end`]. `allowed`
+    /// is true in a call argument, the one place that takes a short
+    /// closure.
     pub(crate) fn parse_paren_short_closure(&mut self, close: usize, allowed: bool) -> Expr {
         let start = self.current_span();
         self.advance(); // (
@@ -210,11 +269,18 @@ impl Parser {
             self.pos = close;
         }
         self.advance(); // )
+        if self.errors.len() == errors_before {
+            self.check_closure_param_types(&params, self.span_from(start));
+        }
+        // One error is enough. A parameter list with an error does not
+        // get the call argument error too.
+        let allowed = allowed || self.errors.len() > errors_before;
         self.parse_short_closure_body(params, start, allowed)
     }
 
     /// Parses `-> body` after short closure parameters that begin at
-    /// `start`.
+    /// `start`. A short closure is valid only as a call argument, so
+    /// any other place passes `allowed` as false and gets one error.
     pub(crate) fn parse_short_closure_body(
         &mut self,
         params: Vec<ClosureParam>,
@@ -222,11 +288,7 @@ impl Parser {
         allowed: bool,
     ) -> Expr {
         if !allowed {
-            self.error_with_hint(
-                "short closures are only valid as call arguments".into(),
-                "use `fn (...) -> ... end` outside a call argument".into(),
-                self.current_span(),
-            );
+            self.report_short_closure_outside_call(&params, start);
         }
         self.advance(); // ->
         let body = self.parse_expr_bp(BP_ARROW);
@@ -238,6 +300,34 @@ impl Parser {
             },
             span,
         )
+    }
+
+    /// Reports a short closure that is not a call argument. The cursor
+    /// is at the arrow, and the parameters begin at `start`. The hint
+    /// shows the block closure head with the same parameters.
+    fn report_short_closure_outside_call(&mut self, params: &[ClosureParam], start: Span) {
+        let arrow = self.current_span();
+        let head = if params.is_empty() {
+            "fn ->".to_string()
+        } else {
+            let list = Span::new(start.start, arrow.start, start.file);
+            let words: Vec<&str> = self.source_slice(list).split_whitespace().collect();
+            format!("fn {} ->", words.join(" "))
+        };
+        self.error_with_hint(
+            "short closures are only valid as call arguments".into(),
+            format!("write `{head} ... end` here"),
+            start.to(arrow),
+        );
+    }
+
+    /// Whether a short closure starts at the cursor. This is a
+    /// parameter list in parentheses or one name, with an arrow after
+    /// it.
+    pub(crate) fn at_short_closure(&self) -> bool {
+        self.short_closure_params_end().is_some()
+            || matches!(self.peek(), TokenKind::Ident(_))
+                && matches!(self.peek_nth(1), TokenKind::Arrow)
     }
 
     /// Reads the expression before a short closure arrow as the one
@@ -255,6 +345,7 @@ impl Parser {
                 ClosureParam::Wildcard {
                     local_id: None,
                     span: expr.span,
+                    type_expr: None,
                 }
             }
         }
@@ -268,6 +359,7 @@ fn bare_closure_param(name: String, span: Span) -> ClosureParam {
         return ClosureParam::Wildcard {
             local_id: None,
             span,
+            type_expr: None,
         };
     }
     ClosureParam::Name {

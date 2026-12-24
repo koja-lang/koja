@@ -202,6 +202,10 @@ fn resolve_closure_param(
         ClosureParam::Name {
             type_expr: Some(type_expr),
             ..
+        }
+        | ClosureParam::Wildcard {
+            type_expr: Some(type_expr),
+            ..
         } => resolve_type_expr(
             type_expr,
             TypeParamScope::default(),
@@ -226,7 +230,9 @@ fn resolve_closure_param(
                 ResolvedType::Failed
             }
         },
-        ClosureParam::Wildcard { .. } => expected.cloned().unwrap_or(ResolvedType::Unresolved),
+        ClosureParam::Wildcard {
+            type_expr: None, ..
+        } => expected.cloned().unwrap_or(ResolvedType::Unresolved),
     }
 }
 

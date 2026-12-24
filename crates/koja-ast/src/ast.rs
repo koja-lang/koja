@@ -1085,14 +1085,26 @@ pub enum ClosureParam {
         span: Span,
         type_expr: Option<TypeExpr>,
     },
-    /// A wildcard parameter: `_`. `local_id` is `None` after parse.
-    /// Typecheck stamps a nameless slot id so IR lower can
-    /// emit the param the same way it emits a `Name` param, and the
-    /// body just never reads it.
+    /// A wildcard parameter with optional type: `_`, `_: Int`.
+    /// `local_id` is `None` after parse. Typecheck stamps a nameless
+    /// slot id so IR lower can emit the param the same way it emits a
+    /// `Name` param, and the body just never reads it.
     Wildcard {
         local_id: Option<LocalId>,
         span: Span,
+        type_expr: Option<TypeExpr>,
     },
+}
+
+impl ClosureParam {
+    /// The type the parameter states, if it states one.
+    pub fn type_expr(&self) -> Option<&TypeExpr> {
+        match self {
+            ClosureParam::Name { type_expr, .. } | ClosureParam::Wildcard { type_expr, .. } => {
+                type_expr.as_ref()
+            }
+        }
+    }
 }
 
 /// The data payload when constructing an enum variant value.

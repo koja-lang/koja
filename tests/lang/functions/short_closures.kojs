@@ -20,6 +20,10 @@ def pick<T>(x: T, f: (T -> T)) -> T
   f(x)
 end
 
+def fold(a: Int, b: Int, f: (Int, Int -> Int)) -> Int
+  f(a, b)
+end
+
 # basic short closure passed inline to a typed function
 apply(5, x -> x * 2).print()
 
@@ -78,6 +82,15 @@ narrow: List<Int32> = nums.map(x -> 1)
 narrow.print()
 mixed: List<Int | String> = nums.map(x -> x)
 mixed.print()
+
+# typed wildcard
+fold(1, 7, (_: Int, y: Int) -> y).print()
+pick(9, (_: Int) -> 0).print()
+
+# typed wildcard in a block closure
+ignore = fn (_: Int) -> 3 end
+
+pick(9, ignore).print()
 
 # closure_pattern_locals
 

@@ -160,26 +160,7 @@ impl Printer {
                 ]))
             }
             ExprKind::Self_ { .. } => text("self"),
-            ExprKind::ShortClosure { params, body } => {
-                let list = intersperse(
-                    params.iter().map(closure_param_to_doc).collect(),
-                    text(", "),
-                );
-                let params_doc = match params.as_slice() {
-                    [
-                        ClosureParam::Wildcard { .. }
-                        | ClosureParam::Name {
-                            type_expr: None, ..
-                        },
-                    ] => list,
-                    _ => concat(vec![text("("), list, text(")")]),
-                };
-                group(concat(vec![
-                    params_doc,
-                    text(" -> "),
-                    self.expr_to_doc(body),
-                ]))
-            }
+            ExprKind::ShortClosure { params, body } => self.short_closure_to_doc(params, body),
             ExprKind::Spawn { expr: inner } => {
                 concat(vec![text("spawn "), self.expr_to_doc(inner)])
             }
@@ -504,10 +485,49 @@ impl Printer {
             Some(name) => concat(vec![
                 text(name.clone()),
                 text(": "),
-                self.expr_to_doc(&arg.value),
+                self.call_arg_to_doc(&arg.value),
             ]),
-            None => self.expr_to_doc(&arg.value),
+            None => self.call_arg_to_doc(&arg.value),
         }
+    }
+
+    /// The value of a call argument. It is the one place that takes a
+    /// short closure, so a block closure with one expression prints as
+    /// a short closure here.
+    fn call_arg_to_doc(&mut self, value: &Expr) -> Doc {
+        match self.short_closure_in_call_arg(value) {
+            Some((params, body)) => self.short_closure_to_doc(params, body),
+            None => self.expr_to_doc(value),
+        }
+    }
+
+    /// The parameters and the body of a block closure that prints as a
+    /// short closure in a call argument. A comment inside the closure
+    /// rules it out, because a short closure has no line to hold it.
+    pub(super) fn short_closure_in_call_arg<'e>(
+        &self,
+        value: &'e Expr,
+    ) -> Option<(&'e [ClosureParam], &'e Expr)> {
+        if self.comments.any_within(value.span) {
+            return None;
+        }
+        short_closure_parts(value)
+    }
+
+    fn short_closure_to_doc(&mut self, params: &[ClosureParam], body: &Expr) -> Doc {
+        let list = intersperse(
+            params.iter().map(closure_param_to_doc).collect(),
+            text(", "),
+        );
+        let params_doc = match params {
+            [param] if param.type_expr().is_none() => list,
+            _ => concat(vec![text("("), list, text(")")]),
+        };
+        group(concat(vec![
+            params_doc,
+            text(" -> "),
+            self.expr_to_doc(body),
+        ]))
     }
 
     fn map_entries(&mut self, entries: &[(Expr, Expr)]) -> Vec<SeqEntry> {

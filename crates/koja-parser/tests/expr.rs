@@ -19,7 +19,7 @@ use koja_ast::identifier::Resolution;
 
 mod common;
 
-use common::first_script_expr;
+use common::{first_function_expr, first_script_expr};
 
 fn is_binop(expr: &Expr, expected_op: BinOp) -> bool {
     matches!(expr.kind, ExprKind::Binary { op, .. } if op == expected_op)
@@ -351,7 +351,13 @@ fn short_closure_wildcard_in_param_list() {
     let params = short_closure_params("fold((acc, _) -> acc)");
     assert_eq!(params.len(), 2);
     assert!(is_untyped(&params[0], "acc"));
-    assert!(matches!(&params[1], ClosureParam::Wildcard { .. }));
+    assert!(matches!(
+        &params[1],
+        ClosureParam::Wildcard {
+            type_expr: None,
+            ..
+        }
+    ));
 }
 
 #[test]
@@ -362,11 +368,25 @@ fn short_closure_typed_single_param() {
 }
 
 #[test]
-fn short_closure_typed_and_untyped_params() {
-    let params = short_closure_params("fold((acc: Int, x) -> acc + x)");
+fn short_closure_all_typed_params() {
+    let params = short_closure_params("fold((acc: Int, x: Int) -> acc + x)");
     assert_eq!(params.len(), 2);
     assert!(is_typed(&params[0], "acc"));
-    assert!(is_untyped(&params[1], "x"));
+    assert!(is_typed(&params[1], "x"));
+}
+
+#[test]
+fn short_closure_typed_wildcard_param() {
+    let params = short_closure_params("fold((_: Int, x: Int) -> x)");
+    assert_eq!(params.len(), 2);
+    assert!(matches!(
+        &params[0],
+        ClosureParam::Wildcard {
+            type_expr: Some(_),
+            ..
+        }
+    ));
+    assert!(is_typed(&params[1], "x"));
 }
 
 #[test]
@@ -383,7 +403,7 @@ fn short_closure_union_typed_param() {
 
 #[test]
 fn short_closure_function_typed_param() {
-    let params = short_closure_params("apply((f: fn (Int) -> Int, x) -> f(x))");
+    let params = short_closure_params("apply((f: fn (Int) -> Int, x: Int) -> f(x))");
     assert_eq!(params.len(), 2);
     assert!(matches!(
         &params[0],
@@ -418,6 +438,48 @@ fn short_closure_parenthesized_single_param() {
 fn parenthesized_tuple_argument_stays_a_tuple() {
     let expr = first_call_argument("apply((a, b))");
     assert!(matches!(expr.kind, ExprKind::Tuple { .. }));
+}
+
+// ---- Short closures in a named argument ----
+
+#[test]
+fn short_closure_is_a_named_argument() {
+    let expr = first_script_expr("apply(x: 5, f: n -> n + 1)");
+    let ExprKind::Call { args, .. } = expr.kind else {
+        panic!("expected a call expression, got {expr:?}");
+    };
+    assert_eq!(args.len(), 2);
+    assert_eq!(args[1].name.as_deref(), Some("f"));
+    assert!(matches!(args[1].value.kind, ExprKind::ShortClosure { .. }));
+}
+
+#[test]
+fn block_closure_is_the_body_of_a_short_closure_in_a_call_argument() {
+    let expr = first_call_argument("apply(a -> fn b -> a + b end)");
+    let ExprKind::ShortClosure { params, body } = &expr.kind else {
+        panic!("expected ShortClosure, got {expr:?}");
+    };
+    assert!(is_untyped(&params[0], "a"));
+    assert!(matches!(body.kind, ExprKind::Closure { .. }));
+}
+
+#[test]
+fn ternary_that_ends_a_cond_condition_stops_before_the_arm_arrow() {
+    let expr = first_function_expr(
+        "
+        def pick(strict: Bool, a: Bool, b: Bool) -> Int
+          cond
+            strict ? a : b -> 1
+            else -> 0
+          end
+        end
+        ",
+    );
+    let ExprKind::Cond { arms, .. } = expr.kind else {
+        panic!("expected Cond, got {expr:?}");
+    };
+    assert_eq!(arms.len(), 1);
+    assert!(matches!(arms[0].condition.kind, ExprKind::Ternary { .. }));
 }
 
 // ---- `not` unary operator ----

@@ -318,6 +318,75 @@ fn block_closure_with_a_bare_name_against_a_thunk_slot_reports_count() {
 }
 
 #[test]
+fn typed_wildcard_in_a_generic_call_argument_needs_no_slot() {
+    let source = "
+        def hold<T>(value: T) -> T
+          value
+        end
+
+        def make -> (String, Int -> Int)
+          hold((_: String, y: Int) -> y)
+        end
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let int = global_leaf(&checked, "Int");
+    let string = global_leaf(&checked, "String");
+    assert_eq!(
+        first_argument_of_make(&checked).resolution,
+        fn_type(vec![string, int.clone()], int)
+    );
+}
+
+#[test]
+fn typed_wildcard_in_a_block_closure_needs_no_slot() {
+    let source = "
+        ignore = fn (_: String) ->
+          0
+        end
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let int = global_leaf(&checked, "Int");
+    let string = global_leaf(&checked, "String");
+    assert_eq!(last_closure_type(&checked), fn_type(vec![string], int));
+}
+
+#[test]
+fn typed_wildcard_is_checked_against_its_slot() {
+    let source = "
+        def apply(f: (Int -> Int)) -> Int
+          f(1)
+        end
+
+        apply((_: String) -> 0)
+        ";
+
+    let failure = typecheck_fail(&dedent(source));
+    let messages = diagnostic_messages(&failure);
+    assert!(
+        messages.iter().any(|m| m.contains("String")),
+        "expected a type mismatch that names `String`, got {messages:?}",
+    );
+}
+
+#[test]
+fn block_closure_with_a_bare_name_and_no_slot_needs_a_type() {
+    let source = "
+        double = fn x -> x * 2 end
+        ";
+
+    let failure = typecheck_fail(&dedent(source));
+    let messages = diagnostic_messages(&failure);
+    assert!(
+        messages
+            .iter()
+            .any(|m| m.contains("closure parameter `x` needs a type annotation")),
+        "expected the missing type diagnostic, got {messages:?}",
+    );
+}
+
+#[test]
 fn closure_captures_outer_local_with_local_resolution() {
     // The body's reference to outer `factor` resolves to
     // `Resolution::Local(<factor's local id>)`. Capture analysis at

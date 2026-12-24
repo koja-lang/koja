@@ -25,8 +25,8 @@ test "skip ends the test as skipped"
 end
 
 test "crashes sees a panic"
-  assert Test.crashes(fn -> Kernel.panic("boom") end)
-  assert not Test.crashes(fn -> 42 end)
+  assert Test.crashes(() -> Kernel.panic("boom"))
+  assert not Test.crashes(() -> 42)
 end
 
 test "fail with a string literal"
