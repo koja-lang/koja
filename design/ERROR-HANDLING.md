@@ -202,7 +202,9 @@ On `Err`, the function returns immediately with the error widened.
   replacing the inverted match for unit results.
 - `try` inside a closure propagates to the _closure's_ return type,
   never the enclosing function. Value propagation cannot cross closure
-  boundaries invisibly the way unwinding exceptions do.
+  boundaries invisibly the way unwinding exceptions do. A closure that
+  states no return type gets its error channel from the `try` itself
+  (see [CLOSURES.md](CLOSURES.md#the-error-channel)).
 
 ### `fail`
 

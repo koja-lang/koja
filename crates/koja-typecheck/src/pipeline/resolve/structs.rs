@@ -19,6 +19,7 @@ use crate::registry::{
     DisplayStyle, GlobalKind, GlobalRegistry, ResolvedStructField, display_type,
 };
 
+use super::closures::closure_mismatch_diagnostic;
 use super::coercion::{check_compatible_stamping, mismatch_message};
 use super::ctx::{BoundContext, Callee, Resolver};
 use super::expr::{resolve_expr, resolve_expr_with_expected};
@@ -342,7 +343,7 @@ pub(super) fn validate_named_fields(
             resolver.registry,
         ) {
             let subject = format!("field `{}` of `{owner_label}`", field.name);
-            diagnostics.push(Diagnostic::error(
+            diagnostics.push(closure_mismatch_diagnostic(
                 mismatch_message(
                     &subject,
                     &mismatch,
@@ -350,7 +351,10 @@ pub(super) fn validate_named_fields(
                     &actual,
                     resolver.registry,
                 ),
+                &field.value,
+                &declared_field.ty,
                 field.span,
+                resolver.registry,
             ));
         }
     }

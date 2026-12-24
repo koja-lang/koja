@@ -20,7 +20,9 @@ use crate::registry::{DisplayStyle, GlobalRegistry, display_type};
 
 use super::coercion::{Mismatch, check_compatible_stamping};
 use super::ctx::Resolver;
-use super::error_channel::{ErrorChannel, ok_unit_construction, ok_wrap_expr};
+use super::error_channel::{
+    CLOSURE_WRAP_HINT, ChannelKind, ErrorChannel, ok_unit_construction, ok_wrap_expr,
+};
 use super::types::{is_primitive, types_equivalent};
 
 /// Diagnose any mismatch between the declared return type of a
@@ -107,6 +109,42 @@ pub(super) fn check_return_type(
         ));
         return;
     };
+    check_trailing_value(trailing, expected, channel, owner, registry, diagnostics);
+}
+
+/// Check the body of a short closure that takes its error channel
+/// from its destination, and wrap it in `Result.Ok`. This is
+/// [`check_return_type`] for a body of one expression, so a unit
+/// success type takes a unit value.
+pub(super) fn check_return_expr(
+    body: &mut Expr,
+    resolver: &Resolver<'_>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let Some(expected) = resolver.current_return_type.as_ref() else {
+        return;
+    };
+    let channel = resolver.error_channel.as_ref().filter(|c| c.ok_wraps);
+    check_trailing_value(
+        body,
+        expected,
+        channel,
+        None,
+        resolver.registry,
+        diagnostics,
+    );
+}
+
+/// Check the value that a body ends in against `expected`, and wrap
+/// it in `Result.Ok` when `channel` wraps.
+fn check_trailing_value(
+    trailing: &mut Expr,
+    expected: &ResolvedType,
+    channel: Option<&ErrorChannel>,
+    owner: Option<&str>,
+    registry: &GlobalRegistry,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
     let actual = trailing.resolution.clone();
     if !actual.is_resolved() {
         // Trailing expression already triggered its own diagnostic.
@@ -134,7 +172,7 @@ pub(super) fn check_return_type(
 /// True when execution can reach the end of `body` and fall off:
 /// the body is empty or its last statement neither returns nor
 /// diverges.
-fn body_can_fall_off(body: &[Statement], registry: &GlobalRegistry) -> bool {
+pub(super) fn body_can_fall_off(body: &[Statement], registry: &GlobalRegistry) -> bool {
     match body.last() {
         None => true,
         Some(Statement::Return { .. }) => false,
@@ -145,7 +183,9 @@ fn body_can_fall_off(body: &[Statement], registry: &GlobalRegistry) -> bool {
 
 /// A `!`-spelled function whose return site produces the full
 /// `Result` type is almost always a hand-written `Result.Ok(...)`.
-/// Surface the auto-wrap rule instead of a bare type mismatch.
+/// Surface the auto-wrap rule instead of a bare type mismatch. A
+/// closure that takes its channel from its destination wraps the
+/// same way and gets its own text.
 fn auto_wrap_hint(
     channel: Option<&ErrorChannel>,
     actual: &ResolvedType,
@@ -154,6 +194,9 @@ fn auto_wrap_hint(
     let channel = channel.filter(|c| c.ok_wraps)?;
     if !types_equivalent(actual, &channel.result, registry) {
         return None;
+    }
+    if channel.kind == ChannelKind::Destination {
+        return Some(CLOSURE_WRAP_HINT.to_string());
     }
     Some(
         "this function wraps success values in `Result.Ok` automatically, so return \
@@ -185,7 +228,7 @@ pub(super) fn check_explicit_return(
 }
 
 /// Check one `return` against `declared`. `inferred` adds the hint
-/// for a closure with no annotation.
+/// for a closure that takes its return type from its body.
 fn check_return_value(
     value: Option<&mut Expr>,
     span: Span,
@@ -228,8 +271,9 @@ fn check_return_value(
     }
 }
 
-const INFERRED_RETURN_HINT: &str = "the closure has no return annotation, so it takes its return \
-     type from its body. Add `-> T` to declare one";
+const INFERRED_RETURN_HINT: &str = "a closure takes its return type from its body. To state the \
+     type, annotate the binding, as in `name: (A -> B) = fn ...`, or pass a named function with \
+     `&name/arity`";
 
 /// Check each `return` of a closure with no declared return type, and
 /// give back the return type of its body. That is the type of `tail`,

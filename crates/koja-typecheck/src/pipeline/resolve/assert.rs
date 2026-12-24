@@ -39,6 +39,7 @@ use koja_ast::span::Span;
 
 use super::builders::{assign_local, ident, method_call};
 use super::ctx::Resolver;
+use super::error_channel::ChannelKind;
 use super::types::peel_alias;
 
 const TEST_PACKAGE: &str = "Test";
@@ -96,7 +97,14 @@ pub(super) fn rewrite_assert_statement(
     };
 
     if !channel_is_test_failure(resolver) {
-        diagnostics.push(channel_diagnostic(resolver, span));
+        // A closure with a refused channel has reported it.
+        let refused = resolver
+            .error_channel
+            .as_ref()
+            .is_some_and(|channel| channel.kind == ChannelKind::Refused);
+        if !refused {
+            diagnostics.push(channel_diagnostic(resolver, span));
+        }
         return AssertRewrite::Plain(vec![Statement::Expr(*condition)]);
     }
 
@@ -208,6 +216,11 @@ fn channel_is_test_failure(resolver: &Resolver<'_>) -> bool {
     )) else {
         return false;
     };
+    // An open channel with no error type takes `Test.Failure` from
+    // the `fail` of this `assert`.
+    if channel.kind == ChannelKind::Open && !channel.error.is_resolved() {
+        return true;
+    }
     matches!(
         peel_alias(&channel.error, resolver.registry),
         ResolvedType::Named {

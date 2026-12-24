@@ -48,6 +48,7 @@ use crate::registry::{
     ResolvedParam, VisibilityScope, display_type,
 };
 
+use super::closures::closure_mismatch_diagnostic;
 use super::coercion::{check_compatible_stamping, mismatch_message};
 use super::ctx::{BoundContext, Callee, Resolver};
 use super::expr::resolve_expr_with_expected;
@@ -1222,9 +1223,12 @@ fn validate_call_signature(
             continue;
         };
         let subject = format!("argument `{}` to `{callee_label}`", param.name);
-        diagnostics.push(Diagnostic::error(
+        diagnostics.push(closure_mismatch_diagnostic(
             mismatch_message(&subject, &mismatch, &param.ty, &actual, resolver.registry),
+            &arg.value,
+            &param.ty,
             arg.span,
+            resolver.registry,
         ));
     }
 }

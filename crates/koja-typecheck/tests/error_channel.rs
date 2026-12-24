@@ -16,6 +16,10 @@
 //! - **Diagnostics**: each misuse surfaces its teacher hint (no
 //!   channel, non-`Result` subject, `Option` subject, an error type
 //!   that doesn't widen, embedded `fail`, hand-wrapped `Result`).
+//! - **Closures**: a closure that states no return type and uses
+//!   `try` or `fail` takes its channel from its destination, or from
+//!   its body when no destination gives a return type. A destination
+//!   with no `!` is an error.
 
 use koja_ast::ast::{EnumConstructionData, Expr, ExprKind, Literal, Statement};
 use koja_ast::identifier::{AnonymousKind, ResolvedType};
@@ -26,8 +30,9 @@ mod common;
 
 use common::{
     PACKAGE, assert_script_fails_with, bool_type, function_body, function_signature, global_named,
-    int_type, package_leaf, string_type, trailing_resolution, typecheck_script as typecheck,
-    typecheck_script_fail as typecheck_fail, unit_type,
+    int_type, last_expr, never_type, package_leaf, script_body, string_type, trailing_expr,
+    trailing_resolution, typecheck_script as typecheck, typecheck_script_fail as typecheck_fail,
+    unit_type,
 };
 
 /// Typecheck `source` (dedented) expecting failure, and assert one
@@ -907,5 +912,689 @@ fn hand_wrapped_trailing_gets_auto_wrap_hint() {
         &with_prelude(source),
         "return type mismatch",
         "wraps success values in `Result.Ok` automatically",
+    );
+}
+
+// A closure that states no return type
+
+/// A second error enum with a producer, and two functions that take
+/// a closure. `run` names the `Result`, and `attempt` leaves both
+/// types to the call.
+const CLOSURE_PRELUDE: &str = "
+    enum OtherError
+      AlsoNope
+    end
+
+    def fetch(n: Int) -> Int ! OtherError
+      if n > 10
+        fail OtherError.AlsoNope
+      end
+
+      n
+    end
+
+    def run(f: (Int -> Int ! MyError)) -> Int
+      f(1) rescue _ -> 0
+    end
+
+    def plain(f: (Int -> Int)) -> Int
+      f(1)
+    end
+
+    def attempt<T, E>(f: (Int -> T ! E)) -> T ! E
+      try f(1)
+    end
+";
+
+fn with_closure_prelude(body: &str) -> String {
+    format!("{}\n{}", with_prelude(CLOSURE_PRELUDE), dedent(body))
+}
+
+const WRAP_HINT: &str = "a closure that uses `try` or `fail` wraps its success value in \
+                         `Result.Ok`, so end in the plain value, or add `try` to forward a \
+                         `Result`";
+const REFUSED_HINT: &str = "that type has no `!`, so the closure cannot fail. Handle the error \
+                            in the body with `rescue`";
+const PLAIN_VALUE_HINT: &str = "a closure that uses neither `try` nor `fail` returns its last \
+                                expression as written, so wrap the value in `Result.Ok(...)`";
+
+/// The hint for a closure body with more than one error type.
+/// `annotation` is the text from the function type to the end.
+fn union_hint(annotation: &str) -> String {
+    format!(
+        "a closure takes its error type from its first `try` or `fail`. To fail with more \
+         than one type, annotate the binding, as in `name: {annotation}"
+    )
+}
+
+/// Typecheck `source` expecting exactly one diagnostic, and compare
+/// its message and its hint with the full text.
+fn assert_one_diagnostic(source: &str, message: &str, hint: &str) {
+    let failure = typecheck_fail(source);
+    let [diagnostic] = failure.diagnostics.as_slice() else {
+        panic!("expected one diagnostic, got: {:#?}", failure.diagnostics);
+    };
+    assert_eq!(diagnostic.message, message);
+    assert_eq!(diagnostic.hint.as_deref(), Some(hint));
+}
+
+fn result_of(checked: &CheckedProgram, ok: ResolvedType, error: &str) -> ResolvedType {
+    global_named(checked, "Result", vec![ok, package_leaf(checked, error)])
+}
+
+/// The body of the block closure that statement `index` of the
+/// script binds.
+fn bound_closure_body(checked: &CheckedProgram, index: usize) -> &[Statement] {
+    let Statement::Assignment { value, .. } = &script_body(checked)[index] else {
+        panic!("expected a binding at statement {index}");
+    };
+    let ExprKind::Closure { body, .. } = &value.kind else {
+        panic!("expected a block closure, got {:?}", value.kind);
+    };
+    body
+}
+
+/// The body of the short closure that is the first argument of the
+/// call in the last statement of the script.
+fn short_closure_argument(checked: &CheckedProgram) -> &Expr {
+    let ExprKind::Call { args, .. } = &trailing_expr(checked).kind else {
+        panic!("expected a call, got {:?}", trailing_expr(checked).kind);
+    };
+    let ExprKind::ShortClosure { body, .. } = &args[0].value.kind else {
+        panic!("expected a short closure, got {:?}", args[0].value.kind);
+    };
+    body
+}
+
+fn assert_err_return(statement: Option<&Statement>) {
+    let Some(Statement::Return {
+        value: Some(value), ..
+    }) = statement
+    else {
+        panic!("expected a `return`, got {statement:?}");
+    };
+    assert!(
+        matches!(
+            &value.kind,
+            ExprKind::EnumConstruction { variant, .. } if variant == "Err"
+        ),
+        "expected a `Result.Err` construction, got {:?}",
+        value.kind,
+    );
+}
+
+// The destination gives the channel
+
+#[test]
+fn block_closure_takes_its_channel_from_an_annotated_binding() {
+    let source = "
+        f: (Int -> Int ! MyError) = fn n ->
+          v = try parse(\"1\")
+          v + n
+        end
+        f
+        ";
+    let checked = typecheck(&with_closure_prelude(source));
+    assert_eq!(
+        trailing_resolution(&checked),
+        function_type(
+            vec![int_type(&checked)],
+            result_of(&checked, int_type(&checked), "MyError"),
+        ),
+    );
+    let body = bound_closure_body(&checked, 0);
+    assert_ok_construction(last_expr(body));
+}
+
+#[test]
+fn block_closure_argument_takes_its_channel_from_the_parameter() {
+    let source = "
+        run(fn n ->
+          if n > 10
+            fail MyError.Nope
+          end
+
+          if n == 0
+            return 5
+          end
+
+          try parse(\"1\")
+        end)
+        ";
+    let checked = typecheck(&with_closure_prelude(source));
+    let ExprKind::Call { args, .. } = &trailing_expr(&checked).kind else {
+        panic!("expected a call");
+    };
+    let ExprKind::Closure { body, .. } = &args[0].value.kind else {
+        panic!("expected a block closure");
+    };
+    let [
+        Statement::Expr(Expr {
+            kind: ExprKind::If {
+                then_body: fails, ..
+            },
+            ..
+        }),
+        Statement::Expr(Expr {
+            kind: ExprKind::If {
+                then_body: returns, ..
+            },
+            ..
+        }),
+        forwarded,
+    ] = body.as_slice()
+    else {
+        panic!("expected two `if` statements and a last statement, got {body:?}");
+    };
+    assert_err_return(fails.last());
+    let Some(Statement::Return {
+        value: Some(value), ..
+    }) = returns.last()
+    else {
+        panic!("expected a `return`");
+    };
+    assert_ok_construction(value);
+    // The last `try` has the `Result` of the destination, so it
+    // forwards as in a `!` function.
+    assert_forwarded_call(Some(forwarded));
+}
+
+#[test]
+fn short_closure_takes_its_channel_from_the_parameter() {
+    let checked = typecheck(&with_closure_prelude("run(n -> (try parse(\"1\")) + n)"));
+    assert_ok_construction(short_closure_argument(&checked));
+}
+
+#[test]
+fn short_closure_try_forwards_the_result_of_the_destination() {
+    let checked = typecheck(&with_closure_prelude("run(n -> try parse(\"1\"))"));
+    let body = short_closure_argument(&checked);
+    assert!(
+        matches!(body.kind, ExprKind::Call { .. }),
+        "expected the forwarded subject call, got {:?}",
+        body.kind,
+    );
+}
+
+#[test]
+fn closure_with_a_unit_success_gets_ok_unit_on_fall_off() {
+    let source = "
+        f: (Int -> () ! MyError) = fn n ->
+          v = try parse(\"1\")
+        end
+        f
+        ";
+    let checked = typecheck(&with_closure_prelude(source));
+    let body = bound_closure_body(&checked, 0);
+    assert_eq!(body.len(), 2, "expected an appended `Result.Ok(())`");
+    assert_ok_construction(last_expr(body));
+}
+
+#[test]
+fn closure_fails_with_each_type_of_a_union_in_its_destination() {
+    let source = "
+        f: (Int -> Int ! MyError | OtherError) = fn n ->
+          v = try parse(\"1\")
+          w = try fetch(n)
+          v + w
+        end
+        f
+        ";
+    typecheck(&with_closure_prelude(source));
+}
+
+#[test]
+fn closure_without_try_or_fail_treats_a_result_as_data() {
+    // The destination names a `Result`, and the body has no `try` or
+    // `fail`. The closure has no channel, so it gives the `Result`
+    // as a value.
+    let source = "
+        run(fn n -> parse(\"1\") end)
+        run(n -> Result.Ok(n))
+        ";
+    typecheck(&with_closure_prelude(source));
+    assert_script_fails_with(
+        &with_closure_prelude("run(n -> n + 1)"),
+        &["argument `f` to"],
+    );
+}
+
+#[test]
+fn plain_value_where_a_result_is_expected_gets_a_hint() {
+    let expected = format!("(Int -> Result<Int, {PACKAGE}.MyError>)");
+    assert_one_diagnostic(
+        &with_closure_prelude("run(n -> n + 1)"),
+        &format!("argument `f` to `{PACKAGE}.run` expects `{expected}`, got `(Int -> Int)`"),
+        PLAIN_VALUE_HINT,
+    );
+    let field = "
+        struct Command
+          run: (Int -> Int ! MyError)
+        end
+
+        Command{run: fn n -> n + 1 end}
+        ";
+    assert_one_diagnostic(
+        &with_closure_prelude(field),
+        &format!("field `run` of `{PACKAGE}.Command` expects `{expected}`, got `(Int -> Int)`"),
+        PLAIN_VALUE_HINT,
+    );
+}
+
+#[test]
+fn value_that_is_no_closure_gets_no_plain_value_hint() {
+    let source = "
+        def next(n: Int) -> Int
+          n + 1
+        end
+
+        run(&next/1)
+        ";
+    let failure = typecheck_fail(&with_closure_prelude(source));
+    let [diagnostic] = failure.diagnostics.as_slice() else {
+        panic!("expected one diagnostic, got: {:#?}", failure.diagnostics);
+    };
+    assert_eq!(diagnostic.hint, None);
+}
+
+#[test]
+fn error_that_does_not_fit_the_destination_is_rejected() {
+    let source = "
+        f: (Int -> Int ! MyError) = fn n ->
+          v = try fetch(n)
+          v + 1
+        end
+        ";
+    assert_one_diagnostic(
+        &with_closure_prelude(source),
+        &format!(
+            "`try` propagates `{PACKAGE}.OtherError`, but the closure fails with \
+             `{PACKAGE}.MyError`"
+        ),
+        "a closure takes its error type from the place it goes. Widen the error type there \
+         to include this type, or rescue it into that type",
+    );
+}
+
+#[test]
+fn result_at_the_end_of_a_destination_channel_is_rejected() {
+    let block = "
+        f: (Int -> Int ! MyError) = fn n ->
+          v = try parse(\"1\")
+          Result.Ok(v + n)
+        end
+        ";
+    let message =
+        format!("return type mismatch. Expected `Int`, found `Result<Int, {PACKAGE}.MyError>`");
+    assert_one_diagnostic(&with_closure_prelude(block), &message, WRAP_HINT);
+    let short = "run(n -> Result.Ok((try parse(\"1\")) + n))";
+    assert_one_diagnostic(&with_closure_prelude(short), &message, WRAP_HINT);
+}
+
+// The destination has no `!`
+
+#[test]
+fn block_closure_cannot_fail_where_the_destination_has_no_channel() {
+    // One error for the closure. The second `try`, the `fail`, and
+    // the call stay quiet.
+    let source = "
+        plain(fn n ->
+          v = try parse(\"1\")
+          w = try fetch(n)
+          if v > w
+            fail MyError.Nope
+          end
+
+          v + w
+        end)
+        ";
+    assert_one_diagnostic(
+        &with_closure_prelude(source),
+        "`try` needs an error channel, and this closure goes where `(Int -> Int)` is expected",
+        REFUSED_HINT,
+    );
+}
+
+#[test]
+fn fail_names_itself_where_the_destination_has_no_channel() {
+    let source = "
+        f: (Int -> Int) = fn n ->
+          if n > 10
+            fail MyError.Nope
+          end
+
+          n
+        end
+        ";
+    assert_one_diagnostic(
+        &with_closure_prelude(source),
+        "`fail` needs an error channel, and this closure goes where `(Int -> Int)` is expected",
+        REFUSED_HINT,
+    );
+}
+
+#[test]
+fn short_closure_cannot_fail_where_the_destination_has_no_channel() {
+    assert_one_diagnostic(
+        &with_closure_prelude("plain(n -> try parse(\"1\"))"),
+        "`try` needs an error channel, and this closure goes where `(Int -> Int)` is expected",
+        REFUSED_HINT,
+    );
+}
+
+// The body gives the channel
+
+#[test]
+fn closure_takes_its_error_type_from_its_first_try() {
+    let source = "
+        f = fn (n: Int) ->
+          v = try parse(\"1\")
+          v + n
+        end
+        f
+        ";
+    let checked = typecheck(&with_closure_prelude(source));
+    assert_eq!(
+        trailing_resolution(&checked),
+        function_type(
+            vec![int_type(&checked)],
+            result_of(&checked, int_type(&checked), "MyError"),
+        ),
+    );
+    let body = bound_closure_body(&checked, 0);
+    assert_ok_construction(last_expr(body));
+}
+
+#[test]
+fn closure_takes_its_error_type_from_its_first_fail() {
+    let source = "
+        f = fn (n: Int) ->
+          if n > 10
+            fail MyError.Nope
+          end
+
+          if n == 0
+            return \"zero\"
+          end
+
+          \"some\"
+        end
+        f
+        ";
+    let checked = typecheck(&with_closure_prelude(source));
+    assert_eq!(
+        trailing_resolution(&checked),
+        function_type(
+            vec![int_type(&checked)],
+            result_of(&checked, string_type(&checked), "MyError"),
+        ),
+    );
+    let [
+        Statement::Expr(Expr {
+            kind: ExprKind::If {
+                then_body: fails, ..
+            },
+            ..
+        }),
+        Statement::Expr(Expr {
+            kind: ExprKind::If {
+                then_body: returns, ..
+            },
+            ..
+        }),
+        Statement::Expr(last),
+    ] = bound_closure_body(&checked, 0)
+    else {
+        panic!("expected two `if` statements and a last expression");
+    };
+    assert_err_return(fails.last());
+    let Some(Statement::Return {
+        value: Some(value), ..
+    }) = returns.last()
+    else {
+        panic!("expected a `return`");
+    };
+    assert_ok_construction(value);
+    assert_ok_construction(last);
+}
+
+#[test]
+fn closure_that_ends_in_a_unit_value_succeeds_with_unit() {
+    let source = "
+        f = fn (n: Int) ->
+          if n > 10
+            fail MyError.Nope
+          end
+        end
+        g = fn (n: Int) ->
+          v = try parse(\"1\")
+          w = v + n
+        end
+        f
+        ";
+    let checked = typecheck(&with_closure_prelude(source));
+    let expected = function_type(
+        vec![int_type(&checked)],
+        result_of(&checked, unit_type(&checked), "MyError"),
+    );
+    assert_eq!(trailing_resolution(&checked), expected);
+    // A last expression of unit wraps in place. A last statement
+    // that is no expression gets `Result.Ok(())` after it.
+    let f = bound_closure_body(&checked, 0);
+    assert_eq!(f.len(), 1);
+    assert_ok_construction(last_expr(f));
+    let g = bound_closure_body(&checked, 1);
+    assert_eq!(g.len(), 3);
+    assert_ok_construction(last_expr(g));
+}
+
+#[test]
+fn closure_that_only_fails_succeeds_with_never() {
+    let source = "
+        f = fn (n: Int) ->
+          fail MyError.Nope
+        end
+        f
+        ";
+    let checked = typecheck(&with_closure_prelude(source));
+    assert_eq!(
+        trailing_resolution(&checked),
+        function_type(
+            vec![int_type(&checked)],
+            result_of(&checked, never_type(&checked), "MyError"),
+        ),
+    );
+    assert_err_return(bound_closure_body(&checked, 0).last());
+}
+
+#[test]
+fn closure_gives_both_types_to_a_generic_destination() {
+    let expected = |checked: &CheckedProgram| result_of(checked, int_type(checked), "MyError");
+    let short = typecheck(&with_closure_prelude(
+        "attempt(n -> (try parse(\"1\")) + n)",
+    ));
+    assert_eq!(trailing_resolution(&short), expected(&short));
+    let block = "
+        attempt(fn n ->
+          if n > 10
+            fail MyError.Nope
+          end
+
+          n
+        end)
+        ";
+    let block = typecheck(&with_closure_prelude(block));
+    assert_eq!(trailing_resolution(&block), expected(&block));
+}
+
+#[test]
+fn nested_closure_has_its_own_channel() {
+    // The `try` of `inner` gives `inner` a channel and leaves `outer`
+    // with none. The `try` of `both` is its own.
+    let source = "
+        outer = fn (n: Int) ->
+          inner = fn (s: String) ->
+            try parse(s)
+          end
+          inner(\"1\") rescue _ -> n
+        end
+        both = fn (n: Int) ->
+          inner = fn (m: Int) ->
+            try fetch(m)
+          end
+          v = try parse(\"1\")
+          v + (inner(n) rescue _ -> 0)
+        end
+        outer(1) + (both(1) rescue _ -> 0)
+        ";
+    let checked = typecheck(&with_closure_prelude(source));
+    assert_eq!(trailing_resolution(&checked), int_type(&checked));
+}
+
+#[test]
+fn later_error_that_does_not_fit_the_first_is_rejected() {
+    let hint = union_hint(&format!(
+        "(Int -> Int ! {PACKAGE}.MyError | {PACKAGE}.OtherError) = fn ...`"
+    ));
+    let by_try = "
+        f = fn (n: Int) ->
+          v = try parse(\"1\")
+          w = try fetch(n)
+          v + w
+        end
+        ";
+    assert_one_diagnostic(
+        &with_closure_prelude(by_try),
+        &format!(
+            "`try` propagates `{PACKAGE}.OtherError`, but the closure fails with \
+             `{PACKAGE}.MyError`"
+        ),
+        &hint,
+    );
+    let by_fail = "
+        f = fn (n: Int) ->
+          v = try fetch(n)
+          if v > 10
+            fail MyError.Nope
+          end
+
+          v
+        end
+        ";
+    assert_one_diagnostic(
+        &with_closure_prelude(by_fail),
+        &format!(
+            "`fail` sends `{PACKAGE}.MyError`, but the closure fails with \
+             `{PACKAGE}.OtherError`"
+        ),
+        &hint,
+    );
+}
+
+#[test]
+fn each_error_type_of_the_body_is_in_one_hint() {
+    // The second and the third error type do not fit the first. The
+    // one error is at the second, and its hint names all three.
+    let source = "
+        f = fn (n: Int) ->
+          if n > 3
+            fail \"text\"
+          end
+
+          v = try parse(\"1\")
+          w = try fetch(n)
+          v + w
+        end
+        ";
+    assert_one_diagnostic(
+        &with_closure_prelude(source),
+        &format!("`try` propagates `{PACKAGE}.MyError`, but the closure fails with `String`"),
+        &union_hint(&format!(
+            "(Int -> Int ! String | {PACKAGE}.MyError | {PACKAGE}.OtherError) = fn ...`"
+        )),
+    );
+}
+
+#[test]
+fn union_hint_follows_the_success_type_of_the_body() {
+    let errors = format!("{PACKAGE}.MyError | {PACKAGE}.OtherError");
+    let message = format!(
+        "`try` propagates `{PACKAGE}.OtherError`, but the closure fails with `{PACKAGE}.MyError`"
+    );
+    let unit = "
+        f = fn (n: Int) ->
+          v = try parse(\"1\")
+          w = try fetch(n)
+        end
+        ";
+    assert_one_diagnostic(
+        &with_closure_prelude(unit),
+        &message,
+        &union_hint(&format!("(Int -> ! {errors}) = fn ...`")),
+    );
+    let no_value = "
+        f = fn (n: Int) ->
+          v = try parse(\"1\")
+          w = try fetch(n)
+          fail MyError.Nope
+        end
+        ";
+    assert_one_diagnostic(
+        &with_closure_prelude(no_value),
+        &message,
+        &union_hint(&format!(
+            "(Int -> T ! {errors}) = fn ...`, where `T` is the success type"
+        )),
+    );
+}
+
+#[test]
+fn result_at_the_end_of_a_channel_from_the_body_is_rejected() {
+    let message = format!(
+        "a closure that uses `try` or `fail` ends in the plain value, found \
+         `Result<Int, {PACKAGE}.MyError>`"
+    );
+    let hand_written = "
+        f = fn (n: Int) ->
+          v = try parse(\"1\")
+          Result.Ok(v + n)
+        end
+        ";
+    assert_one_diagnostic(&with_closure_prelude(hand_written), &message, WRAP_HINT);
+    let call = "
+        f = fn (n: Int) ->
+          v = try parse(\"1\")
+          parse(\"2\")
+        end
+        ";
+    assert_one_diagnostic(&with_closure_prelude(call), &message, WRAP_HINT);
+    let returned = "
+        f = fn (n: Int) ->
+          v = try parse(\"1\")
+          if v > n
+            return Result.Ok(v)
+          end
+
+          n
+        end
+        ";
+    assert_one_diagnostic(&with_closure_prelude(returned), &message, WRAP_HINT);
+}
+
+#[test]
+fn result_before_the_first_try_is_rejected_without_its_type() {
+    let source = "
+        f = fn (n: Int) ->
+          if n == 0
+            return Result.Ok(5)
+          end
+
+          try parse(\"1\")
+        end
+        ";
+    assert_one_diagnostic(
+        &with_closure_prelude(source),
+        "a closure that uses `try` or `fail` ends in the plain value, found a `Result`",
+        WRAP_HINT,
     );
 }

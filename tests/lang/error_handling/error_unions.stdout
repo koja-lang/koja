@@ -5,3 +5,13 @@ timeout
 bad digit x
 small = 6
 big = -1
+twice = 6, 100, -1
+forwarded = 4, -1
+wrapped = 5, -1
+ok 1
+net error
+halve = 4, -1
+guard = ok, failed
+noted 3
+note = ok, failed
+got 3

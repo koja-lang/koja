@@ -80,3 +80,106 @@ small = via_closure(3) rescue _ -> 0
 big = via_closure(30) rescue _ -> -1
 IO.puts("small = #{small}")
 IO.puts("big = #{big}")
+
+# A closure that states no return type and uses `try` or `fail`
+# takes its error channel from the place it goes.
+def limit(m: Int) -> Int ! NetError
+  if m > 10
+    fail NetError.Timeout
+  end
+
+  m
+end
+
+def or_default(n: Int, f: (Int -> Int ! NetError)) -> Int
+  f(n) rescue _ -> -1
+end
+
+def twice(n: Int) -> Int
+  or_default(n, fn m ->
+      if m > 10
+        fail NetError.Timeout
+      end
+
+      if m == 0
+        return 100
+      end
+
+      m * 2
+    end)
+end
+
+IO.puts("twice = #{twice(3)}, #{twice(0)}, #{twice(30)}")
+
+# A last `try` forwards the `Result` of its subject.
+def forwarded(n: Int) -> Int
+  or_default(n, m -> try limit(m))
+end
+
+def wrapped(n: Int) -> Int
+  or_default(n, m -> (try limit(m)) + 1)
+end
+
+IO.puts("forwarded = #{forwarded(4)}, #{forwarded(40)}")
+IO.puts("wrapped = #{wrapped(4)}, #{wrapped(40)}")
+
+# The destination names a union, so the closure fails with both types.
+both: (Bool -> Int ! AppError) =
+  fn ok ->
+    body = try fetch(ok)
+    try digit(body)
+  end
+
+IO.puts(route(both(true)))
+IO.puts(route(both(false)))
+
+# With no destination, the body gives the channel.
+halve =
+  fn (m: Int) ->
+    if m % 2 != 0
+      fail NetError.Timeout
+    end
+
+    m / 2
+  end
+
+even = halve(8) rescue _ -> -1
+odd = halve(7) rescue _ -> -1
+IO.puts("halve = #{even}, #{odd}")
+
+# The success value can be unit.
+guard =
+  fn (m: Int) ->
+    if m > 10
+      fail NetError.Timeout
+    end
+  end
+
+note =
+  fn (m: Int) ->
+    v = try limit(m)
+    IO.puts("noted #{v}")
+  end
+
+def outcome(result: Result<(), NetError>) -> String
+  match result
+    Result.Ok(_) -> "ok"
+    Result.Err(_) -> "failed"
+  end
+end
+
+IO.puts("guard = #{outcome(guard(3))}, #{outcome(guard(30))}")
+IO.puts("note = #{outcome(note(3))}, #{outcome(note(30))}")
+
+# A generic destination takes both types from the body.
+def attempt<T, E>(n: Int, f: (Int -> T ! E)) -> T ! E
+  try f(n)
+end
+
+label =
+  attempt(3, fn m ->
+      v = try limit(m)
+      "got #{v}"
+    end)
+
+IO.puts(label rescue _ -> "none")
