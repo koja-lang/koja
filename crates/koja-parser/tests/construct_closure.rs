@@ -588,7 +588,10 @@ fn partly_typed_list_in_a_block_closure_gives_one_error() {
 /// type or for the arrow that is not there.
 #[test]
 fn partly_typed_list_in_an_old_head_gives_one_error() {
-    for head in ["fn (a, b: Int) -> Int a + b end", "fn (a, b: Int) a + b end"] {
+    for head in [
+        "fn (a, b: Int) -> Int a + b end",
+        "fn (a, b: Int) a + b end",
+    ] {
         let result = parse_failing(&format!("def run\n  f = {head}\nend\n"));
         assert_eq!(
             error_messages(&result),

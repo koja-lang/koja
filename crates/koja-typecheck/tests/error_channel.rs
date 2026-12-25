@@ -29,8 +29,8 @@ use koja_typecheck::CheckedProgram;
 mod common;
 
 use common::{
-    PACKAGE, assert_script_fails_with, function_body, function_signature, global_named,
-    int_type, last_expr, never_type, package_leaf, script_body, string_type, trailing_expr,
+    PACKAGE, assert_script_fails_with, function_body, function_signature, global_named, int_type,
+    last_expr, never_type, package_leaf, script_body, string_type, trailing_expr,
     trailing_resolution, typecheck_script as typecheck, typecheck_script_fail as typecheck_fail,
     unit_type,
 };

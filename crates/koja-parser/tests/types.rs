@@ -344,7 +344,11 @@ fn assert_old_function_type(old: &str, new: &str, hints: &[&str]) {
 
 #[test]
 fn old_function_type_gives_one_error() {
-    assert_old_function_type("fn (Int) -> Bool", "(Int -> Bool)", &["write `(Int -> Bool)`"]);
+    assert_old_function_type(
+        "fn (Int) -> Bool",
+        "(Int -> Bool)",
+        &["write `(Int -> Bool)`"],
+    );
     assert_old_function_type(
         "fn (Int, String) -> Bool",
         "(Int, String -> Bool)",
