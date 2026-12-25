@@ -465,7 +465,7 @@ fn function_reference_constant_diagnoses() {
           code
         end
 
-        const HOOK: fn (Int) -> Int = &plain/1
+        const HOOK: (Int -> Int) = &plain/1
 
         0
         ";

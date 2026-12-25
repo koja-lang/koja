@@ -1222,7 +1222,7 @@ fn generic_struct_nested_in_generic_struct_resolves_through_typeparam_args() {
 fn instance_method_call_on_fn_field_rewrites_to_field_access_call() {
     let source = "
         struct Task
-          work: fn () -> Int
+          work: (-> Int)
         end
 
           t = Task{work: fn () ->
@@ -1252,7 +1252,7 @@ fn instance_method_call_on_fn_field_rewrites_to_field_access_call() {
 fn instance_method_call_on_fn_field_with_args_validates_signature() {
     let source = "
         struct Adder
-          add: fn (Int, Int) -> Int
+          add: (Int, Int -> Int)
         end
 
           a = Adder{add: fn (x: Int, y: Int) ->
@@ -1276,7 +1276,7 @@ fn instance_method_call_on_fn_field_with_args_validates_signature() {
 fn instance_method_call_on_fn_field_arg_type_mismatch_diagnoses() {
     let source = "
         struct Task
-          work: fn (Int) -> Int
+          work: (Int -> Int)
         end
 
           t = Task{work: fn (x: Int) ->

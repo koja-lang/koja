@@ -42,7 +42,7 @@ end
 
 @doc """
 Builds the route table. Every handler captures the pool when the
-table is built, so each route is a plain `fn (Conn) -> Conn` closure
+table is built, so each route is a plain `(Conn -> Conn)` closure
 and the `Worker` only calls `dispatch`.
 
 - `GET    /`            service info

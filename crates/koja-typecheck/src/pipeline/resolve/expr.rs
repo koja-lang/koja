@@ -171,19 +171,9 @@ fn resolve_expr_kind(
             resolver,
             diagnostics,
         ),
-        ExprKind::Closure {
-            params,
-            return_type,
-            body,
-        } => resolve_closure(
-            params,
-            return_type,
-            body,
-            expected,
-            expr.span,
-            resolver,
-            diagnostics,
-        ),
+        ExprKind::Closure { params, body } => {
+            resolve_closure(params, body, expected, expr.span, resolver, diagnostics)
+        }
         ExprKind::EnumConstruction {
             type_path,
             variant,

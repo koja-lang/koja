@@ -546,8 +546,8 @@ fn function_reference_default_fills_with_global_target() {
         end
 
         struct Config
-          error_response: fn (Int, String) -> String = &plain_error/2
-          on_reject: fn (Int) -> () = &ignore/1
+          error_response: (Int, String -> String) = &plain_error/2
+          on_reject: (Int -> ()) = &ignore/1
           port: Int = 5432
         end
 
@@ -581,7 +581,7 @@ fn function_reference_default_signature_mismatch_diagnoses() {
         end
 
         struct Config
-          hook: fn (String) -> String = &plain/1
+          hook: (String -> String) = &plain/1
         end
 
         0
@@ -598,7 +598,7 @@ fn unknown_function_reference_default_diagnoses() {
     assert_script_fails_with(
         "
         struct Config
-          hook: fn (Int) -> Int = &nope/1
+          hook: (Int -> Int) = &nope/1
         end
 
         0
@@ -612,7 +612,7 @@ fn closure_literal_default_diagnoses() {
     assert_script_fails_with(
         "
         struct Config
-          hook: fn (Int) -> Int = fn (x: Int) ->
+          hook: (Int -> Int) = fn (x: Int) ->
             x
           end
         end
@@ -634,7 +634,7 @@ fn type_private_function_reference_default_diagnoses() {
     assert_script_fails_with(
         "
         struct Config
-          hook: fn (Int) -> Int = &Config.helper/1
+          hook: (Int -> Int) = &Config.helper/1
 
           priv def helper(code: Int) -> Int
             code
@@ -662,7 +662,7 @@ fn cross_package_function_reference_default_resolves_in_declaring_package() {
                 end
 
                 struct Config
-                  error_response: fn (Int, String) -> String = &plain_error/2
+                  error_response: (Int, String -> String) = &plain_error/2
                   port: Int = 5432
                 end
                 ",
@@ -690,7 +690,7 @@ fn enum_struct_variant_function_reference_default_fills() {
         end
 
         enum Step
-          Retry{attempts: Int, backoff: fn (Int) -> Int = &plain/1}
+          Retry{attempts: Int, backoff: (Int -> Int) = &plain/1}
           Stop
         end
 
@@ -720,7 +720,7 @@ fn public_struct_default_naming_private_function_diagnoses() {
         end
 
         struct Config
-          hook: fn (Int) -> Int = &plain/1
+          hook: (Int -> Int) = &plain/1
         end
 
         0
@@ -760,7 +760,7 @@ fn public_enum_variant_default_naming_private_function_diagnoses() {
         end
 
         enum Step
-          Retry{attempts: Int, backoff: fn (Int) -> Int = &plain/1}
+          Retry{attempts: Int, backoff: (Int -> Int) = &plain/1}
         end
 
         0
@@ -784,7 +784,7 @@ fn private_struct_default_may_name_private_items() {
         priv const LIMIT = 3
 
         priv struct Config
-          hook: fn (Int) -> Int = &plain/1
+          hook: (Int -> Int) = &plain/1
           retries: Int = LIMIT
         end
 

@@ -72,7 +72,7 @@ m = m.put("k", ())
 m.has?("k").print()
 
 # Closure with a unit param.
-f = fn (u: ()) -> Int 9 end
+f = fn (u: ()) -> 9 end
 
 f(()).print()
 

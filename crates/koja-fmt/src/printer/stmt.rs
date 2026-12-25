@@ -132,7 +132,7 @@ impl Printer {
 
     /// True when an assigned value renders as a multi-line block, which
     /// forces the break after `=`. A closure that renders inline does
-    /// not count, so `ref = Task.async(fn () -> Int 42 end)` stays glued.
+    /// not count, so `ref = Task.async(() -> 42)` stays glued.
     fn forces_assignment_break(&self, expr: &Expr) -> bool {
         if matches!(expr.kind, ExprKind::Closure { .. }) {
             return !self.closure_renders_inline(expr);

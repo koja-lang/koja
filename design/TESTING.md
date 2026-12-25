@@ -205,7 +205,7 @@ end
 
 def require<T, E: Debug>(outcome: Result<T, E>) -> T ! Failure
 def skip(reason: String) ! Failure
-def crashes<R>(body: fn () -> R) -> Bool
+def crashes<R>(body: (-> R)) -> Bool
 ```
 
 `Failure` is the only type on a test's channel, so one enum describes every
@@ -403,7 +403,7 @@ end
 
 One registered test is a `Test.Spec`, not a `Test.Case`, because
 `Global.Case` is reserved for string casing. `Test.Spec.run` is
-`fn () -> Result<(), Test.Failure>` for every spec, because every test
+`(-> Result<(), Test.Failure>)` for every spec, because every test
 body has that exact channel and function types carry no `!`. The harness
 emits a plain function reference for a `test` block. For an `@test`
 function on another error type it emits a closure that maps `Err(e)` to

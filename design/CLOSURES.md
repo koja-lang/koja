@@ -377,7 +377,13 @@ of three sources, in this order:
 2. **The place the closure goes.** A parameter type, a struct field
    type, an annotated binding, or the declared return type of the
    enclosing function. This covers a body that cannot fix a generic
-   type alone, and a body that fails with more than one error type.
+   type alone, and a body that fails with more than one error type. It
+   also covers a body that never returns, such as one that ends with
+   `Kernel.panic`. That body takes the return type of the place, as
+   the body of a function takes its declared type. It
+   also covers a body that never returns, such as one that ends with
+   `Kernel.panic`. That body takes the return type of the place, as
+   the body of a function takes its declared type.
 3. **A named function.** When neither is enough, or when the closure
    captures nothing, write a function and pass `&name/arity`.
 
@@ -389,6 +395,12 @@ missing: fn (Int) -> Option<Issue> = fn (id) Option.None end
 ```
 
 The body cannot fix the type inside `Option`, so the binding does.
+
+A body that never returns is the same case. Its last expression has
+the type `Never`, as in a body that ends with `Kernel.panic`. `Never`
+fits no other type in a function type, so the closure takes the return
+type of the place it goes. This is the rule for the body of a named
+function. With no such place, the closure returns `Never`.
 
 A named function cannot capture. That is why the second source comes
 before the third.
@@ -1152,38 +1164,47 @@ the changelog are the whole path for a user, so both have to be good.
 
 ### The staging on `main`
 
-The parser accepts both forms while `lib`, `examples`, and `tests` move
-over. The old forms go before the 0.22.0 tag, so no release ships both.
+The parser accepted both forms while `lib`, `examples`, and `tests`
+moved over. The old forms went before the 0.22.0 tag, so no release
+ships both.
 
-`def` lands first. While both keywords declare, `fn` with a name is
-still a declaration. The head `fn x ->` waits for the step that ends
+`def` landed first. While both keywords declared, `fn` with a name was
+still a declaration. The head `fn x ->` waited for the step that ended
 that.
 
-The old closure head and the new one sit in the same place, so the
-staging needs a rule. A head with no arrow is old. A head with a type
-after the arrow on the same line is old. A head with the arrow at the
-end of the line is new. `fn ->` and `fn x ->` are always new, because
-the old head always had parentheses.
+The 0.22.0 tag ships the new forms only. Each old form is one parse
+error with a fix for the editor, and the parser then reads the new
+form.
 
-A head with a body after the arrow on the same line is new when the
-body cannot start a type, as in `fn (a, b) -> a + b end`. A type starts
-with a type name, `(`, or `fn (`. A tuple and a struct value start the
-same way, so on the line of the arrow they read as a return type until
-the old head is removed. The formatter stays clear of that case. When
-the body of a new head with parentheses starts like a type, the arrow
-ends the line.
+- `fn (x) body end` reports that a closure body starts after an arrow.
+  The fix adds the arrow.
+- `fn (x) -> T body end` reports that a closure states no return type.
+  The fix removes the type.
+- `fn (A) -> B` in a type reports the new spelling. The fix writes
+  `(A -> B)`.
 
-The formatter helps during the staging. It already rewrites some
-spellings. It prints `(x) -> expr` as `x -> expr` and `-> () ! E` as
-`! E`. A function type is a change of spelling only, so the formatter
-can rewrite it. The rename to `def` was the same, until `fn` with a
-name became an error and the formatter could no longer read it. So is a
-block closure with no return type, since it only gains an arrow. A
-block closure with a return type is not. The author removes the type by
-hand, and the formatter then moves the head.
+The old head with a return type and the new head with a body on the
+line of the arrow sit in the same place, so the parser needs a rule.
+Only a head in parentheses gets the check, and only when text follows
+the arrow on its line. `fn ->` and `fn x ->` are always new, because
+the old head always had parentheses. The parser reads a type after the
+arrow, and the type is an old return type in two cases.
 
-This holds on `main` only. In 0.22.0 an old form is an error, and the
-formatter is not a migration tool.
+- An expression starts after the type on the same line, as in
+  `fn (n: Int) -> Int n + 1 end`. `(`, `-`, `and`, and `or` do not
+  count, because each can continue an expression.
+- The type ends the line, and a statement follows before `end`.
+
+In any other case the text is the body, as in `fn (a, b) -> (b, a) end`
+and `fn (a) -> Point{x: a} end`.
+
+The rule has two costs. A closure gets the wrong error when its body
+starts on the line of the arrow with only a value that reads as a type,
+and more statements follow on later lines. The old shapes
+`-> Int (n + 1) end` and `-> Int -n end` read as a body.
+
+The formatter is not a migration tool. It does not read a file that
+has an old form, so the fix in the editor is the way to move a file.
 
 ## Interactions and open questions
 

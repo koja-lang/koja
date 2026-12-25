@@ -661,41 +661,26 @@ pub(super) fn closure_param_to_doc(cp: &ClosureParam) -> Doc {
 }
 
 /// True when the head of a block closure prints with no parentheses, as
-/// `fn ->`, `fn x ->`, or `fn _ ->`. A return type, a parameter type,
-/// or a second parameter keeps the parentheses.
-pub(super) fn closure_head_is_bare(
-    params: &[ClosureParam],
-    return_type: Option<&TypeExpr>,
-) -> bool {
-    return_type.is_none()
-        && match params {
-            [] => true,
-            [param] => param.type_expr().is_none(),
-            _ => false,
-        }
+/// `fn ->`, `fn x ->`, or `fn _ ->`. A parameter type or a second
+/// parameter keeps the parentheses.
+pub(super) fn closure_head_is_bare(params: &[ClosureParam]) -> bool {
+    match params {
+        [] => true,
+        [param] => param.type_expr().is_none(),
+        _ => false,
+    }
 }
 
-/// The head of a block closure, from `fn` through the arrow or the
-/// return type. A closure with no return type prints the head of 0.22,
-/// which ends with the arrow. A closure with a return type keeps the
-/// head from before 0.22, as in `fn (x: Int) -> Int`.
-pub(super) fn closure_head_to_doc(params: &[ClosureParam], return_type: Option<&TypeExpr>) -> Doc {
+/// The head of a block closure, from `fn` through the arrow.
+pub(super) fn closure_head_to_doc(params: &[ClosureParam]) -> Doc {
+    if params.is_empty() {
+        return text("fn ->");
+    }
     let list = intersperse(
         params.iter().map(closure_param_to_doc).collect(),
         text(", "),
     );
-    if let Some(return_type) = return_type {
-        return concat(vec![
-            text("fn ("),
-            list,
-            text(") -> "),
-            type_expr_to_doc(return_type),
-        ]);
-    }
-    if params.is_empty() {
-        return text("fn ->");
-    }
-    if closure_head_is_bare(params, return_type) {
+    if closure_head_is_bare(params) {
         return concat(vec![text("fn "), list, text(" ->")]);
     }
     concat(vec![text("fn ("), list, text(") ->")])
@@ -704,16 +689,11 @@ pub(super) fn closure_head_to_doc(params: &[ClosureParam], return_type: Option<&
 /// The parameters and the body of a block closure that can print as a
 /// short closure. `None` when the closure must keep `fn` and `end`.
 ///
-/// The closure has no return type, and its body is one expression. A
-/// block or a heredoc body stays in the block form. So does `fail` or
-/// `assert`, which is valid only as a statement.
+/// The body of the closure is one expression. A block or a heredoc
+/// body stays in the block form. So does `fail` or `assert`, which is
+/// valid only as a statement.
 pub(super) fn short_closure_parts(expr: &Expr) -> Option<(&[ClosureParam], &Expr)> {
-    let ExprKind::Closure {
-        params,
-        return_type: None,
-        body,
-    } = &expr.kind
-    else {
+    let ExprKind::Closure { params, body } = &expr.kind else {
         return None;
     };
     let [Statement::Expr(value)] = &body[..] else {
@@ -745,91 +725,11 @@ pub(super) fn is_block_expr(expr: &Expr) -> bool {
 /// can render on one line (e.g. `fn x -> x * 2 end`). A block or heredoc
 /// body always spans lines, so collapsing around it would fuse the
 /// signature with the block header.
-///
-/// A head with parentheses and no return type collapses only when the
-/// body does not start like a type. On one line, the parser reads a
-/// type after the arrow as the return type of the head from before
-/// 0.22. When the body starts like a type, the arrow ends the line.
 pub(super) fn is_inline_closure(expr: &Expr) -> bool {
-    let ExprKind::Closure {
-        params,
-        return_type,
-        body,
-    } = &expr.kind
-    else {
+    let ExprKind::Closure { body, .. } = &expr.kind else {
         return false;
     };
-    let [stmt] = &body[..] else {
-        return false;
-    };
-    if stmt_renders_multiline(stmt) {
-        return false;
-    }
-    return_type.is_some()
-        || closure_head_is_bare(params, return_type.as_ref())
-        || !stmt_starts_like_a_type(stmt)
-}
-
-/// True when the printed statement starts with a token that can start
-/// a type. See [`expr_starts_like_a_type`].
-fn stmt_starts_like_a_type(stmt: &Statement) -> bool {
-    match stmt {
-        Statement::Expr(expr) => expr_starts_like_a_type(expr),
-        // A pattern can start with `(` or with a type name.
-        Statement::Destructure { .. } => true,
-        // An assignment starts with a lowercase name. `return` and
-        // `break` are keywords.
-        Statement::Assignment { .. }
-        | Statement::CompoundAssign { .. }
-        | Statement::Return { .. }
-        | Statement::Break { .. } => false,
-    }
-}
-
-/// True when the printed expression starts with a token that can start
-/// a type. Those tokens are a type name, `(`, and the `fn (` of the old
-/// function type. The check follows the leftmost operand.
-fn expr_starts_like_a_type(expr: &Expr) -> bool {
-    match &expr.kind {
-        ExprKind::Binary { left: first, .. }
-        | ExprKind::Call { callee: first, .. }
-        | ExprKind::FieldAccess {
-            receiver: first, ..
-        }
-        | ExprKind::MethodCall {
-            receiver: first, ..
-        }
-        | ExprKind::Rescue { subject: first, .. }
-        | ExprKind::Ternary {
-            condition: first, ..
-        } => expr_starts_like_a_type(first),
-        ExprKind::Ident { name, .. } => name.starts_with(char::is_uppercase),
-        ExprKind::Literal { value } => matches!(value, Literal::Unit),
-        ExprKind::Closure { .. }
-        | ExprKind::EnumConstruction { .. }
-        | ExprKind::Group { .. }
-        | ExprKind::ShortClosure { .. }
-        | ExprKind::StructConstruction { .. }
-        | ExprKind::Tuple { .. } => true,
-        ExprKind::Assert { .. }
-        | ExprKind::BinaryLiteral { .. }
-        | ExprKind::Cond { .. }
-        | ExprKind::Fail { .. }
-        | ExprKind::For { .. }
-        | ExprKind::If { .. }
-        | ExprKind::List { .. }
-        | ExprKind::Loop { .. }
-        | ExprKind::Map { .. }
-        | ExprKind::Match { .. }
-        | ExprKind::NamedFunctionReference { .. }
-        | ExprKind::Receive { .. }
-        | ExprKind::Self_ { .. }
-        | ExprKind::Spawn { .. }
-        | ExprKind::String { .. }
-        | ExprKind::Try { .. }
-        | ExprKind::Unary { .. }
-        | ExprKind::While { .. } => false,
-    }
+    matches!(&body[..], [stmt] if !stmt_renders_multiline(stmt))
 }
 
 /// Returns `true` if the value survives heredoc form. The renderer trims

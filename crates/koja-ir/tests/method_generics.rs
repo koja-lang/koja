@@ -1,5 +1,5 @@
 //! IR-lowering coverage for method-level type parameters
-//! (`def map<U>(self, f: fn(T) -> U) -> Box<U>` etc.).
+//! (`def map<U>(self, f: (T -> U)) -> Box<U>` etc.).
 //!
 //! Methods on a generic type that *only* use the type's params
 //! (`def first(self) -> T` on `Pair<T, U>`) are pinned by
@@ -20,7 +20,7 @@ fn method_with_own_type_param_monomorphizes_with_receiver_and_method_args() {
         struct Box<T>
           value: T
 
-          def map<U>(self, f: fn (T) -> U) -> Box<U>
+          def map<U>(self, f: (T -> U)) -> Box<U>
             Box{value: f(self.value)}
           end
         end
@@ -56,7 +56,7 @@ fn distinct_method_args_mint_distinct_specializations() {
         struct Box<T>
           value: T
 
-          def map<U>(self, f: fn (T) -> U) -> Box<U>
+          def map<U>(self, f: (T -> U)) -> Box<U>
             Box{value: f(self.value)}
           end
         end

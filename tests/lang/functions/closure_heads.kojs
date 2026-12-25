@@ -1,5 +1,5 @@
 # The closure head of 0.22. `fn x ->`, `fn _ ->`, and `fn ->` have
-# no parentheses. The head from before 0.22 runs beside the new one.
+# no parentheses.
 #
 # The formatter prints a block closure with one expression in a call
 # argument as a short closure. So each block closure in a call argument
@@ -109,9 +109,6 @@ apply(1, curried(41)).print()
 apply(1, adder(9)).print()
 apply(21, pick(true)).print()
 apply(21, pick(false)).print()
-
-# the head from before 0.22, which states a return type
-apply(5, fn (x: Int) -> Int x + 1 end).print()
 
 # new head in a method chain
 [1, 2, 3].map(fn x ->

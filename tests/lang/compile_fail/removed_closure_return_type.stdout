@@ -1,0 +1,1 @@
+7:25: error: a closure states no return type (hint: remove `Int`. The body gives the return type, or the place the closure goes gives it)

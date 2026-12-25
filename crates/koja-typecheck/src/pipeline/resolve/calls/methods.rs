@@ -207,7 +207,7 @@ pub(super) fn classify_receiver(
 
 /// Reject an instance call to a protocol method when the receiver's
 /// instantiation does not discharge the impl's conditional bounds.
-/// `List<fn () -> Int>` carries `List`'s `equals?` in the flat method
+/// `List<(-> Int)>` carries `List`'s `equals?` in the flat method
 /// namespace, but only `List<T: Equality>` conforms, so the call has
 /// no body to monomorphize. Returns `true` after pushing the
 /// diagnostic. Concrete impls (`impl P for Bag<Int>`) are left to the

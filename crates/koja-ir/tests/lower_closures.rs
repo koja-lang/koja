@@ -447,7 +447,7 @@ fn fn_as_value_synthesizes_captureless_wrapper_and_emits_make_closure() {
           x + y
         end
 
-        def apply(f: fn (Int, Int) -> Int, x: Int, y: Int) -> Int
+        def apply(f: (Int, Int -> Int), x: Int, y: Int) -> Int
           f(x, y)
         end
 
@@ -506,7 +506,7 @@ fn fn_as_value_wrapper_is_cached_across_repeated_references() {
           x + y
         end
 
-        def apply(f: fn (Int, Int) -> Int, x: Int, y: Int) -> Int
+        def apply(f: (Int, Int -> Int), x: Int, y: Int) -> Int
           f(x, y)
         end
 

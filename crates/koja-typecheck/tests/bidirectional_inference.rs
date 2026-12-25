@@ -259,7 +259,7 @@ fn return_inside_closure_uses_closure_return_type_not_outer_fn() {
         end
 
         def outer(flag: Bool) -> Maybe<Int>
-          inner = fn (b: Bool) -> Maybe<String>
+          inner: (Bool -> Maybe<String>) = fn b ->
             if b
               return Maybe.None
             end
@@ -561,12 +561,12 @@ fn closure_body_unit_variant_and_empty_list_infer_from_annotation() {
 #[test]
 fn block_closure_returns_infer_from_function_return() {
     let source = "
-        def build<U>(n: Int, f: fn (Int) -> U) -> U
+        def build<U>(n: Int, f: (Int -> U)) -> U
           f(n)
         end
 
         def go() -> Result<Int, String>
-          build(1, fn (x)
+          build(1, fn x ->
             if x > 5
               return Result.Err(\"big\")
             end
@@ -591,12 +591,12 @@ fn unit_hint_does_not_pin_a_closure_return() {
     // The tail of a `Unit` body has the expected type `Unit`. That
     // hint must not make `return x` in the closure an error.
     let source = "
-        def build<U>(n: Int, f: fn (Int) -> U) -> U
+        def build<U>(n: Int, f: (Int -> U)) -> U
           f(n)
         end
 
         def go()
-          build(1, fn (x)
+          build(1, fn x ->
             if x > 5
               return x
             end
@@ -610,12 +610,12 @@ fn unit_hint_does_not_pin_a_closure_return() {
 #[test]
 fn block_closure_return_mismatch_under_a_generic_hint_diagnoses() {
     let source = "
-        def build<U>(n: Int, f: fn (Int) -> U) -> U
+        def build<U>(n: Int, f: (Int -> U)) -> U
           f(n)
         end
 
         def go() -> Int
-          build(1, fn (x)
+          build(1, fn x ->
             if x > 5
               return \"s\"
             end
@@ -641,7 +641,7 @@ fn closure_body_variant_without_expected_still_diagnoses() {
 #[test]
 fn short_closure_literal_body_widens_into_a_sized_return() {
     let source = "
-        def pick32(f: fn (Int) -> Int32) -> Int32
+        def pick32(f: (Int -> Int32)) -> Int32
           f(1)
         end
 
@@ -655,7 +655,7 @@ fn short_closure_literal_body_widens_into_a_sized_return() {
 #[test]
 fn short_closure_body_widens_into_a_union_return() {
     let source = "
-        def pick(f: fn (Int) -> Int | String) -> Int | String
+        def pick(f: (Int -> Int | String)) -> Int | String
           f(1)
         end
 
@@ -669,11 +669,126 @@ fn short_closure_body_widens_into_a_union_return() {
 #[test]
 fn short_closure_body_does_not_narrow_into_the_expected_return() {
     let source = "
-        def pick32(f: fn (Int) -> Int32) -> Int32
+        def pick32(f: (Int -> Int32)) -> Int32
           f(1)
         end
 
         a = pick32(x -> x)
         ";
     assert_script_fails_with(source, &["expects `(Int -> Int32)`, got `(Int -> Int)`"]);
+}
+
+#[test]
+fn closure_in_a_generic_struct_field_takes_the_known_part_of_the_field_type() {
+    let source = "
+        struct Config<T>
+          create: (-> Result<T, String>)
+          size: Int
+        end
+
+        config = Config{create: fn -> Result.Ok(7) end, size: 1}
+        typed: Config<Int> = config
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn closure_argument_takes_the_known_part_of_a_generic_parameter_type() {
+    let source = "
+        enum NetError
+          Down
+        end
+
+        def run<T>(n: Int, f: (Int -> Result<T, NetError>)) -> Result<T, NetError>
+          f(n)
+        end
+
+        r = run(1, x -> Result.Ok(x))
+        typed: Result<Int, NetError> = r
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn match_arms_fill_each_other_under_a_hint_with_a_hole() {
+    // The field type gives `E` to each arm. Only the `Ok` arm has a
+    // value for `T`, and the `Err` arm reads it from that arm.
+    let source = "
+        struct Config<T>
+          create: (-> Result<T, String>)
+        end
+
+        flag = true
+        config = Config{
+          create: fn ->
+            match flag
+              true -> Result.Ok(7)
+              false -> Result.Err(\"boom\")
+            end
+          end,
+        }
+        typed: Config<Int> = config
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn match_arms_that_conflict_under_a_hint_with_a_hole_still_diagnose() {
+    let source = "
+        struct Config<T>
+          create: (-> Result<T, String>)
+        end
+
+        flag = true
+        config = Config{
+          create: fn ->
+            match flag
+              true -> Result.Ok(7)
+              false -> Result.Err(5)
+            end
+          end,
+        }
+        ";
+    assert_script_fails_with(source, &["cannot infer type parameter `T` of `Result`"]);
+}
+
+#[test]
+fn plain_argument_takes_the_known_part_of_a_generic_parameter_type() {
+    let source = "
+        def wrap<T>(r: Result<T, String>) -> Result<T, String>
+          r
+        end
+
+        r = wrap(Result.Ok(1))
+        typed: Result<Int, String> = r
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn value_that_conflicts_with_the_known_part_of_a_hint_still_diagnoses() {
+    let source = "
+        struct Config<T>
+          create: (-> Result<T, String>)
+        end
+
+        config = Config{create: fn -> Result.Err(5) end}
+        ";
+    assert_script_fails_with(source, &["cannot infer type parameter `T` of `Result`"]);
+}
+
+#[test]
+fn hint_with_a_hole_inside_a_type_argument_does_not_fill_that_slot() {
+    // The field type arrives as `Result<List<?>, String>`. `E` fills
+    // from it, and `T` stays empty because `List<?>` is not a whole
+    // type. The empty list then has no element type.
+    let source = "
+        struct Holder<U>
+          items: Result<List<U>, String>
+          other: U
+        end
+
+        holder = Holder{items: Result.Ok([]), other: 1}
+        ";
+    assert_script_fails_with(source, &["list literal `[]` has no element type"]);
 }

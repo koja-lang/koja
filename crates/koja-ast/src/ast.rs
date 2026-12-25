@@ -1208,10 +1208,9 @@ pub enum ExprKind {
         args: Vec<Arg>,
         type_args: Vec<ResolvedType>,
     },
-    /// A block closure: `fn (x: Int) -> Int ... end`.
+    /// A block closure: `fn (x: Int) -> ... end`.
     Closure {
         params: Vec<ClosureParam>,
-        return_type: Option<TypeExpr>,
         body: Vec<Statement>,
     },
     /// A multi-branch conditional: `cond ... end`.

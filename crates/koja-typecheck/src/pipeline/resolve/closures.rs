@@ -16,18 +16,18 @@
 //! [`ResolvedType`] visible everywhere the body is later walked.
 //!
 //! Param types come from the explicit annotation when present,
-//! otherwise from an `expected: fn (T0, T1) -> R` shape supplied by
+//! otherwise from an `expected: (T0, T1 -> R)` shape supplied by
 //! the surrounding context (the call/method-call resolvers thread
 //! this from the corresponding parameter's signature). Missing both
 //! sources is an error. The closure resolves with [`Failed`]
 //! params and the body still walks for diagnostic completeness.
 //!
-//! A closure that states no return type takes it from its body, and
-//! the value of the body widens into the return type of the
-//! destination. A destination that returns unit discards the value. A
-//! body that uses `try`, `fail`, or `assert` also gets
-//! an error channel, and [`ChannelRule`] says where the channel comes
-//! from.
+//! A closure takes its return type from its body, and the value of
+//! the body widens into the return type of the destination. A
+//! destination that returns unit discards the value. A body that
+//! never returns takes the return type of the destination. A body
+//! that uses `try`, `fail`, or `assert` also gets an error channel,
+//! and [`ChannelRule`] says where the channel comes from.
 //!
 //! [`LocalScope`]: crate::pipeline::local_scope::LocalScope
 //! [`LocalScope::declare`]: crate::pipeline::local_scope::LocalScope::declare
@@ -36,7 +36,7 @@
 //! [`Resolution::Local`]: koja_ast::identifier::Resolution::Local
 //! [`Failed`]: koja_ast::identifier::ResolvedType::Failed
 
-use koja_ast::ast::{ClosureParam, Diagnostic, Expr, ExprKind, Statement, TypeExpr};
+use koja_ast::ast::{ClosureParam, Diagnostic, Expr, ExprKind, Statement};
 use koja_ast::identifier::{AnonymousKind, ResolvedType};
 use koja_ast::span::Span;
 use koja_ast::visit::{Visitor, walk_body, walk_expr};
@@ -44,24 +44,22 @@ use koja_ast::visit::{Visitor, walk_body, walk_expr};
 use super::coercion::check_compatible_stamping;
 use super::ctx::Resolver;
 use super::error_channel::{
-    ErrorChannel, channel_for_closure, channel_for_destination, close_open_channel,
-    is_hand_written_ok, resolve_open_ok, resolve_return_try, return_site_expected,
-    unfit_errors_diagnostic, unit_literal,
+    ErrorChannel, channel_for_destination, close_open_channel, is_hand_written_ok, resolve_open_ok,
+    resolve_return_try, return_site_expected, unfit_errors_diagnostic, unit_literal,
 };
 use super::expr::resolve_expr_with_expected;
-use super::return_type::{check_inferred_returns, check_return_expr, check_return_type};
+use super::return_type::{check_inferred_returns, check_return_expr};
 use super::types::{is_primitive, peel_alias};
 use super::walker::{resolve_body_with_expected, resolve_returning_body};
 use crate::pipeline::lift_signatures::{TypeParamScope, resolve_type_expr};
 use crate::registry::{DisplayStyle, GlobalRegistry, display_type};
 
-/// Resolve a block closure (`fn (x: Int) -> Int ... end` or
+/// Resolve a block closure (`fn (x: Int) -> body end` or
 /// `fn x -> body end`). Stamps `local_id` on each named param,
 /// resolves the body under a snapshot, and returns the
 /// [`AnonymousKind::Function`] type.
 pub(super) fn resolve_closure(
     params: &mut [ClosureParam],
-    return_type: &mut Option<TypeExpr>,
     body: &mut Vec<Statement>,
     expected: Option<&ResolvedType>,
     span: Span,
@@ -70,38 +68,28 @@ pub(super) fn resolve_closure(
 ) -> ResolvedType {
     let expected_params = expected_function_params(expected);
     let expected_return = expected_function_return(expected);
-    let annotated_return = resolve_return_annotation(return_type, resolver, diagnostics);
     let resolved_params = bind_closure_params(params, expected_params, span, resolver, diagnostics);
     let snapshot = resolver.scope.snapshot();
     declare_closure_params(params, &resolved_params, resolver);
 
-    let ret = match annotated_return {
-        Some(stated) => resolve_stated_body(body, stated, span, resolver, diagnostics),
-        None => {
-            let rule = channel_rule(
-                first_channel_use(body),
-                &resolved_params,
-                expected_return,
-                resolver.registry,
-                diagnostics,
-            );
-            match rule {
-                ChannelRule::None => {
-                    resolve_plain_body(body, expected_return, resolver, diagnostics)
-                }
-                ChannelRule::Destination(channel) => {
-                    resolve_destination_body(body, channel, span, resolver, diagnostics)
-                }
-                ChannelRule::Open => {
-                    resolve_open_body(body, &resolved_params, span, resolver, diagnostics)
-                }
-                ChannelRule::Refused(destination) => {
-                    let frame = ClosureFrame::refused(resolver, &destination);
-                    resolve_body_with_expected(body, Some(&destination), resolver, diagnostics);
-                    frame.exit(resolver);
-                    destination
-                }
-            }
+    let rule = channel_rule(
+        first_channel_use(body),
+        &resolved_params,
+        expected_return,
+        resolver.registry,
+        diagnostics,
+    );
+    let ret = match rule {
+        ChannelRule::None => resolve_plain_body(body, expected_return, resolver, diagnostics),
+        ChannelRule::Destination(channel) => {
+            resolve_destination_body(body, channel, span, resolver, diagnostics)
+        }
+        ChannelRule::Open => resolve_open_body(body, &resolved_params, span, resolver, diagnostics),
+        ChannelRule::Refused(destination) => {
+            let frame = ClosureFrame::refused(resolver, &destination);
+            resolve_body_with_expected(body, Some(&destination), resolver, diagnostics);
+            frame.exit(resolver);
+            destination
         }
     };
     resolver.scope.restore(snapshot);
@@ -164,28 +152,6 @@ pub(super) fn resolve_short_closure(
         params: resolved_params,
         ret: Box::new(ret),
     })
-}
-
-/// Resolve the body of a block closure that states its return type.
-/// The stated type makes the same promise as the return type of a
-/// named function, so the body gets the same check.
-fn resolve_stated_body(
-    body: &mut Vec<Statement>,
-    stated: ResolvedType,
-    span: Span,
-    resolver: &mut Resolver<'_>,
-    diagnostics: &mut Vec<Diagnostic>,
-) -> ResolvedType {
-    let channel = channel_for_closure(&stated, resolver.registry);
-    let frame = ClosureFrame::enter(resolver, Some(stated.clone()), channel);
-    // The stated type is the hint for the last expression, as the
-    // return type of a function is. Without it, a last expression of
-    // `Result.Ok(v * 3)` in a closure that states `-> Result<Int, Int>`
-    // cannot get `E`.
-    resolve_body_with_expected(body, Some(&stated), resolver, diagnostics);
-    check_return_type(body, None, span, resolver, diagnostics);
-    frame.exit(resolver);
-    stated
 }
 
 /// Resolve the body of a block closure with no error channel. The
@@ -343,7 +309,7 @@ fn close_open_body(
     result
 }
 
-/// How a closure that states no return type gets its error channel.
+/// How a closure gets its error channel.
 enum ChannelRule {
     /// The body uses no `try` or `fail`, so the closure has no
     /// channel. A `Result` in the body is data.
@@ -589,11 +555,13 @@ fn declare_closure_params(
     }
 }
 
-/// Pick the return type of a closure that states none. A destination
+/// Pick the return type of a closure. A destination
 /// that returns unit wins, so the closure discards its last value as
-/// a function does. Then the type the body gives wins (its trailing
-/// expression or its first `return`), else the expected return from
-/// context, else [`ResolvedType::Unresolved`].
+/// a function does. A body that never returns takes the return type
+/// of the destination, as the body of a function does. Then the type
+/// the body gives wins (its trailing expression or its first
+/// `return`), else the expected return from context, else
+/// [`ResolvedType::Unresolved`].
 fn closure_return_type(
     body_return: Option<ResolvedType>,
     expected: Option<&ResolvedType>,
@@ -601,6 +569,12 @@ fn closure_return_type(
 ) -> ResolvedType {
     if let Some(unit) = expected.filter(|ty| is_primitive(ty, registry, "Unit")) {
         return unit.clone();
+    }
+    let never_returns = body_return
+        .as_ref()
+        .is_some_and(|ty| is_primitive(ty, registry, "Never"));
+    if let Some(destination) = expected.filter(|ty| never_returns && ty.is_resolved()) {
+        return destination.clone();
     }
     if let Some(ty) = body_return
         && ty.is_resolved()
@@ -640,39 +614,19 @@ pub(super) fn closure_mismatch_diagnostic(
     span: Span,
     registry: &GlobalRegistry,
 ) -> Diagnostic {
-    let states_no_return = matches!(
+    let is_closure = matches!(
         &value.kind,
-        ExprKind::Closure {
-            return_type: None,
-            ..
-        } | ExprKind::ShortClosure { .. }
+        ExprKind::Closure { .. } | ExprKind::ShortClosure { .. }
     );
     let returns_result = |ty: &ResolvedType| {
         expected_function_return(Some(&peel_alias(ty, registry)))
             .is_some_and(|ret| channel_for_destination(ret, registry).is_some())
     };
-    if states_no_return && returns_result(expected) && !returns_result(&value.resolution) {
+    if is_closure && returns_result(expected) && !returns_result(&value.resolution) {
         Diagnostic::error_with_hint(message, PLAIN_VALUE_HINT, span)
     } else {
         Diagnostic::error(message, span)
     }
-}
-
-/// Resolve the closure's `-> T` annotation eagerly so it can both
-/// seed `current_return_type` for body resolution and fall through
-/// as the closure's published return type.
-fn resolve_return_annotation(
-    annotation: &mut Option<TypeExpr>,
-    resolver: &Resolver<'_>,
-    diagnostics: &mut Vec<Diagnostic>,
-) -> Option<ResolvedType> {
-    let type_expr = annotation.as_mut()?;
-    Some(resolve_type_expr(
-        type_expr,
-        TypeParamScope::default(),
-        resolver.resolution_scope(),
-        diagnostics,
-    ))
 }
 
 /// The type that the end of `body` gives. A body with no last

@@ -337,16 +337,9 @@ pub fn walk_expr_mut<V: VisitorMut + ?Sized>(v: &mut V, expr: &mut Expr) {
             v.visit_expr_mut(callee);
             walk_args_mut(v, args);
         }
-        ExprKind::Closure {
-            params,
-            return_type,
-            body,
-        } => {
+        ExprKind::Closure { params, body } => {
             for param in params {
                 v.visit_closure_param_mut(param);
-            }
-            if let Some(return_type) = return_type {
-                v.visit_type_expr_mut(return_type);
             }
             walk_body_mut(v, body);
         }

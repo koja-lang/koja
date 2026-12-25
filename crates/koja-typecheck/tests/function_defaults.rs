@@ -204,11 +204,11 @@ fn rejects_parameter_and_self_references_in_defaults() {
 fn allows_nested_closure_to_shadow_parameter_name() {
     typecheck_file(&dedent(
         r#"
-        def apply(f: fn (Int) -> Int, x: Int = 1) -> Int
+        def apply(f: (Int -> Int), x: Int = 1) -> Int
           f(x)
         end
 
-        def wrapper(x: Int, f: fn (Int) -> Int = fn (x: Int) -> x end) -> Int
+        def wrapper(x: Int, f: (Int -> Int) = fn (x: Int) -> x end) -> Int
           apply(f)
         end
         "#,
@@ -462,7 +462,7 @@ fn match_bindings_shadow_parameter_names_in_defaults() {
         r#"
         def wrapper(
           value: Int,
-          callback: fn (Int) -> Int = fn (input: Int) ->
+          callback: (Int -> Int) = fn (input: Int) ->
             match input
               value -> value
             end

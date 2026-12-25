@@ -397,7 +397,7 @@ Koja follows the handler model.
 ```koja
 protocol Log.Handler
   def handle_log(self, record: Log.Record) ! Log.Error
-  def to_fn(self) -> fn (Log.Record) -> Result<(), Log.Error>
+  def to_fn(self) -> (Log.Record -> Result<(), Log.Error>)
 end
 
 protocol Log.Formatter<T>
@@ -581,7 +581,7 @@ would need a mutex around the whole suite.
 **Handlers are closures.** Protocol dispatch is static, so
 `List<Log.Handler>` cannot hold handlers of two types without
 existential protocol types. `Log.Config.handlers` is a list of
-`fn (Log.Record) -> Result<(), Log.Error>` instead, the same
+`(Log.Record -> Result<(), Log.Error>)` instead, the same
 type-erased seam the vendored `lib/log` used for its formatter.
 `Log.Handler` stays as the protocol a struct implements, and the
 config takes `handler.to_fn()`.

@@ -114,7 +114,7 @@ fn function_reference_default_evaluates() {
         end
 
         struct Config
-          error_response: fn (Int, String) -> String = &plain_error/2
+          error_response: (Int, String -> String) = &plain_error/2
         end
 
         plain = Config{}
@@ -136,7 +136,7 @@ fn cross_package_function_reference_default_evaluates_declaring_package_function
         end
 
         struct Config
-          error_response: fn (Int, String) -> String = &plain_error/2
+          error_response: (Int, String -> String) = &plain_error/2
         end
         ";
     let script = "

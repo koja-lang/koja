@@ -403,7 +403,7 @@ fn short_closure_union_typed_param() {
 
 #[test]
 fn short_closure_function_typed_param() {
-    let params = short_closure_params("apply((f: fn (Int) -> Int, x: Int) -> f(x))");
+    let params = short_closure_params("apply((f: (Int -> Int), x: Int) -> f(x))");
     assert_eq!(params.len(), 2);
     assert!(matches!(
         &params[0],

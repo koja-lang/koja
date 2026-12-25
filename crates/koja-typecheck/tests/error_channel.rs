@@ -29,8 +29,8 @@ use koja_typecheck::CheckedProgram;
 mod common;
 
 use common::{
-    PACKAGE, assert_script_fails_with, bool_type, function_body, function_signature, global_named,
-    int_type, last_expr, never_type, package_leaf, script_body, string_type, trailing_expr,
+    PACKAGE, assert_script_fails_with, function_body, function_signature, global_named, int_type,
+    last_expr, never_type, package_leaf, script_body, string_type, trailing_expr,
     trailing_resolution, typecheck_script as typecheck, typecheck_script_fail as typecheck_fail,
     unit_type,
 };
@@ -230,28 +230,6 @@ fn function_type_union_error_lifts_into_result() {
         first_param_type(&checked, "short"),
         first_param_type(&checked, "long"),
     );
-}
-
-#[test]
-fn arrow_function_type_equals_the_old_spelling() {
-    let source = "
-        def arrow(f: (String, Int -> Bool)) -> Int
-          0
-        end
-
-        def old(f: fn (String, Int) -> Bool) -> Int
-          0
-        end
-
-          0
-        ";
-    let checked = typecheck(&dedent(source));
-    let expected = function_type(
-        vec![string_type(&checked), int_type(&checked)],
-        bool_type(&checked),
-    );
-    assert_eq!(first_param_type(&checked, "arrow"), expected);
-    assert_eq!(first_param_type(&checked, "old"), expected);
 }
 
 #[test]
@@ -713,23 +691,6 @@ fn trailing_try_with_narrower_error_type_keeps_the_match() {
         panic!("expected a trailing expression, got {:?}", body.last());
     };
     assert_ok_construction(trailing);
-}
-
-#[test]
-fn trailing_try_in_closure_does_not_forward() {
-    // Closures have no `!` spelling, so their trailing `try` keeps
-    // the unwrapping match and types as the subject's Ok type.
-    let source = "
-        def run() -> Int
-          unwrap = fn (s: String) -> Result<Int, MyError>
-            Result.Ok(try parse(s))
-          end
-          unwrap(\"1\") rescue _ -> 0
-        end
-
-          run()
-        ";
-    typecheck(&with_prelude(source));
 }
 
 #[test]

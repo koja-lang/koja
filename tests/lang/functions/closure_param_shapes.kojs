@@ -33,7 +33,7 @@ apply_f32(quarter, (v: Float32) -> v + v).print()
 
 # Tuple parameter with a Bool element.
 double_if =
-  fn (t: (Int, Bool)) -> Int
+  fn (t: (Int, Bool)) ->
     (n, flag) = t
 
     if flag

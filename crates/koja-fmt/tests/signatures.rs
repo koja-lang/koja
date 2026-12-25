@@ -90,28 +90,6 @@ fn function_type_round_trips() {
 }
 
 #[test]
-fn old_function_type_prints_as_the_arrow_form() {
-    assert_fmt(
-        "
-        struct Hooks
-          on_event: fn (Event) -> Bool
-          on_pair: fn(Int, String) -> Bool
-          on_start: fn () -> Int
-          on_nested: fn (fn (Int) -> Int) -> fn (String) -> Bool
-        end
-        ",
-        "
-        struct Hooks
-          on_event: (Event -> Bool)
-          on_pair: (Int, String -> Bool)
-          on_start: (-> Int)
-          on_nested: ((Int -> Int) -> (String -> Bool))
-        end
-        ",
-    );
-}
-
-#[test]
 fn function_type_drops_a_unit_return_before_an_error_type() {
     assert_fmt(
         "

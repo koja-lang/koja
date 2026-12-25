@@ -268,7 +268,7 @@ pub(crate) fn collect_type_ids(ty: &ResolvedType, ids: &mut Vec<GlobalRegistryId
 /// structural equality plus the `Int ≡ Int64` and `Float ≡ Float64`
 /// aliases applied recursively at every leaf, so
 /// `Result<Int, String>` and `Result<Int64, String>` are equivalent,
-/// `fn (Int) -> Int64` and `fn (Int64) -> Int` are equivalent, and so on.
+/// `(Int -> Int64)` and `(Int64 -> Int)` are equivalent, and so on.
 ///
 /// The registry keeps `Int` and `Int64` as distinct `Identifier`s,
 /// so the alias arm is a hardcoded pair check. Every caller goes

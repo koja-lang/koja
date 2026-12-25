@@ -118,7 +118,7 @@ fn pair_with_function_field_format_substitutes_to_opaque_placeholder() {
     let source = format!(
         "{DUO_SNIPPET}
         inc = fn (x: Int) -> x + 1 end
-        pair: Duo<fn (Int) -> Int, Int> = Duo{{first: inc, second: 1}}
+        pair: Duo<(Int -> Int), Int> = Duo{{first: inc, second: 1}}
         _ = pair.format()
         0
         "

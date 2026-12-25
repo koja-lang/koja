@@ -174,11 +174,9 @@ fn lower_expr_inner(
             args,
             type_args,
         } => lower_call(callee, args, type_args, ctx, block),
-        ExprKind::Closure {
-            params,
-            body,
-            return_type: _,
-        } => lower_block_closure(params, body, &expr.resolution, ctx, block),
+        ExprKind::Closure { params, body } => {
+            lower_block_closure(params, body, &expr.resolution, ctx, block)
+        }
         ExprKind::EnumConstruction { variant, data, .. } => {
             lower_enum_construction(variant, data, &expr.resolution, ctx, block)
         }

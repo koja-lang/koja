@@ -156,7 +156,7 @@ a channel is control flow that cannot sit still:
    an ordinary closure returning an ordinary value and `map` works
    today, monomorphized.
 3. **Generic code over fallibility.**
-   `def retry<T, E>(op: fn () -> Result<T, E>, attempts: Int)` is
+   `def retry<T, E>(op: (-> Result<T, E>), attempts: Int)` is
    writable with zero new machinery, while abstracting over a
    primitive channel is again effect polymorphism.
 

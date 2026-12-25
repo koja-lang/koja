@@ -215,16 +215,16 @@ fn generic_derive_is_unconditional() {
 fn function_fields_derive_equality() {
     let source = "
         struct Holder
-          hook: fn (Int) -> Int
+          hook: (Int -> Int)
           n: Int
         end
 
         struct Optional
-          hook: Option<fn (Int) -> Int>
+          hook: Option<(Int -> Int)>
         end
 
         struct Registry
-          hooks: List<fn (Int) -> Int>
+          hooks: List<(Int -> Int)>
         end
 
         1
@@ -241,7 +241,7 @@ fn function_fields_derive_equality() {
 fn function_payload_derives_enum_equality() {
     let source = "
         enum Event
-          Hook(fn (Int) -> Int)
+          Hook((Int -> Int))
           Nothing
         end
 
@@ -281,7 +281,7 @@ fn union_field_derives_equality() {
 fn equality_on_function_holding_types_resolves_to_bool() {
     let source = "
         struct Holder
-          hook: Option<fn (Int) -> Int>
+          hook: Option<(Int -> Int)>
         end
 
         def double(x: Int) -> Int
@@ -292,8 +292,8 @@ fn equality_on_function_holding_types_resolves_to_bool() {
           a == b
         end
 
-        a: Option<fn (Int) -> Int> = Option.Some(&double/1)
-        b: Option<fn (Int) -> Int> = Option.Some(&double/1)
+        a: Option<(Int -> Int)> = Option.Some(&double/1)
+        b: Option<(Int -> Int)> = Option.Some(&double/1)
         a == b
         ";
 

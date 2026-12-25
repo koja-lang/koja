@@ -74,14 +74,9 @@ violation of any rule is a bug, never a judgment call.
 - A block closure in a call argument prints as a short closure when its
   body is one expression, so `items.map(fn x -> x + 1 end)` becomes
   `items.map(x -> x + 1)`. The block form stays when the closure has a
-  return type, a comment, or a body that is a block, a heredoc, `fail`,
-  or `assert`.
+  comment, or a body that is a block, a heredoc, `fail`, or `assert`.
 - A block closure with one statement stays on one line when it fits, as
-  in `add = fn (a, b) -> a + b end`. A head in parentheses has one limit.
-  When the body starts with a type name or `(`, the arrow ends the line
-  and the body takes its own line. On one line, the parser reads that
-  body as the return type of the closure head from before 0.22. The
-  limit goes away when that head does.
+  in `add = fn (a, b) -> a + b end`.
 - Annotation layout (`@extern "C" @link "m"` on one line or two) is the
   author's choice. Both spellings are stable.
 - A ternary stays inline when it fits. A broken ternary keeps the
@@ -289,24 +284,24 @@ argument list broken.
 ```koja
 add =
   # adds one
-  fn (n: Int) -> Int
+  fn (n: Int) ->
     n + 1
   end
 
 run(job:
   # adds one
-  fn (n: Int) -> Int n + 1 end)
+  fn (n: Int) -> n + 1 end)
 ```
 
 The formatter produces:
 
 ```koja
 # adds one
-add = fn (n: Int) -> Int n + 1 end
+add = fn (n: Int) -> n + 1 end
 
 run(
   # adds one
-  job: fn (n: Int) -> Int n + 1 end,
+  job: (n: Int) -> n + 1,
 )
 ```
 

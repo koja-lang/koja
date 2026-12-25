@@ -42,11 +42,7 @@ impl Printer {
                 self.expr_to_doc(callee),
                 self.call_args_to_doc(args, expr.span),
             ]),
-            ExprKind::Closure {
-                params,
-                return_type,
-                body,
-            } => self.closure_to_doc(expr, params, return_type.as_ref(), body),
+            ExprKind::Closure { params, body } => self.closure_to_doc(expr, params, body),
             ExprKind::Cond { arms, else_body } => {
                 self.cond_to_doc(arms, else_body.as_deref(), expr.span)
             }
@@ -385,14 +381,8 @@ impl Printer {
         arms_block(concat(header), rendered, force, suffix, end_dangling)
     }
 
-    fn closure_to_doc(
-        &mut self,
-        expr: &Expr,
-        params: &[ClosureParam],
-        return_type: Option<&TypeExpr>,
-        body: &[Statement],
-    ) -> Doc {
-        let sig = closure_head_to_doc(params, return_type);
+    fn closure_to_doc(&mut self, expr: &Expr, params: &[ClosureParam], body: &[Statement]) -> Doc {
+        let sig = closure_head_to_doc(params);
         if self.closure_renders_inline(expr) {
             // No interior comments (the gate guarantees it), so the
             // single statement prints directly. An end-line trailing

@@ -1,0 +1,7 @@
+# The `fn` spelling of a function type was removed in 0.22.
+
+def apply(n: Int, f: fn (Int) -> Int) -> Int
+  f(n)
+end
+
+apply(1, fn n -> n + 1 end).print()

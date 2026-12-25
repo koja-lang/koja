@@ -6,7 +6,7 @@
 //!
 //! Modules:
 //! - `binary`: `<<...>>` binary literal expressions
-//! - `closure`: block-form `fn(...) ... end` and the short forms
+//! - `closure`: block-form `fn params -> ... end` and the short forms
 //!   `x -> body` and `(a, b) -> body`
 //! - `list`: `[...]` list / map literals and `(...)` paren expressions
 //! - `string`: quoted strings + multiline triple-quoted dedent

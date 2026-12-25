@@ -113,7 +113,7 @@ fn fn_as_value_adapter_dispatches_through_make_closure() {
           x + y
         end
 
-        def apply(f: fn (Int, Int) -> Int, x: Int, y: Int) -> Int
+        def apply(f: (Int, Int -> Int), x: Int, y: Int) -> Int
           f(x, y)
         end
 
@@ -125,7 +125,7 @@ fn fn_as_value_adapter_dispatches_through_make_closure() {
 #[test]
 fn higher_order_function_invokes_user_closure_through_param_slot() {
     let source = "
-        def apply(f: fn (Int) -> Int, x: Int) -> Int
+        def apply(f: (Int -> Int), x: Int) -> Int
           f(x)
         end
 
@@ -141,7 +141,7 @@ fn higher_order_function_invokes_user_closure_through_param_slot() {
 #[test]
 fn short_closure_form_runs_with_capture() {
     let source = "
-        def apply(f: fn (Int) -> Int, x: Int) -> Int
+        def apply(f: (Int -> Int), x: Int) -> Int
           f(x)
         end
 
@@ -199,7 +199,7 @@ fn closure_equality_compares_body_then_captures() {
     // and two textually identical lambdas at different sites never
     // compare equal.
     let source = "
-        def make(n: Int) -> fn (Int) -> Int
+        def make(n: Int) -> (Int -> Int)
           adder = fn (x: Int) ->
             x + n
           end

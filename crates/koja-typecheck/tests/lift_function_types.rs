@@ -1,10 +1,10 @@
-//! Typecheck coverage for `fn (T, U) -> R` annotations.
+//! Typecheck coverage for `(T, U -> R)` annotations.
 //!
 //! Function types lift to [`ResolvedType::Anonymous`] with an
 //! [`AnonymousKind::Function`] payload carrying each parameter's
 //! resolved type. The return type recurses through the same lifter.
 //! These tests pin the surface for higher-order signatures
-//! (`fn (T) -> U` parameters and returns) and cover the stdlib shape
+//! (`(T -> U)` parameters and returns) and cover the stdlib shape
 //! that powers `list.map` / `list.filter`.
 
 use koja_ast::identifier::{AnonymousKind, Resolution, ResolvedType, TypeParamIndex};
@@ -19,7 +19,7 @@ use common::{
 #[test]
 fn function_type_param_lifts_to_anonymous_function() {
     let source = "
-        def apply(f: fn (Int) -> Int, x: Int) -> Int
+        def apply(f: (Int -> Int), x: Int) -> Int
           x
         end
         ";
@@ -44,7 +44,7 @@ fn function_type_returning_function_type_nests() {
     // is annotation-only with an `@intrinsic` declaration.
     let source = "
         @intrinsic
-        def make_pipeline -> fn (Int) -> fn (Int) -> Int
+        def make_pipeline -> (Int -> (Int -> Int))
         ";
 
     let checked = typecheck(&dedent(source));
@@ -93,7 +93,7 @@ fn function_type_in_generic_context_carries_type_params() {
     // substitutes them like any other generic site.
     let source = "
         @intrinsic
-        def map<T, U>(value: T, f: fn (T) -> U) -> U
+        def map<T, U>(value: T, f: (T -> U)) -> U
         ";
 
     let checked = typecheck(&dedent(source));
@@ -111,7 +111,7 @@ fn function_type_in_generic_context_carries_type_params() {
     assert_eq!(signature.params[0].ty, t);
     let ResolvedType::Anonymous(AnonymousKind::Function { params, ret }) = &signature.params[1].ty
     else {
-        panic!("expected `f: fn (T) -> U` to lift to AnonymousKind::Function");
+        panic!("expected `f: (T -> U)` to lift to AnonymousKind::Function");
     };
     assert_eq!(params.len(), 1);
     assert_eq!(params[0], t);
