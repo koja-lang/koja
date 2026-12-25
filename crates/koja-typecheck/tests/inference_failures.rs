@@ -205,8 +205,10 @@ fn closure_with_fail_gets_no_error_type_from_a_destination_with_a_hole() {
         ";
     assert_eq!(
         errors(source),
-        ["field `run` of `TestApp.Job` expects `(Int -> Result<Int, Int | String>)`, \
-          got `(Int -> Result<Int, String>)`"],
+        [
+            "field `run` of `TestApp.Job` expects `(Int -> Result<Int, Int | String>)`, \
+          got `(Int -> Result<Int, String>)`"
+        ],
     );
 }
 
