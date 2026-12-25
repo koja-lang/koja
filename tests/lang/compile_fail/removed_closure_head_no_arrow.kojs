@@ -1,0 +1,7 @@
+# The closure head with no arrow was removed in 0.22.
+
+def apply(n: Int, f: (Int -> Int)) -> Int
+  f(n)
+end
+
+apply(1, fn (n) n + 1 end).print()

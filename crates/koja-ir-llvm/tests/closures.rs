@@ -108,7 +108,7 @@ fn fn_as_value_wrapper_emits_make_closure_with_static_env() {
           x + y
         end
 
-        def apply(f: fn (Int, Int) -> Int, x: Int, y: Int) -> Int
+        def apply(f: (Int, Int -> Int), x: Int, y: Int) -> Int
           f(x, y)
         end
 

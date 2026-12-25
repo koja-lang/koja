@@ -372,7 +372,7 @@ fn alias_cycle_through_a_tuple_member_diagnoses_cycle() {
 #[test]
 fn alias_cycle_through_a_function_type_diagnoses_cycle() {
     let source = "
-        type Callback = Int | fn (Callback) -> Int
+        type Callback = Int | (Callback -> Int)
         ";
     assert_file_fails_with(
         source,
@@ -732,7 +732,7 @@ fn union_in_a_tuple_element_takes_the_members_of_a_type_declaration_in_each_orde
 #[test]
 fn union_in_a_function_parameter_takes_the_members_of_a_type_declaration_in_each_order() {
     assert_expansion_in_each_order(
-        "type B = fn (Int | A) -> Int",
+        "type B = (Int | A -> Int)",
         "type A = String | Bool",
         "B",
         |checked| {

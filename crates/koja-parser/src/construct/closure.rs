@@ -2,11 +2,11 @@
 //!
 //! - Block closure: `fn params -> ... end`. The head is `fn ->`,
 //!   `fn x ->`, `fn _ ->`, or a parameter list in parentheses, as in
-//!   `fn (a, b) ->`. The body holds statements. The head from before
-//!   0.22 still parses. It always has parentheses, and it has a
-//!   return type after the arrow (`fn (x: Int) -> Int ... end`) or no
-//!   arrow (`fn (x) ... end`). After a list in parentheses, a type
-//!   that starts on the line of the arrow is that return type.
+//!   `fn (a, b) ->`. The body holds statements. The two heads from
+//!   before 0.22 are errors. One has no arrow (`fn (x) ... end`), and
+//!   the other states a return type after the arrow
+//!   (`fn (x: Int) -> Int ... end`). Each error has a fix, and the
+//!   closure parses as the new form.
 //! - Short closure: `x -> expr` or `(params) -> expr`. For a name or
 //!   `_`, the Pratt loop in [`crate::expr`] sees the `->` and calls
 //!   [`Parser::expr_to_closure_param`] to read the parsed LHS as the
@@ -14,12 +14,13 @@
 //!   calls [`Parser::parse_paren_short_closure`], which parses the
 //!   same parameter list as the block form. `()` is no parameters.
 
-use koja_ast::ast::{ClosureParam, Expr, ExprKind, Name, TypeExpr};
+use koja_ast::ast::{ClosureParam, Diagnostic, Edit, Expr, ExprKind, Name, TypeExpr};
 use koja_ast::span::Span;
 use koja_ast::token::TokenKind;
 
-use crate::expr::BP_ARROW;
+use crate::expr::{BP_ARROW, is_leading_continuation};
 use crate::parser::Parser;
+use crate::types::OLD_FUNCTION_TYPE_MESSAGE;
 
 const CLOSURE_HEAD_HINT: &str = "a closure head is `fn x ->`, `fn ->`, or `fn (a, b) ->`. \
      A function declaration starts with `def`";
@@ -35,49 +36,140 @@ impl Parser {
         let start = self.current_span();
         self.advance(); // fn
 
-        let (params, return_type) = if self.at(&TokenKind::LParen) {
-            self.parse_paren_closure_head()
+        let params = if self.at(&TokenKind::LParen) {
+            self.parse_paren_closure_head(start)
         } else {
-            (self.parse_bare_closure_head(), None)
+            self.parse_bare_closure_head()
         };
 
         let body = self.parse_block();
         self.expect(&TokenKind::End);
 
-        Expr::new(
-            ExprKind::Closure {
-                params,
-                return_type,
-                body,
-            },
-            self.span_from(start),
-        )
+        Expr::new(ExprKind::Closure { params, body }, self.span_from(start))
     }
 
     /// Reads a closure head that has parentheses, from `(` to the
-    /// start of the body. The head is the old one when it has no
-    /// arrow, or when a type starts after the arrow on the same line,
-    /// as in `fn (n: Int) -> Int`. Any other head is new, and its body
-    /// starts after the arrow.
-    fn parse_paren_closure_head(&mut self) -> (Vec<ClosureParam>, Option<TypeExpr>) {
+    /// start of the body. `keyword` is the span of `fn`. A head from
+    /// before 0.22 gets one error, and the body starts at the same
+    /// place as in the new head.
+    fn parse_paren_closure_head(&mut self, keyword: Span) -> Vec<ClosureParam> {
         let open = self.advance(); // (
         let errors_before = self.errors.len();
         let params = self.comma_separated(&TokenKind::RParen, Self::parse_closure_param);
         self.expect(&TokenKind::RParen);
+        let list = self.span_from(open.span);
         if self.errors.len() == errors_before {
-            self.check_closure_param_types(&params, self.span_from(open.span));
+            self.check_closure_param_types(&params, list);
         }
+        // One error is enough. A parameter list with an error does not
+        // get the error for an old head too.
+        let report = self.errors.len() == errors_before;
+        match self.eat(&TokenKind::Arrow) {
+            Some(arrow) => self.skip_stated_return_type(arrow.span, report),
+            None if report => self.report_head_with_no_arrow(keyword, list),
+            None => {}
+        }
+        params
+    }
 
-        let Some(arrow) = self.eat(&TokenKind::Arrow) else {
-            return (params, None);
-        };
+    /// Reports a closure head that has no arrow, as in
+    /// `fn (x) x + 1 end`. `keyword` is the span of `fn`, and `list`
+    /// is the span of the parameter list with its parentheses.
+    fn report_head_with_no_arrow(&mut self, keyword: Span, list: Span) {
+        let after_list = Span::new(list.end, list.end, list.file);
+        self.report(
+            Diagnostic::error_with_hint(
+                "a closure body starts after an arrow",
+                format!("write `fn {} ->`", self.source_on_one_line(list)),
+                keyword.to(list),
+            )
+            .with_fix(
+                "Add `->` after the parameters",
+                vec![Edit::replace(after_list, " ->")],
+            ),
+        );
+    }
+
+    /// Skips a return type after the arrow of a closure head, as in
+    /// `fn (n: Int) -> Int n + 1 end`, and reports it when `report` is
+    /// true. `arrow` is the span of the arrow. The cursor does not
+    /// move when the text after the arrow is the body.
+    fn skip_stated_return_type(&mut self, arrow: Span, report: bool) {
         // The lexer drops the newline after an arrow, so the line
         // numbers tell whether the arrow ends its line.
-        let arrow_ends_line = arrow.span.end.line < self.current_span().start.line;
+        let arrow_ends_line = arrow.end.line < self.current_span().start.line;
         if arrow_ends_line || !self.at_type_start() {
-            return (params, None);
+            return;
         }
-        (params, Some(self.parse_type_expr()))
+        let saved = self.save_pos();
+        let first_token = self.pos;
+        let first_error = self.errors.len();
+        let start = self.current_span();
+        self.parse_type_expr();
+        let type_span = self.span_from(start);
+        if !(self.read_a_type(first_token, first_error) && self.body_follows_type()) {
+            self.pending_token = None;
+            self.restore_pos(saved);
+            return;
+        }
+        // The type goes, so an old function type in it gets no error
+        // of its own.
+        self.errors.truncate(first_error);
+        if report {
+            self.report_stated_return_type(arrow, type_span);
+        }
+    }
+
+    /// Whether the tokens from `first_token` to the cursor are a type
+    /// and no more. A lowercase name makes them a value, as in
+    /// `(b, a)`. A dot at the end starts a call, as in
+    /// `Int.max(a, b)`.
+    fn read_a_type(&self, first_token: usize, first_error: usize) -> bool {
+        let tokens = &self.tokens[first_token..self.pos];
+        let has_name = tokens
+            .iter()
+            .any(|token| matches!(token.kind, TokenKind::Ident(_)));
+        let ends_with_dot = matches!(tokens.last(), Some(token) if token.kind == TokenKind::Dot);
+        let parsed = self.errors[first_error..]
+            .iter()
+            .all(|error| error.message == OLD_FUNCTION_TYPE_MESSAGE);
+        parsed && self.pending_token.is_none() && !has_name && !ends_with_dot
+    }
+
+    /// Whether the body of a closure starts after the type that ends
+    /// at the cursor. The body starts with an expression on the same
+    /// line, or with a statement on a later line.
+    fn body_follows_type(&self) -> bool {
+        if !matches!(self.peek(), TokenKind::Newline) {
+            return starts_an_expression(self.peek());
+        }
+        let next = self.tokens[self.pos..]
+            .iter()
+            .map(|token| &token.kind)
+            .find(|kind| !matches!(kind, TokenKind::Newline));
+        match next {
+            None | Some(TokenKind::End | TokenKind::EndOfFile) => false,
+            Some(kind) => !is_leading_continuation(kind),
+        }
+    }
+
+    /// Reports the return type at `type_span` in a closure head.
+    /// `arrow` is the span of the arrow. The fix removes the type and
+    /// the space before it.
+    fn report_stated_return_type(&mut self, arrow: Span, type_span: Span) {
+        let removed = Span::new(arrow.end, type_span.end, type_span.file);
+        self.report(
+            Diagnostic::error_with_hint(
+                "a closure states no return type",
+                format!(
+                    "remove `{}`. The body gives the return type, or the place the closure \
+                     goes gives it",
+                    self.source_on_one_line(type_span),
+                ),
+                type_span,
+            )
+            .with_fix("Remove the return type", vec![Edit::delete(removed)]),
+        );
     }
 
     /// Whether a type can start at the cursor. A type starts with a
@@ -311,8 +403,7 @@ impl Parser {
             "fn ->".to_string()
         } else {
             let list = Span::new(start.start, arrow.start, start.file);
-            let words: Vec<&str> = self.source_slice(list).split_whitespace().collect();
-            format!("fn {} ->", words.join(" "))
+            format!("fn {} ->", self.source_on_one_line(list))
         };
         self.error_with_hint(
             "short closures are only valid as call arguments".into(),
@@ -349,6 +440,41 @@ impl Parser {
                 }
             }
         }
+    }
+}
+
+/// Whether `kind` starts an expression and cannot continue one. `(`,
+/// `-`, `and`, and `or` can each continue an expression, so they do
+/// not count.
+fn starts_an_expression(kind: &TokenKind) -> bool {
+    match kind {
+        TokenKind::Ident(name) => name != "and" && name != "or",
+        TokenKind::Ampersand
+        | TokenKind::Assert
+        | TokenKind::Cond
+        | TokenKind::Fail
+        | TokenKind::False
+        | TokenKind::FloatLit(_)
+        | TokenKind::Fn
+        | TokenKind::For
+        | TokenKind::If
+        | TokenKind::IntLit(_)
+        | TokenKind::LBracket
+        | TokenKind::Loop
+        | TokenKind::LtLt
+        | TokenKind::Match
+        | TokenKind::MultilineStringStart
+        | TokenKind::Not
+        | TokenKind::Receive
+        | TokenKind::Return
+        | TokenKind::Self_
+        | TokenKind::Spawn
+        | TokenKind::StringStart
+        | TokenKind::True
+        | TokenKind::Try
+        | TokenKind::TypeIdent(_)
+        | TokenKind::While => true,
+        _ => false,
     }
 }
 

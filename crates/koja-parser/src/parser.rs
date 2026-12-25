@@ -97,6 +97,13 @@ impl Parser {
         self.source.get(start..end).unwrap_or("")
     }
 
+    /// The source text under `span` on one line, with each run of
+    /// whitespace as one space. A hint shows source text this way.
+    pub(crate) fn source_on_one_line(&self, span: Span) -> String {
+        let words: Vec<&str> = self.source_slice(span).split_whitespace().collect();
+        words.join(" ")
+    }
+
     /// The full line that contains `span.start`, without its line
     /// terminator.
     pub(crate) fn source_line(&self, span: Span) -> &str {

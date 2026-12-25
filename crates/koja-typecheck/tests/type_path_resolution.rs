@@ -101,7 +101,7 @@ fn body_annotations_carry_stamps() {
         type Pet = Cat | Dog
 
         pet: Pet = Cat{name: \"Whiskers\"}
-        f = fn (c: Cat) -> Dog
+        f = fn (c: Cat) ->
           Dog{name: c.name}
         end
         ";
@@ -137,12 +137,7 @@ fn body_annotations_carry_stamps() {
     let Statement::Assignment { value, .. } = &body[1] else {
         panic!("expected the closure assignment, got {:?}", body[1]);
     };
-    let ExprKind::Closure {
-        params,
-        return_type,
-        ..
-    } = &value.kind
-    else {
+    let ExprKind::Closure { params, .. } = &value.kind else {
         panic!("expected a closure, got {:?}", value.kind);
     };
     let koja_ast::ast::ClosureParam::Name {
@@ -156,8 +151,6 @@ fn body_annotations_carry_stamps() {
         );
     };
     assert_eq!(head(param_type), cat, "closure parameter annotation");
-    let return_type = return_type.as_ref().expect("closure return annotation");
-    assert_eq!(head(return_type), dog, "closure return annotation");
 }
 
 #[test]

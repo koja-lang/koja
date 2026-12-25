@@ -171,13 +171,8 @@ fn resolve_expr_kind(
             resolver,
             diagnostics,
         ),
-        ExprKind::Closure {
+        ExprKind::Closure { params, body } => resolve_closure(
             params,
-            return_type,
-            body,
-        } => resolve_closure(
-            params,
-            return_type,
             body,
             expected,
             expr.span,

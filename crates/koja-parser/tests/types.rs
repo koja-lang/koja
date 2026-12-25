@@ -3,13 +3,21 @@
 //! Pins every `TypeExpr` variant: Named (single + dotted),
 //! Generic, Function, Union, Self_, Unit, and the `>>` ambiguity
 //! when nested generics close two levels at once
-//! (`Map<String, List<Int>>`).
+//! (`Map<String, List<Int>>`). Also pins the error and the fix for
+//! the function type from before 0.22, `fn (A) -> B`.
 
-use koja_ast::ast::{TypeExpr, name_texts};
+use koja_ast::ast::{Item, TypeExpr, name_texts};
+use koja_parser::{ParseMode, parse};
 
 mod common;
 
-use common::{first_field_type, first_function, first_protocol, parse_failing_with};
+use common::{
+    error_hints, error_messages, first_field_type, first_function, first_protocol,
+    parse_failing_with,
+};
+
+const OLD_FUNCTION_TYPE_MESSAGE: &str = "a function type is written `(A -> B)`";
+const OLD_FUNCTION_TYPE_FIX: &str = "Write the type as `(A -> B)`";
 
 #[test]
 fn named_single_segment() {
@@ -93,7 +101,7 @@ fn function_type_no_params() {
     let ty = first_field_type(
         "
         struct S
-          callback: fn() -> Int
+          callback: (-> Int)
         end
         ",
     );
@@ -110,7 +118,7 @@ fn function_type_with_params() {
     let ty = first_field_type(
         "
         struct S
-          callback: fn(Int, String) -> Bool
+          callback: (Int, String -> Bool)
         end
         ",
     );
@@ -296,12 +304,114 @@ fn arrow_function_type_rejects_a_comma_before_the_arrow() {
     );
 }
 
+/// The source of a struct with one field of type `type_source`.
+fn field_source(type_source: &str) -> String {
+    format!("struct S\n  callback: {type_source}\nend\n")
+}
+
+/// `source` with each fix applied. An editor applies one fix and
+/// parses again, so this does the same until no error has a fix.
+fn apply_fixes(source: &str) -> String {
+    let mut text = source.to_string();
+    for _ in 0..8 {
+        let result = parse(&text, ParseMode::File);
+        let Some(fix) = result.errors.iter().find_map(|error| error.fix.as_deref()) else {
+            return text;
+        };
+        text = fix.apply(&text);
+    }
+    panic!("the fixes do not come to an end in `{text}`");
+}
+
+/// Asserts that `old` as a field type gives one error for each old
+/// function type in it, with `hints` in source order. The fixes give
+/// `new`, and `old` parses to a function type.
+fn assert_old_function_type(old: &str, new: &str, hints: &[&str]) {
+    let source = field_source(old);
+    let result = parse(&source, ParseMode::File);
+    assert_eq!(
+        error_messages(&result),
+        vec![OLD_FUNCTION_TYPE_MESSAGE; hints.len()],
+        "in `{old}`",
+    );
+    assert_eq!(error_hints(&result), hints, "in `{old}`");
+    for error in &result.errors {
+        let fix = error.fix.as_ref().expect("the error has a fix");
+        assert_eq!(fix.title, OLD_FUNCTION_TYPE_FIX, "in `{old}`");
+    }
+    assert_eq!(apply_fixes(&source), field_source(new));
+}
+
 #[test]
-fn old_function_type_has_no_error_type() {
-    let (params, return_type, error_type) = function_type_parts("fn (Int) -> Bool");
-    assert_eq!(params.len(), 1);
-    assert!(is_named(&return_type, "Bool"));
+fn old_function_type_gives_one_error() {
+    assert_old_function_type("fn (Int) -> Bool", "(Int -> Bool)", &["write `(Int -> Bool)`"]);
+    assert_old_function_type(
+        "fn (Int, String) -> Bool",
+        "(Int, String -> Bool)",
+        &["write `(Int, String -> Bool)`"],
+    );
+    assert_old_function_type("fn () -> Int", "(-> Int)", &["write `(-> Int)`"]);
+    assert_old_function_type(
+        "List<fn (Int) -> Int>",
+        "List<(Int -> Int)>",
+        &["write `(Int -> Int)`"],
+    );
+}
+
+#[test]
+fn old_function_type_parses_as_the_new_spelling() {
+    let source = field_source("fn (Int, String) -> Bool");
+    let result = parse(&source, ParseMode::File);
+    let Some(Item::Struct(decl)) = result.ast.items.first() else {
+        panic!("expected a struct, got {:?}", result.ast.items);
+    };
+    let TypeExpr::Function {
+        params,
+        return_type,
+        error_type,
+        ..
+    } = &decl.fields[0].type_expr
+    else {
+        panic!("expected Function, got {:?}", decl.fields[0].type_expr);
+    };
+    assert_eq!(params.len(), 2);
+    assert!(is_named(return_type, "Bool"));
     assert!(error_type.is_none());
+}
+
+/// Each old function type gets its own error. The hint for the outer
+/// type shows the inner type in the new spelling too.
+#[test]
+fn old_function_type_inside_another_gives_two_errors() {
+    assert_old_function_type(
+        "fn (fn (Int) -> Int) -> Bool",
+        "((Int -> Int) -> Bool)",
+        &["write `((Int -> Int) -> Bool)`", "write `(Int -> Int)`"],
+    );
+    assert_old_function_type(
+        "fn (Int) -> fn (Int) -> Int",
+        "(Int -> (Int -> Int))",
+        &["write `(Int -> (Int -> Int))`", "write `(Int -> Int)`"],
+    );
+}
+
+#[test]
+fn old_function_type_with_a_list_across_lines_gives_one_error() {
+    assert_old_function_type(
+        "fn (\n    Int,\n    String,\n  ) -> Bool",
+        "(\n    Int,\n    String -> Bool)",
+        &["write `(Int, String -> Bool)`"],
+    );
+}
+
+#[test]
+fn old_function_type_with_no_arrow_gives_only_the_error_for_the_arrow() {
+    let result = parse_failing_with(&field_source("fn (Int) Bool"), &["expected `->`"]);
+    let messages = error_messages(&result);
+    assert!(
+        !messages.contains(&OLD_FUNCTION_TYPE_MESSAGE.to_string()),
+        "{messages:?}",
+    );
 }
 
 #[test]

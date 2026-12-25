@@ -123,11 +123,11 @@ fn annotated_declaration_gets_nothing() {
 fn untyped_closure_params_get_types() {
     let found = all_hints(
         "
-        def apply(f: fn (Int, Int) -> Int) -> Int
+        def apply(f: (Int, Int -> Int)) -> Int
           f(1, 2)
         end
 
-        def typed(f: fn (Int) -> Int) -> Int
+        def typed(f: (Int -> Int)) -> Int
           f(1)
         end
 
@@ -159,7 +159,7 @@ fn untyped_closure_params_get_types() {
 fn short_closure_params_get_types() {
     let found = all_hints(
         "
-        def apply(f: fn (Int) -> Int) -> Int
+        def apply(f: (Int -> Int)) -> Int
           f(1)
         end
 
@@ -175,7 +175,7 @@ fn short_closure_params_get_types() {
 fn short_closure_param_list_hints_an_untyped_list_and_not_a_typed_list() {
     let found = all_hints(
         "
-        def fold(f: fn (Int, String, Int) -> Int) -> Int
+        def fold(f: (Int, String, Int -> Int)) -> Int
           f(1, \"\", 2)
         end
 

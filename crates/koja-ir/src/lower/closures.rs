@@ -43,7 +43,7 @@ use super::ownership::{materialize_owned, promote_capture, promote_param};
 use super::package::resolved_type_to_ir_type;
 use super::patterns::pattern_binding_ids;
 
-/// Lower a `fn (x: T) -> U ... end` closure expression.
+/// Lower a `fn (x: T) -> ... end` closure expression.
 pub(super) fn lower_block_closure(
     params: &[ClosureParam],
     body: &[Statement],

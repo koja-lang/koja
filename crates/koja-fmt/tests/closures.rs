@@ -6,7 +6,7 @@ use common::*;
 fn short_closure_inline() {
     assert_fmt_script(
         "
-        def apply(f: fn(Int) -> Int, x: Int) -> Int
+        def apply(f: (Int -> Int), x: Int) -> Int
           f(x)
         end
 
@@ -26,7 +26,7 @@ fn short_closure_inline() {
 fn zero_param_short_closure_round_trips() {
     assert_fmt_script(
         "
-        def run(f: fn () -> Int) -> Int
+        def run(f: (-> Int)) -> Int
           f()
         end
 
@@ -185,14 +185,14 @@ fn sole_block_closure_arg_hugs_and_breaks_internally() {
     // closure body, with `end)` closing both the closure and the call.
     assert_fmt(
         r#"
-        def f(nums: List<Int>) -> List<Int>
-          nums.map(fn (n: Int) -> Int compute_a_doubled_display_value_for_each_number(n) end)
+        def f(nums: List<Int>)
+          nums.each(fn (n: Int) -> total = compute_a_doubled_display_value_for_each_number(n) end)
         end
         "#,
         r#"
-        def f(nums: List<Int>) -> List<Int>
-          nums.map(fn (n: Int) -> Int
-            compute_a_doubled_display_value_for_each_number(n)
+        def f(nums: List<Int>)
+          nums.each(fn (n: Int) ->
+            total = compute_a_doubled_display_value_for_each_number(n)
           end)
         end
         "#,
@@ -337,12 +337,12 @@ fn comment_before_closure_in_group_leads_the_statement() {
 }
 
 #[test]
-fn closure_with_no_return_type_prints_the_new_head() {
+fn one_line_head_drops_parentheses_it_does_not_need() {
     assert_fmt_script(
         "
-        f = fn () 42 end
-        g = fn (x) x + 1 end
-        h = fn (_) 0 end
+        f = fn () -> 42 end
+        g = fn (x) -> x + 1 end
+        h = fn (_) -> 0 end
         ",
         "
         f = fn -> 42 end
@@ -384,14 +384,7 @@ fn new_head_drops_parentheses_it_does_not_need() {
 #[test]
 fn new_head_with_parentheses_stays_on_one_line() {
     // A type, or a second parameter, keeps the parentheses.
-    assert_fmt_script(
-        "
-        add = fn (a: Int, b: Int) a + b end
-        ",
-        "
-        add = fn (a: Int, b: Int) -> a + b end
-        ",
-    );
+    assert_unchanged_script("add = fn (a: Int, b: Int) -> a + b end");
     assert_fmt_script(
         "
         typed =
@@ -413,69 +406,39 @@ fn new_head_with_parentheses_stays_on_one_line() {
 }
 
 #[test]
-fn new_head_with_parentheses_ends_the_line_before_a_type_name() {
-    // On one line, the body would read as the return type of the old
-    // head.
-    assert_unchanged_script(
+fn new_head_with_parentheses_stays_on_one_line_before_a_type_name() {
+    assert_fmt_script(
         "
         point =
           fn (a, b) ->
             Point{x: a, y: b}
           end
         ",
-    );
-    assert_unchanged_script(
         "
-        some =
-          fn (a, b) ->
-            Option.Some(a + b)
-          end
+        point = fn (a, b) -> Point{x: a, y: b} end
         ",
     );
-    assert_unchanged_script(
-        "
-        most =
-          fn (a, b) ->
-            Math.max(a, b) > 3 ? a : b
-          end
-        ",
-    );
+    assert_unchanged_script("some = fn (a, b) -> Option.Some(a + b) end");
+    assert_unchanged_script("most = fn (a, b) -> Math.max(a, b) > 3 ? a : b end");
+    assert_unchanged_script("red = fn (a, b) -> Color.Red end");
 }
 
 #[test]
-fn new_head_with_parentheses_ends_the_line_before_a_parenthesis() {
-    assert_unchanged_script(
+fn new_head_with_parentheses_stays_on_one_line_before_a_parenthesis() {
+    assert_fmt_script(
         "
-        pair =
+        swap =
           fn (a, b) ->
-            (a, b)
+            (b, a)
           end
         ",
-    );
-    assert_unchanged_script(
         "
-        twice =
-          fn (a, b) ->
-            (a + b) * 2
-          end
+        swap = fn (a, b) -> (b, a) end
         ",
     );
-    assert_unchanged_script(
-        "
-        unit =
-          fn (a, b) ->
-            ()
-          end
-        ",
-    );
-    assert_unchanged_script(
-        "
-        parts =
-          fn (a, b) ->
-            (x, y) = split(a, b)
-          end
-        ",
-    );
+    assert_unchanged_script("twice = fn (a, b) -> (a + b) * 2 end");
+    assert_unchanged_script("unit = fn (a, b) -> () end");
+    assert_unchanged_script("parts = fn (a, b) -> (x, y) = split(a, b) end");
 }
 
 #[test]
@@ -491,12 +454,6 @@ fn long_new_head_with_parentheses_breaks_after_the_arrow() {
           end
         ",
     );
-}
-
-#[test]
-fn closure_with_a_return_type_keeps_the_old_head() {
-    assert_unchanged_script("f = fn () -> Int 42 end");
-    assert_unchanged_script("g = fn (x: Int) -> Int x + 1 end");
 }
 
 #[test]
@@ -522,13 +479,7 @@ fn new_head_with_statements_takes_the_broken_layout() {
 
 #[test]
 fn sole_new_head_closure_arg_hugs_the_call() {
-    assert_fmt_script(
-        "
-        run(fn (a: Int, b: Int)
-          sum = a + b
-          sum * 2
-        end)
-        ",
+    assert_unchanged_script(
         "
         run(fn (a: Int, b: Int) ->
           sum = a + b
@@ -585,18 +536,6 @@ fn block_closure_written_across_lines_in_a_call_argument_prints_short() {
 }
 
 #[test]
-fn block_closure_with_the_old_head_in_a_call_argument_prints_short() {
-    assert_fmt_script(
-        "
-        sum = run(fn (a: Int, b: Int) a + b end)
-        ",
-        "
-        sum = run((a: Int, b: Int) -> a + b)
-        ",
-    );
-}
-
-#[test]
 fn block_closures_in_a_method_chain_print_short() {
     assert_fmt_script(
         "
@@ -613,11 +552,6 @@ fn short_closure_from_a_block_closure_is_stable() {
     let once = fmt_script("run(fn (a, b) ->\n  a + b\nend)\n");
     assert_eq!(once, "run((a, b) -> a + b)\n");
     assert_eq!(fmt_script(&once), once);
-}
-
-#[test]
-fn block_closure_with_a_return_type_in_a_call_argument_stays() {
-    assert_unchanged_script("next = run(fn (x: Int) -> Int x + 1 end)");
 }
 
 #[test]

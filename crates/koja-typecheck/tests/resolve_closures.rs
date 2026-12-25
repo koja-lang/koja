@@ -32,7 +32,7 @@ fn fn_type(params: Vec<ResolvedType>, ret: ResolvedType) -> ResolvedType {
 fn block_closure_with_annotated_params_resolves_to_function_type() {
     let source = "
         def make -> Int
-          f = fn (x: Int) -> Int
+          f = fn (x: Int) ->
             x + 1
           end
           5
@@ -59,9 +59,9 @@ fn block_closure_with_annotated_params_resolves_to_function_type() {
 
 #[test]
 fn short_closure_with_unannotated_param_uses_context() {
-    // `f: fn (Int) -> Int` lets `x -> x + 1` infer `x: Int`.
+    // `f: (Int -> Int)` lets `x -> x + 1` infer `x: Int`.
     let source = "
-        def apply(f: fn (Int) -> Int, value: Int) -> Int
+        def apply(f: (Int -> Int), value: Int) -> Int
           value
         end
 
@@ -85,7 +85,7 @@ fn short_closure_with_unannotated_param_uses_context() {
 #[test]
 fn zero_param_short_closure_resolves_to_thunk_type() {
     let source = "
-        def run(f: fn () -> Int) -> Int
+        def run(f: (-> Int)) -> Int
           f()
         end
 
@@ -108,7 +108,7 @@ fn zero_param_short_closure_resolves_to_thunk_type() {
 #[test]
 fn zero_param_short_closure_against_unary_slot_reports_count() {
     let source = "
-        def apply(f: fn (Int) -> Int, value: Int) -> Int
+        def apply(f: (Int -> Int), value: Int) -> Int
           f(value)
         end
 
@@ -130,7 +130,7 @@ fn zero_param_short_closure_against_unary_slot_reports_count() {
 #[test]
 fn two_param_short_closure_takes_each_type_from_context() {
     let source = "
-        def fold(start: String, f: fn (String, Int) -> String) -> String
+        def fold(start: String, f: (String, Int -> String)) -> String
           f(start, 1)
         end
 
@@ -157,7 +157,7 @@ fn two_param_short_closure_takes_each_type_from_context() {
 #[test]
 fn typed_short_closure_param_needs_no_context() {
     let source = "
-        def apply<T>(f: fn (T) -> T, value: T) -> T
+        def apply<T>(f: (T -> T), value: T) -> T
           f(value)
         end
 
@@ -180,7 +180,7 @@ fn typed_short_closure_param_needs_no_context() {
 #[test]
 fn three_param_short_closure_against_binary_slot_reports_count() {
     let source = "
-        def fold(start: Int, f: fn (Int, Int) -> Int) -> Int
+        def fold(start: Int, f: (Int, Int -> Int)) -> Int
           f(start, 1)
         end
 
@@ -426,7 +426,7 @@ fn closure_captures_outer_local_with_local_resolution() {
 #[test]
 fn nested_closures_resolve_through_layers() {
     let source = "
-        def apply(f: fn (Int) -> Int, value: Int) -> Int
+        def apply(f: (Int -> Int), value: Int) -> Int
           value
         end
 
@@ -491,17 +491,13 @@ fn closure_param_local_ids_stamped_for_seal() {
 }
 
 #[test]
-fn block_closure_return_annotation_threads_to_trailing_expr() {
-    // `Result.Ok(v)` in a closure whose return type is annotated
-    // `Result<Int, Int>` must let the `E` slot fill from the
-    // surrounding annotation. Without the return-hint plumbing
-    // used to fire "cannot infer type parameter `E` of
-    // `Global.Result` from the supplied `Ok` payload" inside
-    // `result.then`-style higher-order callers.
+fn block_closure_in_an_annotated_binding_gives_its_last_expression_the_error_type() {
+    // `Result.Ok(v * 3)` gives no `E`. The return type of the binding
+    // gives it.
     typecheck(&dedent(
         "
         def run -> Int
-          step = fn (v: Int) -> Result<Int, Int>
+          step: (Int -> Result<Int, Int>) = fn v ->
             Result.Ok(v * 3)
           end
           step
@@ -514,7 +510,7 @@ fn block_closure_return_annotation_threads_to_trailing_expr() {
 #[test]
 fn closure_capture_of_heap_local_resolves_through_string() {
     let source = "
-        def apply(f: fn (Int) -> String, value: Int) -> String
+        def apply(f: (Int -> String), value: Int) -> String
           \"x\"
         end
 
@@ -550,35 +546,9 @@ fn closure_last_expr(checked: &CheckedProgram) -> &Expr {
 }
 
 #[test]
-fn annotated_closure_widens_a_member_into_its_union_return() {
+fn block_closure_in_an_annotated_binding_widens_a_sized_number() {
     let source = "
-        struct Cat
-          name: String
-        end
-
-        struct Dog
-          name: String
-        end
-
-        type Pet = Cat | Dog
-
-        adopt = fn (name: String) -> Pet
-          Cat{name: name}
-        end
-        ";
-
-    let checked = typecheck(&dedent(source));
-    let pet = package_leaf(&checked, "Pet");
-    assert_eq!(
-        closure_last_expr(&checked).coercion,
-        Some(Coercion::UnionWiden(pet)),
-    );
-}
-
-#[test]
-fn annotated_closure_widens_a_sized_number_into_its_return() {
-    let source = "
-        widen = fn (n: Int32) -> Int
+        widen: (Int32 -> Int) = fn n ->
           n
         end
         ";
@@ -592,61 +562,37 @@ fn annotated_closure_widens_a_sized_number_into_its_return() {
 }
 
 #[test]
-fn annotated_closure_rejects_a_last_expression_of_another_type() {
-    // A closure has no name, so the message has no `on` part. There
-    // is one diagnostic, because the local still gets the annotated
-    // function type.
+fn closure_with_an_empty_body_returns_unit() {
     let source = "
-        label = fn (n: Int) -> String
-          n
+        nothing = fn ->
         end
         ";
 
-    let failure = typecheck_fail(&dedent(source));
-    assert_eq!(
-        diagnostic_messages(&failure),
-        vec!["return type mismatch. Expected `String`, found `Int`"],
-    );
+    let checked = typecheck(&dedent(source));
+    let unit = global_leaf(&checked, "Unit");
+    assert_eq!(last_closure_type(&checked), fn_type(Vec::new(), unit));
 }
 
 #[test]
-fn annotated_closure_with_an_empty_body_diagnoses() {
+fn closure_that_ends_with_an_if_without_else_does_not_fit_a_value_return() {
     let source = "
-        nothing = fn () -> Int
-        end
-        ";
-
-    assert_script_fails_with(source, &["return type mismatch", "empty body"]);
-}
-
-#[test]
-fn annotated_closure_that_ends_with_an_assignment_diagnoses() {
-    let source = "
-        bump = fn (n: Int) -> Int
-          m = n + 1
-        end
-        ";
-
-    assert_script_fails_with(source, &["return type mismatch", "non-expression"]);
-}
-
-#[test]
-fn annotated_closure_that_ends_with_an_if_without_else_diagnoses() {
-    let source = "
-        pick = fn (flag: Bool) -> Int
+        pick: (Bool -> Int) = fn flag ->
           if flag
             1
           end
         end
         ";
 
-    assert_script_fails_with(source, &["return type mismatch", "found `Unit`"]);
+    assert_script_fails_with(
+        source,
+        &["says `(Bool -> Int)`, but the right-hand side has type `(Bool -> Unit)`"],
+    );
 }
 
 #[test]
-fn annotated_closure_can_end_with_a_return() {
+fn block_closure_in_an_annotated_binding_can_end_with_a_return() {
     let source = "
-        answer = fn () -> Int
+        answer: (-> Int) = fn ->
           return 42
         end
         ";
@@ -655,9 +601,9 @@ fn annotated_closure_can_end_with_a_return() {
 }
 
 #[test]
-fn annotated_closure_can_end_with_a_call_that_never_returns() {
+fn block_closure_in_an_annotated_binding_can_end_with_a_call_that_never_returns() {
     let source = "
-        stop = fn (n: Int) -> Int
+        stop: (Int -> Int) = fn n ->
           Kernel.panic(\"no\")
         end
         ";
@@ -666,14 +612,48 @@ fn annotated_closure_can_end_with_a_call_that_never_returns() {
 }
 
 #[test]
-fn unit_closure_discards_its_last_value() {
+fn block_closure_with_an_early_return_can_end_with_a_call_that_never_returns() {
     let source = "
-        ignore = fn (n: Int) -> ()
-          n
+        def apply(n: Int, f: (Int -> Int)) -> Int
+          f(n)
         end
+
+        apply(1, fn n ->
+          if n > 0
+            return n + 1
+          end
+          Kernel.panic(\"no\")
+        end)
         ";
 
     typecheck(&dedent(source));
+}
+
+#[test]
+fn short_closure_that_never_returns_takes_the_return_type_of_its_destination() {
+    let source = "
+        def apply(n: Int, f: (Int -> Int)) -> Int
+          f(n)
+        end
+
+        apply(1, n -> Kernel.panic(\"no\"))
+        ";
+
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn closure_that_never_returns_keeps_that_type_with_no_destination() {
+    let source = "
+        stop = fn (n: Int) ->
+          Kernel.panic(\"no\")
+        end
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let int = global_leaf(&checked, "Int");
+    let never = global_leaf(&checked, "Never");
+    assert_eq!(last_closure_type(&checked), fn_type(vec![int], never));
 }
 
 /// The type of the closure that the last statement of the script
@@ -688,7 +668,7 @@ fn last_closure_type(checked: &CheckedProgram) -> ResolvedType {
 #[test]
 fn unannotated_closure_rejects_a_return_of_another_type() {
     let source = "
-        pick = fn (n: Int)
+        pick = fn (n: Int) ->
           if n > 1
             return \"big\"
           end
@@ -717,7 +697,7 @@ fn unannotated_closure_argument_rejects_a_return_of_another_type() {
     // The expected return of `map` is an open type parameter.
     let source = "
         nums = [1, 2, 3]
-        out = nums.map(fn (x: Int)
+        out = nums.map(fn (x: Int) ->
           if x > 1
             return \"big\"
           end
@@ -735,7 +715,7 @@ fn unannotated_closure_argument_rejects_a_return_of_another_type() {
 #[test]
 fn unannotated_task_closure_rejects_a_return_of_another_type() {
     let source = "
-        ref = Task.async(fn ()
+        ref = Task.async(fn ->
           if true
             return \"early\"
           end
@@ -753,7 +733,7 @@ fn unannotated_task_closure_rejects_a_return_of_another_type() {
 #[test]
 fn unannotated_closure_rejects_a_bare_return_before_a_value() {
     let source = "
-        pick = fn (flag: Bool)
+        pick = fn (flag: Bool) ->
           if flag
             return
           end
@@ -768,7 +748,7 @@ fn unannotated_closure_rejects_a_bare_return_before_a_value() {
 #[test]
 fn unannotated_unit_closure_rejects_a_return_value() {
     let source = "
-        show = fn (flag: Bool)
+        show = fn (flag: Bool) ->
           if flag
             return 5
           end
@@ -783,7 +763,7 @@ fn unannotated_unit_closure_rejects_a_return_value() {
 #[test]
 fn unannotated_closure_accepts_returns_that_match_its_last_expression() {
     let source = "
-        size = fn (n: Int)
+        size = fn (n: Int) ->
           if n > 5
             return \"big\"
           end
@@ -801,7 +781,7 @@ fn unannotated_closure_accepts_returns_that_match_its_last_expression() {
 #[test]
 fn unannotated_closure_that_ends_with_a_return_takes_its_type() {
     let source = "
-        pick = fn (n: Int)
+        pick = fn (n: Int) ->
           return 2
         end
         ";
@@ -916,7 +896,7 @@ fn closure_with_a_unit_destination_rejects_a_return_value() {
 #[test]
 fn unannotated_closure_whose_arms_all_return_takes_the_first_return_type() {
     let source = "
-        pick = fn (flag: Bool)
+        pick = fn (flag: Bool) ->
           if flag
             return 1
           else
@@ -935,7 +915,7 @@ fn unannotated_closure_whose_arms_all_return_takes_the_first_return_type() {
 fn unannotated_closure_rejects_returns_that_disagree() {
     // No last expression, so the first `return` gives the type.
     let source = "
-        pick = fn (flag: Bool)
+        pick = fn (flag: Bool) ->
           if flag
             return 1
           else
@@ -955,7 +935,7 @@ fn unannotated_closure_rejects_returns_that_disagree() {
 fn unannotated_closure_coerces_a_returned_literal_to_its_last_expression() {
     let source = "
         small: Int32 = 5
-        pick = fn (flag: Bool)
+        pick = fn (flag: Bool) ->
           if flag
             return 0
           end
@@ -973,8 +953,8 @@ fn unannotated_closure_coerces_a_returned_literal_to_its_last_expression() {
 #[test]
 fn return_in_a_nested_closure_is_not_checked_against_the_outer_closure() {
     let source = "
-        outer = fn (n: Int)
-          inner = fn (m: Int)
+        outer = fn (n: Int) ->
+          inner = fn (m: Int) ->
             if m > 1
               return \"big\"
             end

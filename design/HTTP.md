@@ -21,7 +21,7 @@ the standard library changes that must land first.
   connection, and the drain at shutdown. It starts with HTTP/1.1 and
   cleartext HTTP/2 on one port.
 - `trail` keeps its design. A handler stays
-  `fn (Request) -> Response` on both protocols, and each request
+  `(Request -> Response)` on both protocols, and each request
   runs in its own process.
 - `scout` is the client. It pools HTTP/1.1 connections through
   `pooler` and shares HTTP/2 connections between callers. It picks
@@ -983,7 +983,7 @@ exists. Until then a TLS connection is HTTP/1.1.
 
 ### One handler model
 
-The handler stays `fn (Request) -> Response`. `trail` gives it one
+The handler stays `(Request -> Response)`. `trail` gives it one
 through `router.dispatch`, and it does not know which protocol the
 request came over.
 
@@ -1170,7 +1170,7 @@ HTTP/2.
   streams until it is idle or the client leaves.
 - `on_request` runs in the process of the request, after the handler
   returns. What it logs or traces belongs to that request.
-- `on_crash` is `fn (Request, Process.CrashInfo) -> ()`. It runs in
+- `on_crash` is `(Request, Process.CrashInfo -> ())`. It runs in
   the worker and gets the request, the panic message, and the
   backtrace.
 

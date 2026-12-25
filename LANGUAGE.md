@@ -405,13 +405,18 @@ adopt: (Cat -> Pet) = fn cat -> cat end
 
 When that return type is unit, the closure discards the value of its last expression, as a function with no return type does.
 
-A closure can also state a return type, in the form `fn (...) -> T ... end`. The parentheses are required in this form, and the body follows the type:
+A body that ends with a call that never returns, such as `Kernel.panic`, also takes that return type:
 
 ```koja
-double = fn (x: Int32) -> Int32 x * 2 end
+positive: (Int -> Int) = fn n ->
+  if n > 0
+    return n
+  end
+  Kernel.panic("not positive")
+end
 ```
 
-A closure that declares a return type checks its last expression against that type, with the same rules as a function. Its body gives it no error channel. A `try` or a `fail` there needs a `Result` return type, and the body gives the `Result` as written.
+A closure states no return type. To state the type, annotate the binding, as in `double` above, or pass a named function with `&name/arity`.
 
 A function declaration starts with `def`, so `fn` always makes a closure. A function body can start with one:
 
@@ -424,7 +429,7 @@ end
 Closure parameters are passed by value, like function parameters:
 
 ```koja
-measure = fn (data: String) -> Int data.length() end
+measure = fn (data: String) -> data.length() end
 ```
 
 ### Short Closures

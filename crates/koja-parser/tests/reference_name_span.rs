@@ -153,7 +153,7 @@ fn field_access_records_field_span() {
 fn function_reference_has_one_span_per_segment() {
     let (source, body) = first_function_body(
         "
-        def pick -> fn (Int, Int) -> Int
+        def pick -> (Int, Int -> Int)
           &Math.add/2
         end
         ",
@@ -267,7 +267,7 @@ fn constructions_record_type_path_spans() {
 fn params_type_params_and_closure_params_record_name_spans() {
     let (source, ast) = file(
         "
-        def apply<T: Debug>(value: T, f: fn (T) -> T) -> T
+        def apply<T: Debug>(value: T, f: (T -> T)) -> T
           g = fn(item: T) ->
             f(item)
           end

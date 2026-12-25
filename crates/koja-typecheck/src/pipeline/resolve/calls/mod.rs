@@ -678,7 +678,7 @@ pub(super) fn resolve_method_call(
 
 /// Field-as-callable fallback for instance dispatch. If `struct_id`
 /// has a field named `method` whose substituted type is
-/// `fn (Ps...) -> R`, validate args against `Ps...` and return the
+/// `(Ps... -> R)`, validate args against `Ps...` and return the
 /// shape the caller stamps onto the AST. Any other field type (or
 /// no field) bails to `None` so the caller emits the existing
 /// "no method" diagnostic.

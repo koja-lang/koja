@@ -154,7 +154,7 @@ fn constant_name_span() {
 fn type_alias_name_span() {
     let (source, items) = items(
         "
-        type Handler = fn (Int) -> Int
+        type Handler = (Int -> Int)
         ",
     );
     let Item::TypeAlias(t) = &items[0] else {

@@ -11,8 +11,8 @@
 //! since re-checking it against the Ok-wrapped expected type would
 //! misfire.
 //!
-//! A closure that states no return type has no `Result` to read. Its
-//! channel comes from its destination or from its body, and
+//! A closure states no return type, so it has no `Result` to read.
+//! Its channel comes from its destination or from its body, and
 //! [`ChannelKind`] names the source.
 
 use koja_ast::ast::{
@@ -42,14 +42,13 @@ const TRY_OK_BINDER: &str = "__try_ok";
 /// The source of the types in an [`ErrorChannel`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum ChannelKind {
-    /// The return type of a function, or of a closure that states
-    /// one.
+    /// The return type of a function.
     Declared,
-    /// The place that a closure with no return type goes. The body
-    /// reads like the body of a `!` function.
+    /// The place that a closure goes. The body reads like the body
+    /// of a `!` function.
     Destination,
-    /// The body of a closure with no return type and no destination.
-    /// The first `try` or `fail` gives `error`. The other types stay
+    /// The body of a closure with no destination. The first `try` or
+    /// `fail` gives `error`. The other types stay
     /// unresolved until [`close_open_channel`] builds the `Result`.
     Open,
     /// A closure that goes where a type with no `!` is expected. The
@@ -59,7 +58,7 @@ pub(super) enum ChannelKind {
 
 /// The enclosing function-shape's error channel, present when the
 /// declared return type is `Result<T, E>` under either spelling, and
-/// in a closure with no return type that uses `try` or `fail`.
+/// in a closure that uses `try` or `fail`.
 /// `ok_wraps` is true where success values wrap in `Result.Ok`
 /// automatically.
 #[derive(Clone)]
@@ -128,19 +127,8 @@ pub(super) fn channel_for_signature(
     )
 }
 
-/// Error channel for a closure that states its return type. A stated
-/// type has no `!` spelling, so `try` and `fail` resolve against a
-/// `Result` return type but success values never auto-wrap.
-pub(super) fn channel_for_closure(
-    return_type: &ResolvedType,
-    registry: &GlobalRegistry,
-) -> Option<ErrorChannel> {
-    channel_for_return(return_type, false, ChannelKind::Declared, registry)
-}
-
-/// Error channel for a closure that states no return type and goes
-/// where `return_type` is expected. `None` when that type is not a
-/// `Result`.
+/// Error channel for a closure that goes where `return_type` is
+/// expected. `None` when that type is not a `Result`.
 pub(super) fn channel_for_destination(
     return_type: &ResolvedType,
     registry: &GlobalRegistry,

@@ -1,0 +1,7 @@
+# The closure head that states a return type was removed in 0.22.
+
+def apply(n: Int, f: (Int -> Int)) -> Int
+  f(n)
+end
+
+apply(2, fn (n: Int) -> Int n * 2 end).print()

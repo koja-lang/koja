@@ -345,16 +345,9 @@ pub fn walk_expr<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, expr: &'ast Expr) {
             v.visit_expr(callee);
             walk_args(v, args);
         }
-        ExprKind::Closure {
-            params,
-            return_type,
-            body,
-        } => {
+        ExprKind::Closure { params, body } => {
             for param in params {
                 v.visit_closure_param(param);
-            }
-            if let Some(return_type) = return_type {
-                v.visit_type_expr(return_type);
             }
             walk_body(v, body);
         }

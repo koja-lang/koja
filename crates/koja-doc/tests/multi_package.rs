@@ -1100,8 +1100,8 @@ fn field_defaults_render_function_references_as_written() {
         end
 
         struct Hooks
-          bare: fn (Int) -> Int = &plain/1
-          dotted: fn (Int) -> Int = &Net.plain/1
+          bare: (Int -> Int) = &plain/1
+          dotted: (Int -> Int) = &Net.plain/1
         end
         ",
     );

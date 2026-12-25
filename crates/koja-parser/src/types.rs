@@ -6,21 +6,26 @@
 //! - `()` (`Unit`)
 //! - `(A, B)` (`Tuple`, always arity 2+, `(A)` is grouping)
 //! - `(A, B -> C)` and `(A -> C ! E)` (`Function`)
-//! - `fn (A, B) -> C` (`Function`, the spelling before 0.22)
 //! - `Self` (`Self_`)
 //! - `A | B | C` (`Union`)
+//!
+//! The function type from before 0.22, `fn (A, B) -> C`, is an error
+//! with a fix. It parses as `(A, B -> C)`.
 //!
 //! Lowercase primitive aliases (`bool`, `i32`, …) used to be
 //! accepted as a backwards-compatible bridge. They were removed
 //! once the canonical PascalCase forms (`Bool`, `Int32`) landed in
 //! stdlib and project sources alike.
 
-use koja_ast::ast::{Name, TypeExpr, TypeParam};
+use koja_ast::ast::{Diagnostic, Edit, Fix, Name, TypeExpr, TypeParam};
 use koja_ast::labels::type_expr_span;
 use koja_ast::span::Span;
 use koja_ast::token::TokenKind;
 
 use crate::parser::{ERROR_IDENT, Parser};
+
+/// The message for the function type from before 0.22.
+pub(crate) const OLD_FUNCTION_TYPE_MESSAGE: &str = "a function type is written `(A -> B)`";
 
 impl Parser {
     pub(crate) fn parse_type_expr(&mut self) -> TypeExpr {
@@ -63,22 +68,88 @@ impl Parser {
         }
     }
 
+    /// Parses the function type from before 0.22, as in
+    /// `fn (A, B) -> C`, and reports it. The result is the same as for
+    /// `(A, B -> C)`.
     fn parse_function_type(&mut self) -> TypeExpr {
-        let start = self.current_span();
-        self.advance(); // fn
-        self.expect(&TokenKind::LParen);
-
+        let first_error = self.errors.len();
+        let keyword = self.advance(); // fn
+        let open = self.expect(&TokenKind::LParen);
         let params = self.comma_separated(&TokenKind::RParen, Self::parse_type_expr);
-        self.expect(&TokenKind::RParen);
-        self.expect(&TokenKind::Arrow);
+        let close = self.expect(&TokenKind::RParen);
+        let arrow = self.expect(&TokenKind::Arrow);
         let return_type = self.parse_type_expr();
+        let span = self.span_from(keyword.span);
+
+        // One error is enough. A type with a missing part has its
+        // error already.
+        let complete = open.kind == TokenKind::LParen
+            && close.kind == TokenKind::RParen
+            && arrow.kind == TokenKind::Arrow;
+        if complete {
+            let list_end = match params.last() {
+                Some(last) => Span::new(type_expr_span(last).end, close.span.end, span.file),
+                None => Span::new(open.span.end, arrow.span.start, span.file),
+            };
+            self.report_old_function_type(span, keyword.span.to(open.span), list_end, first_error);
+        }
 
         TypeExpr::Function {
             params,
             return_type: Box::new(return_type),
             error_type: None,
-            span: self.span_from(start),
+            span,
         }
+    }
+
+    /// Reports the old function type at `span`. `list_start` is the
+    /// span of `fn (`. `list_end` is the span of the `)` that closes
+    /// the list, with the text between the last parameter and it. For
+    /// an empty list, `list_end` goes on to the arrow. The fix
+    /// replaces `list_start` with `(`, removes `list_end`, and puts
+    /// `)` after the return type. The error goes before the errors
+    /// from `first_error` on, which are for the types inside this one.
+    fn report_old_function_type(
+        &mut self,
+        span: Span,
+        list_start: Span,
+        list_end: Span,
+        first_error: usize,
+    ) {
+        let type_end = Span::new(span.end, span.end, span.file);
+        let edits = vec![
+            Edit::replace(list_start, "("),
+            Edit::delete(list_end),
+            Edit::replace(type_end, ")"),
+        ];
+        let hint = format!("write `{}`", self.new_spelling(span, &edits, first_error));
+        let diagnostic = Diagnostic::error_with_hint(OLD_FUNCTION_TYPE_MESSAGE, hint, span)
+            .with_fix("Write the type as `(A -> B)`", edits);
+        self.errors.insert(first_error, diagnostic);
+    }
+
+    /// The text of the old function type at `span` in the new
+    /// spelling. `edits` are the edits for the type. Each old
+    /// function type inside it has its error after `first_error`, and
+    /// the text takes the edits of those errors too.
+    fn new_spelling(&self, span: Span, edits: &[Edit], first_error: usize) -> String {
+        let inner = self.errors[first_error..]
+            .iter()
+            .filter(|error| error.message == OLD_FUNCTION_TYPE_MESSAGE)
+            .filter_map(|error| error.fix.as_deref())
+            .flat_map(|fix| fix.edits.iter().cloned());
+        let fix = Fix {
+            edits: edits.iter().cloned().chain(inner).collect(),
+            title: String::new(),
+        };
+        let fixed = fix.apply(&self.source);
+        // Each edit is inside the type, so the text after the type
+        // has the same length as before.
+        let after = self.source.len() - span.end.offset as usize;
+        let new = &fixed[span.start.offset as usize..fixed.len() - after];
+        let words: Vec<&str> = new.split_whitespace().collect();
+        // A list that starts on its own line leaves a space after `(`.
+        words.join(" ").replace("( ", "(")
     }
 
     /// Parses a type that opens with `(`. The list before an arrow is

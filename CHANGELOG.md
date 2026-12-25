@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A block closure has a head that ends with an arrow, as in `fn x -> x + 1 end`. One parameter with no type takes no parentheses. A parameter with a type, or more than one parameter, takes parentheses, as in `fn (a: Int, b: Int) ->`. A closure with no parameters is `fn -> 42 end`. A parameter with no type takes its type from the place the closure goes, such as a call argument. `koja format` prints a block closure that states no return type with this head.
-- A closure that uses `try` or `fail` and states no return type has an error channel. The body ends in the plain value and the closure returns a `Result`, as the body of a `!` function does. The place the closure goes gives the types, as in `run(s -> (try parse(s)) + 1)` for a parameter of type `(String -> Int ! ParseError)`. With no such place, the first `try` or `fail` gives the error type. A `try` or a `fail` where the function type has no `!` is a compile error.
+- A block closure has a head that ends with an arrow, as in `fn x -> x + 1 end`. One parameter with no type takes no parentheses. A parameter with a type, or more than one parameter, takes parentheses, as in `fn (a: Int, b: Int) ->`. A closure with no parameters is `fn -> 42 end`. A parameter with no type takes its type from the place the closure goes, such as a call argument. `koja format` prints a block closure with this head.
+- A closure that uses `try` or `fail` has an error channel. The body ends in the plain value and the closure returns a `Result`, as the body of a `!` function does. The place the closure goes gives the types, as in `run(s -> (try parse(s)) + 1)` for a parameter of type `(String -> Int ! ParseError)`. With no such place, the first `try` or `fail` gives the error type. A `try` or a `fail` where the function type has no `!` is a compile error.
 - A block closure widens its last expression and each `return` into the return type of the place it goes. `adopt: (Cat -> Pet) = fn cat -> cat end` compiles, as a short closure in a call argument does.
 - A function body can start with a closure, as in `def adder(n: Int) -> (Int -> Int)` with the body `fn x -> x + n end`.
 - A function type takes an error type after `!`, as a function signature does. `(String -> Int ! ParseError)` is the same type as `(String -> Result<Int, ParseError>)`. With no return type before the `!`, the success type is unit, as in `(String -> ! WriteError)`.
@@ -19,18 +19,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Breaking change.** The `def` keyword declares a function. `fn greet(name: String) -> String` becomes `def greet(name: String) -> String`, and a private function is `priv def`. The keyword applies to a package function, a method in a type body or in an `impl`, `extend`, or `builtin` block, a protocol method, and an `@extern` function. A declaration that starts with `fn` is a compile error that names `def`, and the editor offers a quick fix for it. A diagnostic, a hover, signature help, and `koja doc` show `def`.
-- A function type puts the parameter types before the arrow, inside one pair of parentheses. `fn (Int, String) -> Bool` becomes `(Int, String -> Bool)` and `fn () -> Int` becomes `(-> Int)`. A tuple parameter keeps its own parentheses, as in `((Int, Bool) -> Int)`. The `fn (...)` spelling still compiles, and `koja format` rewrites it. A diagnostic, a hover, and `koja doc` show a function type in the new spelling.
-- **Breaking change.** A closure that states no return type, uses `try` or `fail`, and ends in `Result.Ok(...)` is a compile error. End the body in the plain value, or add `try` to forward a `Result`.
-- `koja format` prints a block closure in a call argument as a short closure when the body is one expression and the closure states no return type. `issues.map(fn issue -> issue.title end)` becomes `issues.map(issue -> issue.title)`.
+- A function type puts the parameter types before the arrow, inside one pair of parentheses. `fn (Int, String) -> Bool` becomes `(Int, String -> Bool)` and `fn () -> Int` becomes `(-> Int)`. A tuple parameter keeps its own parentheses, as in `((Int, Bool) -> Int)`. A diagnostic, a hover, and `koja doc` show a function type in the new spelling.
+- **Breaking change.** A closure that uses `try` or `fail` and ends in `Result.Ok(...)` is a compile error. End the body in the plain value, or add `try` to forward a `Result`.
+- `koja format` prints a block closure in a call argument as a short closure when the body is one expression. `issues.map(fn issue -> issue.title end)` becomes `issues.map(issue -> issue.title)`.
 - **Breaking change.** The parameters of one closure are all typed or all untyped. `(acc: Int, x) -> acc + x` is a compile error. Write `(acc: Int, x: Int) -> acc + x`, or `(acc, x) -> acc + x` when the call gives the types.
 - `koja doc` labels a function `def`. The label shows on a function page, in a package index, in `search-index.json`, and in `koja doc search` output such as `# Global.List.append/2 (def)`. The anchor of a function on a type page is `#def-<name>-<arity>`, so a link to `#fn-append-2` becomes `#def-append-2`.
 - `def` is a reserved word. A variable, a parameter, a field, or a function with the name `def` needs a new name.
 - The editor outline shows a function by its parameters and return type, as in `(self, item: T) -> Stack<T>`, with no keyword.
 - The hint for a `return` that does not fit the type of a closure body names the two ways to state the type, which are an annotation on the binding and a named function with `&name/arity`.
 
+### Removed
+
+- **Breaking change.** A closure head with no arrow is a compile error. `fn (x) x + 1 end` becomes `fn x -> x + 1 end`. The editor offers a quick fix.
+- **Breaking change.** A closure states no return type. `fn (x: Int) -> Int x + 1 end` becomes `fn (x: Int) -> x + 1 end`. To state the type, annotate the binding or pass a named function with `&name/arity`. The editor offers a quick fix that removes the type.
+- **Breaking change.** The `fn (...)` spelling of a function type is a compile error. `fn (Int, String) -> Bool` becomes `(Int, String -> Bool)`. The editor offers a quick fix.
+
 ### Fixed
 
 - A closure whose body ends in an assignment returns unit.
+- A closure whose body ends in a call that never returns, such as `Kernel.panic`, takes the return type of the place it goes. `stop: (Int -> Int) = fn n -> Kernel.panic("no") end` compiles.
 
 ## [0.21.4] - 2026-12-17
 

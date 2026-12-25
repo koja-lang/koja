@@ -31,7 +31,7 @@ pub const HARNESS_ENTRY: &str = "KojaTestHarness";
 /// A discovered test, registered as `Outer.Inner.fn_name` or bare
 /// `fn_name` by the generated harness. `fn_name` is the function the
 /// `test` block desugars to, which already has the `Test.Spec.run`
-/// shape `fn () -> Result<(), Test.Failure>`. `file` and `line`
+/// shape `(-> Result<(), Test.Failure>)`. `file` and `line`
 /// record the source location (`file` is rendered relative to the
 /// project root) for navigable trace and failure output.
 #[derive(Clone, Debug)]

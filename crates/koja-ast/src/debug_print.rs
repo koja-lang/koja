@@ -492,20 +492,13 @@ impl<'a> Printer<'a> {
                     });
                 }
             }
-            ExprKind::Closure {
-                params,
-                return_type,
-                body,
-            } => {
+            ExprKind::Closure { params, body } => {
                 if !params.is_empty() {
                     self.section("params", |p| {
                         for param in params {
                             p.closure_param(param);
                         }
                     });
-                }
-                if let Some(ret) = return_type {
-                    self.line(&format!("return: {}", type_expr_inline(ret)));
                 }
                 self.section("body", |p| {
                     for stmt in body {

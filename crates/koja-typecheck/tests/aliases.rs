@@ -331,7 +331,7 @@ fn alias_function_with_as_call_and_reference() {
     let checked = typecheck_file(
         "alias JSON.decode as parse\n\
          def run(text: String) -> JSON.Value ! String\n  try parse(text)\nend\n\
-         def pick -> fn (String) -> Result<JSON.Value, String>\n  &parse/1\nend\n",
+         def pick -> (String -> Result<JSON.Value, String>)\n  &parse/1\nend\n",
     );
     assert!(
         checked.diagnostics.is_empty(),
@@ -477,7 +477,7 @@ fn local_binding_wins_over_function_alias() {
     assert_with_lib_ok(
         "
         alias Lib.greet
-        def run(greet: fn (String) -> String) -> String
+        def run(greet: (String -> String)) -> String
           greet(\"a\")
         end
         ",
