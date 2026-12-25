@@ -28,6 +28,11 @@ use super::types::{peel_alias, verify_bounds};
 use crate::pipeline::unify::{Conflict, Substitution, substitute, unify_into};
 use crate::registry::GlobalRegistry;
 
+/// The hint of the "cannot infer type parameter" diagnostic. An
+/// annotation on the binding is the way out at every site.
+const ANNOTATE_BINDING_HINT: &str =
+    "annotate the binding that takes the value, as in `name: Type = value`";
+
 /// Where the inference is happening, used to shape the
 /// "cannot infer type parameter" diagnostic per site. All four
 /// variants share the same `cannot infer type parameter X of Y from
@@ -147,8 +152,9 @@ fn member_hint(
 }
 
 /// Unify `template` against `actual` on a copy of `subst`, and keep
-/// the copy when there is no conflict. An `actual` that is not fully
-/// resolved fills nothing.
+/// the copy when there is no conflict. An `actual` with a hole fills
+/// each slot that its known parts give. `Result<?, String>` against
+/// `Result<T, E>` fills `E` and leaves `T` empty.
 ///
 /// [`fill_from_bounds`] calls this with a protocol argument. That is
 /// not an expected type, so it gets no [`member_hint`].
@@ -158,9 +164,6 @@ fn fill_from_type(
     subst: &mut Substitution,
     registry: &GlobalRegistry,
 ) {
-    if !actual.is_resolved() {
-        return;
-    }
     let mut scratch = subst.clone();
     if unify_into(template, actual, &mut scratch, registry).is_ok() {
         *subst = scratch;
@@ -283,8 +286,9 @@ pub(super) fn finalize_inference(
                 .get(index)
                 .map(String::as_str)
                 .unwrap_or("?");
-            diagnostics.push(Diagnostic::error(
+            diagnostics.push(Diagnostic::error_with_hint(
                 context.diagnostic_for(type_param_name, callee.label),
+                ANNOTATE_BINDING_HINT,
                 span,
             ));
         }

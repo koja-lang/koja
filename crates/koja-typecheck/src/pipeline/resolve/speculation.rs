@@ -98,24 +98,28 @@ pub(super) trait ArmSet: Restorable {
 }
 
 /// Resolve `arms` against `expected`, letting the arms hint each
-/// other when there is no outer hint. `x = match ...` with
-/// `Result.Ok(true)` in one arm and `Result.Err("nope")` in another
-/// leaves each arm with a hole the other arm fills. A trial pass
-/// collects the partial tails, and when merging them yields a
+/// other when the outer hint is not a whole type. `x = match ...`
+/// with `Result.Ok(true)` in one arm and `Result.Err("nope")` in
+/// another leaves each arm with a hole the other arm fills. A trial
+/// pass collects the partial tails, and when merging them yields a
 /// complete type the arms resolve again with that type as the hint.
 /// The trial's diagnostics are dropped in that case, so only pass
 /// two reports.
+///
+/// An outer hint with a hole, such as `Result<?, String>`, goes to
+/// the trial pass. Each arm takes the known parts from it, and the
+/// other arms fill the hole.
 pub(super) fn resolve_arms(
     arms: &mut impl ArmSet,
     expected: Option<&ResolvedType>,
     resolver: &mut Resolver<'_>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Vec<ArmTail> {
-    if expected.is_some() {
+    if expected.is_some_and(ResolvedType::is_resolved) {
         return arms.resolve(expected, resolver, diagnostics);
     }
     let mut trial = Speculation::begin(arms, resolver);
-    let tails = arms.resolve(None, resolver, trial.diagnostics());
+    let tails = arms.resolve(expected, resolver, trial.diagnostics());
     let Some(hint) = sibling_hint(&tails, resolver.registry) else {
         trial.commit(diagnostics);
         return tails;

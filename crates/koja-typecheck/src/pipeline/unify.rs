@@ -144,6 +144,10 @@ impl Substitution {
     /// The tuple arm applies the same rules to each element. A slot
     /// that holds `(String, Cat | Dog)` accepts the tuple literal
     /// `("tom", tom)`, which arrives as `(String, Cat)`.
+    ///
+    /// A slot holds only a whole type. A `value` with a hole, such as
+    /// `List<?>`, is a silent no-op, and the slot stays as it is for
+    /// a later value to fill.
     pub(crate) fn set(
         &mut self,
         owner: GlobalRegistryId,
@@ -151,6 +155,9 @@ impl Substitution {
         value: ResolvedType,
         registry: &GlobalRegistry,
     ) -> Result<(), Conflict> {
+        if !value.is_resolved() {
+            return Ok(());
+        }
         let Some(scope) = self.scope_mut(owner) else {
             return Ok(());
         };

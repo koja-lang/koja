@@ -1059,9 +1059,10 @@ fn resolve_args(
     }
 }
 
-/// First-pass argument resolution for generic callees. Fully resolved
-/// parameter hints flow into context-dependent expressions while
-/// closure arguments wait for the second pass.
+/// First-pass argument resolution for generic callees. Each
+/// parameter type is the hint for its argument, and a parameter type
+/// with a hole gives the parts it knows. Closure arguments wait for
+/// the second pass.
 fn resolve_non_closure_args(
     args: &mut [Arg],
     expected: Option<&[ResolvedParam]>,
@@ -1075,8 +1076,7 @@ fn resolve_non_closure_args(
         }
         let expected_type = expected
             .and_then(|params| params.get(index))
-            .map(|param| &param.ty)
-            .filter(|ty| ty.is_resolved());
+            .map(|param| &param.ty);
         resolve_expr_with_expected(&mut arg.value, expected_type, resolver, diagnostics);
     }
 }

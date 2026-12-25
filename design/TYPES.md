@@ -109,6 +109,65 @@ place where the program states that every member must conform.
 contexts. Direct functions belong to type declarations or `extend` blocks.
 Protocol conformance uses `impl Protocol for Type`.
 
+## Type inference
+
+Koja infers types in one direction. The place a value goes has an expected
+type, and the checker passes that type down into the value. A value with no
+expected type gets its type from its own parts. The checker has no inference
+variables, so a later statement never changes the type of an earlier one.
+
+An expected type can have a hole. Take `struct Config<T>` with the field
+`create: (-> Result<T, String>)`. In `Config{create: fn -> Result.Ok(7) end}`
+the literal has not fixed `T` when the closure resolves, so the closure goes
+where `(-> Result<?, String>)` is expected.
+
+Each known part of an expected type reaches the value, and the value fills the
+hole. `Result.Ok(7)` reads `String` for `E` from the expected type and gives
+`Int` for `T`. A type parameter never takes a type with a hole, so
+`Result<List<?>, String>` gives `E` and leaves `T` empty.
+
+Sibling values hint each other in two places. The arms of a `match`, an `if`,
+a `cond`, or a `?:` fill the holes of each other, with or without an expected
+type. The operands of `==` and `!=` do the same.
+
+### Where a hint stops
+
+An annotation on the binding is the way out at each limit below. Each limit
+has a test in `inference_failures.rs` or `bidirectional_inference.rs`, under
+`crates/koja-typecheck/tests`.
+
+These positions get no expected type.
+
+- The receiver of a method call, as in `Option.None.unwrap_or(1)`.
+- The subject of `match`, `try`, and `rescue`.
+- The operands of an arithmetic operator. `sum: Int32 = 1 + 2` is an error.
+- A binding with no annotation.
+
+These values see the expected type from outside and do not see each other.
+
+- The fields of one struct literal and the payload values of one variant.
+  `Slot{first: 1, second: Option.None}` is an error for `second: Option<T>`.
+- The plain arguments of one call.
+- Two closure arguments of one call. A closure argument does see the types
+  that the plain arguments give.
+- A `return` and the last expression of one closure.
+
+These expected types give less than they hold.
+
+- An element type or a value type with a hole gives a list or a map literal no
+  hint. `List<Result<?, String>>` gives `[Result.Ok(1)]` nothing.
+- A return type with a hole gives no error type to a closure that uses `try`
+  or `fail`. The body gives the whole error channel.
+- A union with two members of one head, such as
+  `Option<Int> | Option<String>`, gives no hint.
+- A unit return type does not fix the return type of a closure argument.
+
+A later use never reaches back. `xs = []` is an error even when the next line
+appends an `Int`.
+
+These limits follow from the one-direction model. Inference variables would
+lift most of them, and no design for them is selected.
+
 ## Aliases and package names
 
 The `type` keyword gives a transparent name to any type expression, most

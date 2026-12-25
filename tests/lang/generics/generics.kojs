@@ -137,3 +137,57 @@ direct.measure().print()
 words: Int | List<String> = ["a", "b", "c"]
 wrapped: Holder<String> = Holder{subject: words}
 wrapped.measure().print()
+
+# partial_hints
+
+# An expected type with a hole gives a value the parts it knows.
+# `Config<T>` knows the error type of `create` before it knows `T`,
+# so each closure body reads `String` from the field type.
+struct Config<T>
+  create: (-> Result<T, String>)
+  size: Int
+end
+
+enum NetError
+  Down
+end
+
+def run<T>(n: Int, f: (Int -> Result<T, NetError>)) -> Result<T, NetError>
+  f(n)
+end
+
+def wrap<T>(r: Result<T, String>) -> Result<T, String>
+  r
+end
+
+def describe(r: Result<Int, String>) -> String
+  match r
+    Result.Ok(n) -> "ok #{n}"
+    Result.Err(reason) -> "err #{reason}"
+  end
+end
+
+# A closure in a field of a generic struct.
+plain = Config{create: fn -> Result.Ok(7) end, size: 1}
+describe(plain.create()).print()
+
+# The arms of a `match` fill each other under the same field type.
+flag = false
+
+branching = Config{size: 1, create: fn ->
+    match flag
+      true -> Result.Ok(7)
+      false -> Result.Err("boom")
+    end
+  end}
+
+describe(branching.create()).print()
+
+# A closure argument of a generic function.
+match run(2, x -> Result.Ok(x * 2))
+  Result.Ok(n) -> "ran #{n}".print()
+  Result.Err(_) -> "down".print()
+end
+
+# A plain argument of a generic function.
+describe(wrap(Result.Ok(3))).print()

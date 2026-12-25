@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `def` is a reserved word. A variable, a parameter, a field, or a function with the name `def` needs a new name.
 - The editor outline shows a function by its parameters and return type, as in `(self, item: T) -> Stack<T>`, with no keyword.
 - The hint for a `return` that does not fit the type of a closure body names the two ways to state the type, which are an annotation on the binding and a named function with `&name/arity`.
+- The `cannot infer type parameter` error has a hint that names an annotation on the binding.
 
 ### Removed
 
@@ -38,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A closure whose body ends in an assignment returns unit.
 - A closure whose body ends in a call that never returns, such as `Kernel.panic`, takes the return type of the place it goes. `stop: (Int -> Int) = fn n -> Kernel.panic("no") end` compiles.
+- A value takes the parts that an expected type knows when one type parameter of that type has no type yet. `Config{create: fn -> Result.Ok(7) end}` compiles for `struct Config<T>` with the field `create: (-> Result<T, String>)`, and `T` is `Int`. An argument of a generic function does the same, as in `wrap(Result.Ok(1))` for a parameter of type `Result<T, String>`.
+- The arms of a `match`, an `if`, a `cond`, or a `?:` fill each other's type arguments under such an expected type. A closure with `Result.Ok(7)` in one arm and `Result.Err("boom")` in another compiles in that `create` field.
 
 ## [0.21.4] - 2026-12-17
 

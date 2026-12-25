@@ -1552,6 +1552,18 @@ Type annotations on variables drive generic type inference:
 list: List<Int32> = List.new() # infers T = Int32
 ```
 
+An expected type gives the parts it knows, also when one part is not known
+yet. The field type below is `(-> Result<T, String>)`. The closure body reads
+the error type `String` from it and gives `Int` for `T`:
+
+```koja
+struct Config<T>
+  create: (-> Result<T, String>)
+end
+
+config = Config{create: fn -> Result.Ok(7) end} # infers T = Int
+```
+
 #### Implementation
 
 Generics compile via monomorphization. The compiler generates specialized native code for each concrete type instantiation. Unused instantiations produce no binary output.
