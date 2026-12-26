@@ -1,0 +1,7 @@
+# A `rescue` handler closes with `end`.
+
+def port(text: String) -> Int
+  Int.parse(text) rescue _ -> 8080
+end
+
+port("80").print()

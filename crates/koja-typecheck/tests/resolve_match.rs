@@ -130,6 +130,28 @@ fn match_with_diverging_arms_resolves_to_else_type() {
 }
 
 #[test]
+fn match_with_break_arm_resolves_to_the_other_arm_type() {
+    let source = "
+        def count -> Int
+          total = 0
+          while true
+            step =
+              match total
+                3 -> break
+                _ -> 1
+              end
+            total = total + step
+          end
+          total
+        end
+
+          count()
+        ";
+    let checked = typecheck(&dedent(source));
+    assert_eq!(trailing_resolution(&checked), int_type(&checked));
+}
+
+#[test]
 fn match_without_catch_all_diagnoses() {
     let source = "
           match 1

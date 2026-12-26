@@ -1,0 +1,115 @@
+# An arm that leaves with `return` or `break` gives its construct no
+# value, so the arms that reach the end set the type. A body where
+# every path leaves compiles too. Runs on both backends.
+
+# A `match` arm breaks.
+def match_break(items: List<Int>) -> Int
+  total = 0
+
+  for item in items
+    step =
+      match item
+        0 -> break
+        _ -> item
+      end
+
+    total = total + step
+  end
+
+  total
+end
+
+IO.puts("match_break = #{match_break([1, 2, 0, 4])}")
+
+# An `if` arm breaks.
+def if_break(limit: Int) -> Int
+  total = 0
+  i = 0
+
+  while true
+    step =
+      if i < limit
+        i + 1
+      else
+        break
+      end
+
+    total = total + step
+    i = i + 1
+  end
+
+  total
+end
+
+IO.puts("if_break = #{if_break(3)}")
+
+# A `cond` arm breaks.
+def cond_break(limit: Int) -> Int
+  total = 0
+  i = 0
+
+  loop
+    step =
+      cond
+        i >= limit -> break
+        i == 0 -> 100
+        else -> i
+      end
+
+    total = total + step
+    i = i + 1
+  end
+
+  total
+end
+
+IO.puts("cond_break = #{cond_break(3)}")
+
+# Every path through a `for` body returns.
+def first_or(items: List<Int>, fallback: Int) -> Int
+  for item in items
+    if item == 0
+      return fallback
+    else
+      return item
+    end
+  end
+
+  -1
+end
+
+IO.puts("first_or = #{first_or([7, 8], 1)}")
+IO.puts("first_or = #{first_or([0], 1)}")
+IO.puts("first_or = #{first_or([], 1)}")
+
+# One arm returns and the other arm breaks.
+def return_or_break(items: List<Int>) -> Int
+  for item in items
+    match item
+      0 -> break
+      _ -> return item
+    end
+  end
+
+  -1
+end
+
+IO.puts("return_or_break = #{return_or_break([5])}, #{return_or_break([0, 5])}")
+
+# Each arm calls a function that never returns, and then has one more
+# line. Control reaches neither last line.
+def positive(n: Int) -> Int
+  if n > 0
+    return n
+  end
+
+  if n == 0
+    Kernel.panic("zero")
+    1
+  else
+    Kernel.panic("negative")
+    2
+  end
+end
+
+IO.puts("positive = #{positive(5)}")

@@ -1,7 +1,8 @@
 # rescue
 
 # The `rescue` forms are inline default, error binder, translation via
-# `fail`, and a diverging handler.
+# `fail`, a block handler, and a handler that leaves with `return` or
+# `break`.
 
 enum ParseError
   BadDigit(String)
@@ -44,6 +45,87 @@ d = translated("0")
 e = translated("nope")
 IO.puts("d ok? #{d.ok?()}")
 IO.puts("e ok? #{e.ok?()}")
+
+# A block handler runs its statements and ends in the value.
+def logged(s: String) -> Int
+  digit(s) rescue e ->
+    IO.puts("bad digit of length #{describe(e)}")
+    -1
+  end
+end
+
+IO.puts("logged = #{logged("1")}")
+IO.puts("logged = #{logged("xy")}")
+
+# A block handler can do work before it fails.
+def checked(s: String) -> Int ! AppError
+  n = digit(s) rescue _ ->
+    IO.puts("rejecting #{s}")
+    fail AppError.BadInput
+  end
+
+  n + 10
+end
+
+f = checked("1")
+g = checked("z")
+IO.puts("f ok? #{f.ok?()}")
+IO.puts("g ok? #{g.ok?()}")
+
+# `return` in a handler leaves the function that holds the handler.
+def or_zero(s: String) -> Int
+  n = digit(s) rescue _ -> return 0 end
+  n + 10
+end
+
+IO.puts("or_zero = #{or_zero("1")}")
+IO.puts("or_zero = #{or_zero("x")}")
+
+# `return` in a handler inside a closure leaves the closure.
+next_digit =
+  fn (s: String) ->
+    n = digit(s) rescue _ -> return 0 end
+    n + 1
+  end
+
+IO.puts("next_digit = #{next_digit("1")}")
+IO.puts("next_digit = #{next_digit("x")}")
+
+# `break` in a handler leaves the nearest loop.
+def sum_digits(items: List<String>) -> Int
+  total = 0
+
+  for item in items
+    n = digit(item) rescue _ -> break end
+    total = total + n + 10
+  end
+
+  total
+end
+
+IO.puts("sum_digits = #{sum_digits(["1", "0", "x", "1"])}")
+
+# A block handler can do work before it breaks.
+def sum_logged(items: List<String>) -> Int
+  total = 0
+
+  for item in items
+    n = digit(item) rescue _ ->
+      IO.puts("stop at #{item}")
+      break
+    end
+
+    total = total + n + 10
+  end
+
+  total
+end
+
+IO.puts("sum_logged = #{sum_logged(["1", "x", "1"])}")
+
+# The expression goes on after `end`.
+sum = (digit("x") rescue _ -> 9 end) + 1
+IO.puts("sum = #{sum}")
 
 # try_fail
 

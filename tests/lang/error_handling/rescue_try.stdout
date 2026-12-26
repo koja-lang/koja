@@ -3,6 +3,20 @@ b = -1
 c = 3
 d ok? true
 e ok? false
+logged = 1
+bad digit of length 2
+logged = -1
+rejecting z
+f ok? true
+g ok? false
+or_zero = 11
+or_zero = 0
+next_digit = 2
+next_digit = 0
+sum_digits = 21
+stop at x
+sum_logged = 11
+sum = 10
 too small 1
 quarter of 40 is 10
 early ok? true
