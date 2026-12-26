@@ -168,7 +168,7 @@ struct Response.Parser
     end
 
     code = code_text.to_int()
-      rescue _ -> fail Parser.Error.Malformed("invalid status code")
+      rescue _ -> fail Parser.Error.Malformed("invalid status code") end
 
     (version, Status.new(code))
   end

@@ -732,6 +732,22 @@ pub(super) fn is_inline_closure(expr: &Expr) -> bool {
     matches!(&body[..], [stmt] if !stmt_renders_multiline(stmt))
 }
 
+/// Returns the one statement of a `rescue` handler that can print on
+/// the line of the arrow. `None` when the handler prints as a block,
+/// as it does for an assignment and for a statement that spans lines.
+pub(super) fn rescue_inline_statement(handler: &[Statement]) -> Option<&Statement> {
+    let [stmt] = handler else {
+        return None;
+    };
+    let assigns = matches!(
+        stmt,
+        Statement::Assignment { .. }
+            | Statement::CompoundAssign { .. }
+            | Statement::Destructure { .. }
+    );
+    (!assigns && !stmt_renders_multiline(stmt)).then_some(stmt)
+}
+
 /// Returns `true` if the value survives heredoc form. The renderer trims
 /// trailing whitespace from every output line, so content with a space
 /// before a line end round-trips through single-line form instead.
@@ -762,7 +778,8 @@ pub(super) fn stmt_is_block(stmt: &Statement) -> bool {
 }
 
 /// Returns `true` if the statement always renders across multiple lines
-/// (a block construct or a heredoc), so it can never collapse inline.
+/// (a block construct, a heredoc, or a `rescue` with a block handler),
+/// so it can never collapse inline.
 pub(super) fn stmt_renders_multiline(stmt: &Statement) -> bool {
     let value = match stmt {
         Statement::Expr(expr) => expr,
@@ -772,17 +789,27 @@ pub(super) fn stmt_renders_multiline(stmt: &Statement) -> bool {
         Statement::Return { value: Some(v), .. } => v,
         _ => return false,
     };
-    is_block_expr(value) || is_heredoc(value)
+    is_block_expr(value) || is_heredoc(value) || is_block_rescue(value)
+}
+
+/// True for a `rescue` whose handler prints as a block.
+fn is_block_rescue(expr: &Expr) -> bool {
+    matches!(
+        &expr.kind,
+        ExprKind::Rescue { handler, .. }
+            if !handler.is_empty() && rescue_inline_statement(handler).is_none()
+    )
 }
 
 /// Returns `true` if a match/cond arm body should be formatted across
-/// multiple lines (more than one statement, or a single block expression).
+/// multiple lines (more than one statement, a single block expression,
+/// or a `rescue` with a block handler).
 pub(super) fn arm_is_multiline(body: &[Statement]) -> bool {
     if body.len() > 1 {
         return true;
     }
     if let [Statement::Expr(expr)] = body {
-        return is_block_expr(expr);
+        return is_block_expr(expr) || is_block_rescue(expr);
     }
     false
 }

@@ -110,12 +110,12 @@ fn rescue_without_binder_diagnostic() {
     let result = parse_failing_with(
         "
         def run
-          f() rescue -> 0
+          f() rescue -> 0 end
         end
         ",
         &["expected error binding after `rescue`"],
     );
-    assert_hint_contains(&result, "rescue _ -> handler");
+    assert_hint_contains(&result, "rescue _ -> handler end");
 }
 
 #[test]

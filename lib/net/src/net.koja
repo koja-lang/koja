@@ -131,7 +131,7 @@ struct Socket
   """
   def recv_from(self, count: Int) -> (Binary, SocketAddress) ! SocketError
     (data, ip_bytes, port) = self.recv_from_raw(count)
-      rescue result -> fail SocketError.from_failure(result)
+      rescue result -> fail SocketError.from_failure(result) end
     (data, SocketAddress{ip: ip_address_from_bytes(ip_bytes), port: port})
   end
 
@@ -141,7 +141,7 @@ struct Socket
   """
   def resolve(hostname: String) -> List<IPAddress> ! SocketError
     addresses = Socket.resolve_raw(hostname)
-      rescue result -> fail SocketError.from_failure(result)
+      rescue result -> fail SocketError.from_failure(result) end
     addresses.map(bytes -> ip_address_from_bytes(bytes))
   end
 

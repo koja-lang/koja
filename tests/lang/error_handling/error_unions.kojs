@@ -76,8 +76,8 @@ def via_closure(n: Int) -> Int ! NetError
   try doubled(n)
 end
 
-small = via_closure(3) rescue _ -> 0
-big = via_closure(30) rescue _ -> -1
+small = via_closure(3) rescue _ -> 0 end
+big = via_closure(30) rescue _ -> -1 end
 IO.puts("small = #{small}")
 IO.puts("big = #{big}")
 
@@ -92,7 +92,7 @@ def limit(m: Int) -> Int ! NetError
 end
 
 def or_default(n: Int, f: (Int -> Int ! NetError)) -> Int
-  f(n) rescue _ -> -1
+  f(n) rescue _ -> -1 end
 end
 
 def twice(n: Int) -> Int
@@ -143,8 +143,8 @@ halve =
     m / 2
   end
 
-even = halve(8) rescue _ -> -1
-odd = halve(7) rescue _ -> -1
+even = halve(8) rescue _ -> -1 end
+odd = halve(7) rescue _ -> -1 end
 IO.puts("halve = #{even}, #{odd}")
 
 # The success value can be unit.
@@ -182,4 +182,4 @@ label =
       "got #{v}"
     end)
 
-IO.puts(label rescue _ -> "none")
+IO.puts(label rescue _ -> "none" end)

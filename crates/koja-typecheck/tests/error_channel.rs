@@ -520,7 +520,7 @@ fn try_and_rescue_propagate_a_narrower_union() {
         end
 
         def wide_rescue(mode: Int) -> Int ! ParseError | NetError | AuthError
-          narrow(mode) rescue e -> fail e
+          narrow(mode) rescue e -> fail e end
         end
 
           wide_try(0)
@@ -531,7 +531,7 @@ fn try_and_rescue_propagate_a_narrower_union() {
 
 #[test]
 fn rescue_types_as_subject_ok_type() {
-    let checked = typecheck(&with_prelude("  parse(\"2\") rescue _ -> 0"));
+    let checked = typecheck(&with_prelude("  parse(\"2\") rescue _ -> 0 end"));
     assert_eq!(trailing_resolution(&checked), int_type(&checked));
 }
 
@@ -542,7 +542,7 @@ fn rescue_binder_carries_the_error_type() {
           0
         end
 
-          parse(\"2\") rescue e -> describe(e)
+          parse(\"2\") rescue e -> describe(e) end
         ";
     let checked = typecheck(&with_prelude(source));
     assert_eq!(trailing_resolution(&checked), int_type(&checked));
@@ -556,7 +556,7 @@ fn rescue_handler_may_fail() {
         end
 
         def translated() -> Int ! OtherError
-          parse(\"2\") rescue _ -> fail OtherError.AlsoNope
+          parse(\"2\") rescue _ -> fail OtherError.AlsoNope end
         end
 
           translated()
@@ -578,7 +578,7 @@ fn try_in_closure_targets_the_closure_channel() {
             v = try parse(\"1\")
             n * 2 + v
           end
-          double(3) rescue _ -> 0
+          double(3) rescue _ -> 0 end
         end
 
           run()
@@ -817,7 +817,7 @@ fn embedded_fail_is_rejected() {
 fn rescue_on_non_result_is_rejected() {
     let source = "
         def caller() -> Int
-          42 rescue _ -> 0
+          42 rescue _ -> 0 end
         end
 
           caller()
@@ -833,7 +833,7 @@ fn rescue_on_non_result_is_rejected() {
 fn rescue_handler_type_mismatch_names_the_handler() {
     let source = "
         def caller() -> String
-          parse(\"2\") rescue _ -> \"zero\"
+          parse(\"2\") rescue _ -> \"zero\" end
         end
 
           caller()
@@ -895,7 +895,7 @@ const CLOSURE_PRELUDE: &str = "
     end
 
     def run(f: (Int -> Int ! MyError)) -> Int
-      f(1) rescue _ -> 0
+      f(1) rescue _ -> 0 end
     end
 
     def plain(f: (Int -> Int)) -> Int
@@ -1397,16 +1397,16 @@ fn nested_closure_has_its_own_channel() {
           inner = fn (s: String) ->
             try parse(s)
           end
-          inner(\"1\") rescue _ -> n
+          inner(\"1\") rescue _ -> n end
         end
         both = fn (n: Int) ->
           inner = fn (m: Int) ->
             try fetch(m)
           end
           v = try parse(\"1\")
-          v + (inner(n) rescue _ -> 0)
+          v + (inner(n) rescue _ -> 0 end)
         end
-        outer(1) + (both(1) rescue _ -> 0)
+        outer(1) + (both(1) rescue _ -> 0 end)
         ";
     let checked = typecheck(&with_closure_prelude(source));
     assert_eq!(trailing_resolution(&checked), int_type(&checked));

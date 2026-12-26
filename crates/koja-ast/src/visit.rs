@@ -438,7 +438,7 @@ pub fn walk_expr<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, expr: &'ast Expr) {
             subject, handler, ..
         } => {
             v.visit_expr(subject);
-            v.visit_expr(handler);
+            walk_body(v, handler);
         }
         ExprKind::Self_ { .. } => {}
         ExprKind::ShortClosure { params, body } => {

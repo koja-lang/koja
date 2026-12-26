@@ -136,7 +136,7 @@ def request(
 ) -> Response ! Error | SocketError | IOError | TLSError
 
   uri = URI.parse(url)
-    rescue e -> fail Error.InvalidUrl(uri_error_message(e, url))
+    rescue e -> fail Error.InvalidUrl(uri_error_message(e, url)) end
 
   scheme = try uri.scheme.or_err(
     Error.InvalidUrl("URL must be absolute and use http or https: " <> url),
@@ -164,7 +164,8 @@ def request(
   deadline = timeout.map(limit -> Instant.now().plus(limit))
   limit = try remaining(deadline)
 
-  plain = TCPSocket.connect(host, port, limit) rescue e -> fail socket_cause(e)
+  plain = TCPSocket.connect(host, port, limit)
+    rescue e -> fail socket_cause(e) end
 
   try exchange(plain, host, scheme == "https", message, deadline)
 end
@@ -233,7 +234,7 @@ priv def prepare(
   limit = try remaining(deadline)
 
   socket.upgrade_tls(host, TLSConfig.client(), limit)
-    rescue e -> fail stream_cause(e)
+    rescue e -> fail stream_cause(e) end
 end
 
 # Returns the time left before the deadline, for the next network
@@ -292,7 +293,7 @@ priv def transfer(
   limit = try remaining(deadline)
 
   socket.write_all(message.serialize(), WriterOptions{timeout: limit})
-    rescue e -> fail stream_cause(e)
+    rescue e -> fail stream_cause(e) end
 
   body: Binary = <<>>
   complete = false
@@ -300,7 +301,7 @@ priv def transfer(
   response: Option<Response> = Option.None
 
   while not complete
-    (parser, event) = parser.next() rescue e -> fail Error.Parse(e)
+    (parser, event) = parser.next() rescue e -> fail Error.Parse(e) end
 
     match event
       # A response after an interim response replaces it.
@@ -322,7 +323,7 @@ priv def transfer(
         limit = try remaining(deadline)
 
         chunk = socket.read(READ_SIZE, ReaderOptions{timeout: limit})
-          rescue e -> fail stream_cause(e)
+          rescue e -> fail stream_cause(e) end
 
         parser = chunk.byte_size() == 0 ? parser.finish() : parser.feed(chunk)
     end

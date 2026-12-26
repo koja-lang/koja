@@ -488,7 +488,9 @@ impl<'ast> Visitor<'ast> for Walker<'_> {
                 ..
             } => {
                 self.visit_expr(subject);
-                self.in_scope(binder.iter().cloned().collect(), |w| w.visit_expr(handler));
+                self.in_scope(binder.iter().cloned().collect(), |w| {
+                    visit::walk_body(w, handler)
+                });
             }
             _ => visit::walk_expr(self, expr),
         }

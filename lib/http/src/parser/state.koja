@@ -82,7 +82,7 @@ struct Parser.State
     # The value is all digits, so only a number too large for an `Int`
     # fails to convert.
     length = first.to_int()
-      rescue _ -> fail Parser.Error.Malformed("Content-Length is too large")
+      rescue _ -> fail Parser.Error.Malformed("Content-Length is too large") end
 
     self.phase = length == 0
       ? Parser.Phase.Ending
@@ -241,7 +241,7 @@ struct Parser.State
       end
 
     text = Parser.State.span(self.buffer, 0, head_end).to_string()
-      rescue _ -> fail Parser.Error.Malformed("the head is not valid UTF-8")
+      rescue _ -> fail Parser.Error.Malformed("the head is not valid UTF-8") end
 
     lines = text.split("\r\n")
 

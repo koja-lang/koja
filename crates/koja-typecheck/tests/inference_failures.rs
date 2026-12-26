@@ -263,7 +263,7 @@ fn try_subject_gets_no_hint() {
 #[test]
 fn rescue_subject_gets_no_hint() {
     let source = "
-        n: Int = Result.Ok(1) rescue _ -> 0
+        n: Int = Result.Ok(1) rescue _ -> 0 end
         ";
     assert_eq!(
         errors(source),

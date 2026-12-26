@@ -257,9 +257,12 @@ break_stmt = "break" ;
 
 expr = rescue_expr ;
 
-(* Inline error handling: the handler sees the subject's error and must
-   produce the subject's Ok type or diverge (return, fail, panic). *)
-rescue_expr = ternary_expr , { "rescue" , ( IDENT | "_" ) , "->" , ternary_expr } ;
+(* Error handling on one expression. The handler sees the error of the
+   subject and must produce the Ok type of the subject or diverge (return,
+   fail, panic). A handler on the line of the arrow is one statement, and a
+   handler on the next line is a block. *)
+rescue_expr = ternary_expr ,
+              { "rescue" , ( IDENT | "_" ) , "->" , { statement } , "end" } ;
 
 ternary_expr = or_expr , [ "?" , or_expr , ":" , or_expr ] ;
 (* Note: else branch is or_expr, not ternary_expr -- nesting prohibited *)

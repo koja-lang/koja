@@ -23,7 +23,7 @@ struct Fields
   """
   def number(value: Value, key: String) -> Int
     match JSON.get(value, key)
-      Option.Some(n: JSON.Number) -> n.to_int() rescue _ -> 0
+      Option.Some(n: JSON.Number) -> n.to_int() rescue _ -> 0 end
       _ -> 0
     end
   end

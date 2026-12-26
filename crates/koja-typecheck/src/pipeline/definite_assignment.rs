@@ -337,7 +337,7 @@ impl Checker<'_, '_> {
                 // The handler runs only on the error path, so its
                 // assignments do not survive the expression.
                 let mut handler_state = state.clone();
-                self.check_expr(handler, &mut handler_state);
+                self.check_body(handler, &mut handler_state);
             }
             ExprKind::ShortClosure { params, body } => {
                 let mut inner = self.closure_entry_state(params, state);

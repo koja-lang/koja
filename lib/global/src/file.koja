@@ -38,12 +38,7 @@ struct File
   is true for files and directories alike, while `dir?` distinguishes them.
   """
   def dir?(path: String) -> Bool
-    cs =
-      match path_cstring(path)
-        Result.Err(_) -> return false
-        Result.Ok(value) -> value
-      end
-
+    cs = path_cstring(path) rescue _ -> return false end
     result = koja_file_is_dir(cs.ptr)
     cs.free()
     result == 1
@@ -53,12 +48,7 @@ struct File
   Returns true if a file or directory exists at the given path.
   """
   def exists?(path: String) -> Bool
-    cs =
-      match path_cstring(path)
-        Result.Err(_) -> return false
-        Result.Ok(value) -> value
-      end
-
+    cs = path_cstring(path) rescue _ -> return false end
     result = koja_file_exists(cs.ptr)
     cs.free()
     result == 1
@@ -159,15 +149,10 @@ struct File
   def rename(source: String, destination: String) ! FileError
     src_cs = try path_cstring(source)
 
-    dst_cs =
-      match path_cstring(destination)
-        Result.Err(error) ->
-          src_cs.free()
-          fail error
-
-        Result.Ok(value) ->
-          value
-      end
+    dst_cs = path_cstring(destination) rescue error ->
+      src_cs.free()
+      fail error
+    end
 
     result = koja_file_rename(src_cs.ptr, dst_cs.ptr)
     src_cs.free()
@@ -235,7 +220,7 @@ struct File
   end
 
   priv def path_cstring(path: String) -> CString ! FileError
-    path.to_cstring() rescue _ -> fail FileError.InvalidPath
+    path.to_cstring() rescue _ -> fail FileError.InvalidPath end
   end
 
   @extern "C"

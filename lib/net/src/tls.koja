@@ -615,7 +615,7 @@ struct TLSSession
   end
 
   priv def load_ca_file(ctx: CPtr<UInt8>, path: String) -> Bool ! TLSError
-    path_cs = path.to_cstring() rescue _ -> fail TLSError.TrustStoreInvalid
+    path_cs = path.to_cstring() rescue _ -> fail TLSError.TrustStoreInvalid end
 
     no_dir: CPtr<UInt8> = CPtr.null()
     loaded: Int = ssl_ctx_load_verify_locations(ctx, path_cs.ptr, no_dir)

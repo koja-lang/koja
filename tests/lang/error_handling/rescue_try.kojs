@@ -26,17 +26,17 @@ def describe(e: ParseError) -> Int
 end
 
 def translated(s: String) -> Int ! AppError
-  digit(s) rescue _ -> fail AppError.BadInput
+  digit(s) rescue _ -> fail AppError.BadInput end
 end
 
 # Inline default with the error ignored.
-a = digit("1") rescue _ -> -1
-b = digit("x") rescue _ -> -1
+a = digit("1") rescue _ -> -1 end
+b = digit("x") rescue _ -> -1 end
 IO.puts("a = #{a}")
 IO.puts("b = #{b}")
 
 # The binder carries the error value into the handler.
-c = digit("abc") rescue e -> describe(e)
+c = digit("abc") rescue e -> describe(e) end
 IO.puts("c = #{c}")
 
 # A handler may fail into the enclosing channel instead.

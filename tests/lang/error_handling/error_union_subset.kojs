@@ -35,7 +35,7 @@ def wide_try(mode: Int) -> Int ! ParseError | NetError | AuthError
 end
 
 def wide_rescue(mode: Int) -> Int ! ParseError | NetError | AuthError
-  narrow(mode) rescue e -> fail e
+  narrow(mode) rescue e -> fail e end
 end
 
 def route(outcome: Result<Int, ParseError | NetError | AuthError>) -> String

@@ -1,4 +1,6 @@
-use koja_ast::ast::{Arg, AssertSource, BinOp, Expr, ExprKind, Literal, Name, UnaryOp};
+use koja_ast::ast::{
+    Arg, AssertSource, BinOp, Diagnostic, Edit, Expr, ExprKind, Literal, Name, Statement, UnaryOp,
+};
 use koja_ast::identifier::Resolution;
 use koja_ast::span::Span;
 use koja_ast::token::TokenKind;
@@ -11,7 +13,6 @@ use crate::parser::Parser;
 
 pub(crate) const BP_ARROW: u8 = 1;
 pub(crate) const BP_RESCUE_L: u8 = 2;
-pub(crate) const BP_RESCUE_R: u8 = 3;
 pub(crate) const BP_TERNARY: u8 = 3;
 pub(crate) const BP_OR_L: u8 = 6;
 pub(crate) const BP_OR_R: u8 = 7;
@@ -248,8 +249,9 @@ impl Parser {
         self.parse_short_closure_body(vec![param], lhs.span, allowed)
     }
 
+    /// Reads `rescue binder -> handler end` after `subject`.
     fn parse_rescue_tail(&mut self, subject: Expr) -> Expr {
-        self.advance(); // rescue
+        let keyword = self.advance().span; // rescue
         let binder_span = self.current_span();
         let binder = match self.peek().clone() {
             TokenKind::Ident(name) => {
@@ -259,26 +261,70 @@ impl Parser {
             _ => {
                 self.error_with_hint(
                     "expected error binding after `rescue`".into(),
-                    "write `rescue e -> handler`, or `rescue _ -> handler` to ignore the error"
+                    "write `rescue e -> handler end`, or `rescue _ -> handler end` to ignore \
+                     the error"
                         .into(),
                     binder_span,
                 );
                 None
             }
         };
-        self.expect(&TokenKind::Arrow);
-        self.skip_newlines();
-        let handler = self.parse_expr_bp(BP_RESCUE_R);
-        let span = subject.span.to(handler.span);
+        let arrow = self.expect(&TokenKind::Arrow).span;
+        let handler = self.parse_rescue_handler(keyword, arrow);
+        let span = self.span_from(subject.span);
         Expr::new(
             ExprKind::Rescue {
                 subject: Box::new(subject),
                 binder,
                 binder_span,
-                handler: Box::new(handler),
+                handler,
             },
             span,
         )
+    }
+
+    /// Reads the handler of a `rescue` and the `end` that closes it.
+    /// A handler on the line of the arrow is one statement, and a
+    /// handler on the next line is a block.
+    fn parse_rescue_handler(&mut self, keyword: Span, arrow: Span) -> Vec<Statement> {
+        // The lexer drops the newline after an arrow, so the line
+        // numbers tell whether the arrow ends its line.
+        let arrow_ends_line = arrow.end.line < self.current_span().start.line;
+        if arrow_ends_line {
+            let handler = self.parse_block();
+            self.expect(&TokenKind::End);
+            return handler;
+        }
+        if self.eat(&TokenKind::End).is_some() {
+            return Vec::new();
+        }
+        let errors_before = self.errors.len();
+        let handler = vec![self.parse_statement()];
+        // One error is enough. A handler with an error does not get
+        // the error for a missing `end` too.
+        if self.eat(&TokenKind::End).is_none() && self.errors.len() == errors_before {
+            self.report_rescue_with_no_end(keyword);
+        }
+        handler
+    }
+
+    /// Reports a `rescue` handler that has no `end` on its line, as in
+    /// `load() rescue _ -> 0`. `keyword` is the span of `rescue`, and
+    /// the cursor is after the handler.
+    fn report_rescue_with_no_end(&mut self, keyword: Span) {
+        let handler = self.span_from(keyword);
+        let after = Span::new(handler.end, handler.end, handler.file);
+        self.report(
+            Diagnostic::error_with_hint(
+                "a `rescue` handler closes with `end`",
+                format!("write `{} end`", self.source_on_one_line(handler)),
+                handler,
+            )
+            .with_fix(
+                "Add `end` after the handler",
+                vec![Edit::replace(after, " end")],
+            ),
+        );
     }
 
     fn parse_ternary_tail(&mut self, condition: Expr, min_bp: u8) -> Expr {

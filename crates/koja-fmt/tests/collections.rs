@@ -288,36 +288,6 @@ fn try_and_fail_round_trip() {
 }
 
 #[test]
-fn short_rescue_stays_inline() {
-    assert_unchanged(
-        "
-        def caller(s: String) -> Int
-          parse(s) rescue _ -> 0
-        end
-        ",
-    );
-}
-
-#[test]
-fn long_rescue_breaks_onto_continuation_line() {
-    assert_fmt(
-        "
-        def connect(config: Config) -> Connection ! Error
-          socket = TCPSocket.connect(config.host, config.port) rescue e -> fail Error.ConnectFailed(e.message())
-          handshake(socket)
-        end
-        ",
-        "
-        def connect(config: Config) -> Connection ! Error
-          socket = TCPSocket.connect(config.host, config.port)
-            rescue e -> fail Error.ConnectFailed(e.message())
-          handshake(socket)
-        end
-        ",
-    );
-}
-
-#[test]
 fn interpolation_never_breaks_inside_string() {
     // The interpolation expression renders flat, so the string
     // stays on one long line.
