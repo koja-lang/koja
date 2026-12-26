@@ -98,6 +98,7 @@ impl<'ast> Visitor<'ast> for Blocks {
                 | ExprKind::Loop { .. }
                 | ExprKind::Match { .. }
                 | ExprKind::Receive { .. }
+                | ExprKind::Rescue { .. }
                 | ExprKind::While { .. }
         ) {
             self.fold(&expr.span);
@@ -173,6 +174,22 @@ mod tests {
     fn one_line_declarations_do_not_fold() {
         let regions = regions_of("def one() -> Int 1 end\nconst K = 1\n");
         assert!(regions.is_empty(), "{regions:?}");
+    }
+
+    #[test]
+    fn rescue_folds_from_the_first_line_of_its_subject() {
+        let regions = regions_of(
+            "def run(raw: String) -> Int\n  port = parse(raw)\n    rescue _ ->\n      \
+             log()\n      1\n    end\n  port\nend\n",
+        );
+        assert_eq!(regions, vec![block(1, 8), block(2, 6)]);
+    }
+
+    #[test]
+    fn rescue_on_one_line_does_not_fold() {
+        let regions =
+            regions_of("def run(raw: String) -> Int\n  parse(raw) rescue _ -> 1 end\nend\n");
+        assert_eq!(regions, vec![block(1, 3)]);
     }
 
     #[test]
