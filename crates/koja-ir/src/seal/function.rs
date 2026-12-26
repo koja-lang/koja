@@ -351,7 +351,8 @@ pub(super) fn seal_ssa(
     walk_dominator_subtree(entry, owner, &children, &blocks_by_id, &mut defined);
 }
 
-/// Validate the canonical sink left after a `Never` expression.
+/// Validate the canonical sink left after an expression that control
+/// does not leave.
 ///
 /// Lowering may retain one disconnected continuation block terminated
 /// by `Unreachable`. Any other disconnected shape remains invalid.

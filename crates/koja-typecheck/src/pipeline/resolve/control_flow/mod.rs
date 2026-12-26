@@ -541,7 +541,9 @@ pub(super) fn body_tail_expr(body: &mut [Statement]) -> Option<&mut Expr> {
 /// True when a statement in the body leaves it, so control never
 /// reaches the end of the body. A `return`, a `break`, and an
 /// expression of type `Never` each leave. IR lowering closes a body at
-/// the same statements, and the two lists must stay equal.
+/// each of these statements. It also closes a body at an expression
+/// that no path leaves, and it reads that from the graph, so it does
+/// not depend on this list for that case.
 fn body_diverges(body: &[Statement], registry: &GlobalRegistry) -> bool {
     body.iter().any(|statement| match statement {
         Statement::Return { .. } | Statement::Break { .. } => true,

@@ -26,13 +26,16 @@
 //!
 //! [`BlockParam`]: koja_ir::BlockParam
 
-use koja_ir::{ConstValue, IRBinOp, IRInstruction, IRTerminator, IRType, IRVariantTag};
+use koja_ir::{
+    ConstValue, IRBinOp, IRInstruction, IRTerminator, IRType, IRVariantTag, lower_script,
+};
+use koja_parser::ParseMode;
 
 mod common;
 
 use common::{
     all_instructions, block_labeled, branch_targets_into, count_blocks_with_prefix, entry_block,
-    lower_script_source as lower, script_function,
+    lower_script_source as lower, script_function, stamp_diverging_statement_as_unit, typecheck,
 };
 
 #[test]
@@ -1375,5 +1378,34 @@ fn match_struct_or_pattern_inside_field_still_wires_or_chain_for_inner() {
             .iter()
             .map(|b| b.label.as_str())
             .collect::<Vec<_>>(),
+    );
+}
+
+#[test]
+fn match_that_no_arm_leaves_open_closes_the_body_without_the_never_type() {
+    // Each arm returns, so no edge reaches `match_merge`. The stamp
+    // hides that from lowering, which must read it from the arms.
+    let source = "
+        def pick(n: Int) -> Int
+          match n
+            0 -> return 1
+            _ -> return 2
+          end
+
+          3
+        end
+
+        pick(0)
+        ";
+
+    let mut checked = typecheck(source, ParseMode::Script);
+    stamp_diverging_statement_as_unit(&mut checked);
+    let script = lower_script(&checked).expect("script lowering should succeed");
+
+    let pick = script_function(&script, "pick");
+    assert_eq!(
+        block_labeled(&pick.blocks, "match_merge").terminator,
+        IRTerminator::Unreachable,
+        "a merge block that no arm reaches should end in `Unreachable`",
     );
 }

@@ -48,7 +48,7 @@ use crate::mangling::mangled_method_name;
 use crate::types::{ConstValue, IRType, ValueId};
 
 use super::arms::{emit_tag_eq, lower_arm_into, lower_result_ty};
-use super::ctx::{FnLowerCtx, LowerOutput};
+use super::ctx::{ExprFlow, FnLowerCtx, LowerOutput};
 use super::expr::lower_expr;
 use super::ownership::{
     drop_discarded_temp, emit_slot_drops, materialize_boundary_copy, materialize_owned,
@@ -160,7 +160,7 @@ pub(super) fn lower_receive(
     span: Span,
     ctx: &mut FnLowerCtx<'_>,
     block: IRBlockId,
-) -> Result<(ValueId, IRBlockId), ()> {
+) -> Result<ExprFlow, ()> {
     if arms.is_empty() {
         ctx.output.diagnostics.push(Diagnostic::error(
             "IR lower: `receive` reaches lower with zero arms (typecheck seal violation)",
@@ -172,9 +172,12 @@ pub(super) fn lower_receive(
     let merge_block = ctx.fresh_block("receive_merge");
     let result_id = ctx.declare_merge_param(merge_block, result_ty.clone());
 
+    // True once an arm or the `after` body branches to the merge block.
+    let mut reached = false;
     let mut lowered_arms = Vec::with_capacity(arms.len());
     for (index, arm) in arms.iter().enumerate() {
-        let lowered = lower_receive_arm(arm, index, merge_block, &result_ty, ctx)?;
+        let (lowered, tail) = lower_receive_arm(arm, index, merge_block, &result_ty, ctx)?;
+        reached |= tail.is_some();
         lowered_arms.push(lowered);
     }
 
@@ -183,7 +186,8 @@ pub(super) fn lower_receive(
         let (timeout_value, after_eval_block) = lower_expr(timeout_expr, ctx, current)?;
         current = after_eval_block;
         let after_block = ctx.fresh_block("receive_after");
-        lower_arm_into(after_body, ctx, after_block, merge_block, &result_ty)?;
+        let tail = lower_arm_into(after_body, ctx, after_block, merge_block, &result_ty)?;
+        reached |= tail.is_some();
         Some(ReceiveAfter {
             body: after_block,
             timeout: timeout_value,
@@ -204,7 +208,11 @@ pub(super) fn lower_receive(
     );
     ctx.cfg.set_terminator(current, IRTerminator::Unreachable);
 
-    Ok((result_id, merge_block))
+    Ok(ExprFlow {
+        block: merge_block,
+        reached,
+        value: result_id,
+    })
 }
 
 /// Lower one receive arm. Pulls the typed-binding's local id +
@@ -213,13 +221,15 @@ pub(super) fn lower_receive(
 /// declares the corresponding payload slot in the function's entry
 /// block, then walks the arm's body in a fresh body block, branching
 /// the tail back to `merge_block` with the lattice-coerced result.
+/// Returns the arm with its open tail block, which is `None` when the
+/// body closed its own flow.
 fn lower_receive_arm(
     arm: &MatchArm,
     index: usize,
     merge_block: IRBlockId,
     result_ty: &IRType,
     ctx: &mut FnLowerCtx<'_>,
-) -> Result<ReceiveArm, ()> {
+) -> Result<(ReceiveArm, Option<IRBlockId>), ()> {
     let Pattern::TypedBinding {
         local_id,
         resolved_type,
@@ -275,14 +285,15 @@ fn lower_receive_arm(
     }
 
     let body_block = ctx.fresh_block(format!("receive_arm_{index}"));
-    lower_arm_into(&arm.body, ctx, body_block, merge_block, result_ty)?;
+    let tail = lower_arm_into(&arm.body, ctx, body_block, merge_block, result_ty)?;
 
-    Ok(ReceiveArm {
+    let lowered = ReceiveArm {
         body: body_block,
         payload_local: ir_local,
         payload_type,
         tag,
-    })
+    };
+    Ok((lowered, tail))
 }
 
 /// Inputs distilled from a `spawn Type.start(config)` site. Pulled

@@ -44,20 +44,23 @@ pub(super) type ArmJoinState = (Option<IRBlockId>, SlotStateSnapshot);
 /// branch arg is already an owned value ([`finalize_arm_value`]) and
 /// appended instructions land before the terminator, so the drop is
 /// safe on the merge edge.
+///
+/// Returns true when a path reaches the join.
 pub(super) fn join_arm_states(
     ctx: &mut FnLowerCtx<'_>,
     arms: Vec<ArmJoinState>,
     bypass: Option<SlotStateSnapshot>,
-) {
+) -> bool {
     let mut states: Vec<SlotStateSnapshot> = arms
         .iter()
         .filter(|(tail, _)| tail.is_some())
         .map(|(_, state)| state.clone())
         .collect();
     states.extend(bypass);
+    let reached = !states.is_empty();
     // No path reaches the join, so the code after it is unreachable.
     // Merge the closed arms to keep one defined state for it.
-    if states.is_empty() {
+    if !reached {
         states = arms.iter().map(|(_, state)| state.clone()).collect();
     }
     ctx.merge_slot_states(states);
@@ -80,6 +83,7 @@ pub(super) fn join_arm_states(
             ctx.cfg.append(tail, IRInstruction::DropLocal { local, ty });
         }
     }
+    reached
 }
 
 /// Lower a statement-body arm into `arm_block`, then unconditionally

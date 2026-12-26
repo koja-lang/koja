@@ -18,7 +18,7 @@ use crate::function::{BranchTarget, IRBlockId, IRInstruction, IRTerminator};
 use crate::types::{ConstValue, IRType, ValueId};
 
 use super::arms::{ArmJoinState, emit_unit, join_arm_states, lower_arm_into, lower_expr_arm_into};
-use super::ctx::FnLowerCtx;
+use super::ctx::{ExprFlow, FnLowerCtx};
 use super::expr::lower_expr;
 
 /// AST-side inputs to [`lower_if`].
@@ -36,12 +36,14 @@ pub(super) struct IfLowering<'a> {
 /// param's `ValueId`.
 ///
 /// `result_ty` is sourced from the typecheck-stamped resolution on
-/// the surrounding `if`-expression. When both arms diverge the
-/// resolution is `Never` (mapped to `IRType::Unit` at the IR
-/// boundary in [`super::package::resolved_type_to_ir_type`]), and the
-/// merge block in that case is unreachable but still synthesized so
-/// any surrounding control flow continues to have a continuation
-/// block to thread through.
+/// the surrounding `if`-expression. A resolution of `Never` maps to
+/// `IRType::Unit` at the IR boundary in
+/// [`super::package::resolved_type_to_ir_type`].
+///
+/// [`ExprFlow::reached`] is false when no arm reaches the merge
+/// block. Lowering reads that from the arms and not from the type.
+/// The merge block is still synthesized so the caller has a block to
+/// cap or to thread through.
 ///
 /// No-`else` (`else_body == None`) keeps the pre-block-params
 /// statement shape. The cond=false edge bypasses any arm body and
@@ -50,7 +52,7 @@ pub(super) fn lower_if(
     inputs: IfLowering<'_>,
     ctx: &mut FnLowerCtx<'_>,
     block: IRBlockId,
-) -> Result<(ValueId, IRBlockId), ()> {
+) -> Result<ExprFlow, ()> {
     let IfLowering {
         condition,
         else_body,
@@ -98,8 +100,12 @@ pub(super) fn lower_if(
         // entry snapshot (no slot writes occur on it).
         Some(entry_snapshot)
     };
-    join_arm_states(ctx, arm_states, bypass);
-    Ok((result_id, merge_block))
+    let reached = join_arm_states(ctx, arm_states, bypass);
+    Ok(ExprFlow {
+        block: merge_block,
+        reached,
+        value: result_id,
+    })
 }
 
 /// AST-side inputs to [`lower_cond`]. See [`IfLowering`] for the
@@ -123,7 +129,7 @@ pub(super) fn lower_cond(
     inputs: CondLowering<'_>,
     ctx: &mut FnLowerCtx<'_>,
     block: IRBlockId,
-) -> Result<(ValueId, IRBlockId), ()> {
+) -> Result<ExprFlow, ()> {
     let CondLowering {
         arms,
         else_body,
@@ -194,12 +200,17 @@ pub(super) fn lower_cond(
     } else {
         None
     };
-    if arm_states.is_empty() {
+    let reached = if arm_states.is_empty() {
         ctx.restore_slot_states(entry_snapshot);
+        true
     } else {
-        join_arm_states(ctx, arm_states, bypass);
-    }
-    Ok((result_id, merge_block))
+        join_arm_states(ctx, arm_states, bypass)
+    };
+    Ok(ExprFlow {
+        block: merge_block,
+        reached,
+        value: result_id,
+    })
 }
 
 /// AST-side inputs to [`lower_ternary`]. See [`IfLowering`] for the

@@ -24,11 +24,13 @@ use koja_ir::{
     ReceiveTag, ValueId, lower_program,
 };
 use koja_parser::{ParseMode, SourceFile, parse_program};
-use koja_typecheck::check_program;
+use koja_typecheck::{CheckedProgram, check_program};
 
 mod common;
 
-use common::{PACKAGE, all_instructions, block_labeled, function};
+use common::{
+    PACKAGE, all_instructions, block_labeled, function, stamp_diverging_statement_as_unit,
+};
 
 /// Aliases injected at the top of every fixture's `TestApp` source so
 /// the test bodies (and `TEST_ENTRY_SNIPPET`) can spell the nested
@@ -70,6 +72,11 @@ fn lower(source: &str) -> IRProgram {
 
 fn lower_process_entry(source: &str, state_name: &str) -> IRProgram {
     let state = Identifier::single(PACKAGE, state_name);
+    let checked = check_process_source(source);
+    lower_program(&checked, &state).expect("lowering should succeed")
+}
+
+fn check_process_source(source: &str) -> CheckedProgram {
     let mut sources = koja_stdlib::autoimport_sources();
     sources.push(SourceFile {
         package: PACKAGE.to_string(),
@@ -77,7 +84,7 @@ fn lower_process_entry(source: &str, state_name: &str) -> IRProgram {
         source: format!("{PROCESS_ALIASES}{}", dedent(source)),
     });
     let parsed = parse_program(sources, ParseMode::File);
-    let checked = check_program(parsed).unwrap_or_else(|failure| {
+    check_program(parsed).unwrap_or_else(|failure| {
         panic!(
             "typecheck failed: {} diagnostic(s):\n{}",
             failure.diagnostics.len(),
@@ -88,8 +95,7 @@ fn lower_process_entry(source: &str, state_name: &str) -> IRProgram {
                 .collect::<Vec<_>>()
                 .join("\n"),
         )
-    });
-    lower_program(&checked, &state).expect("lowering should succeed")
+    })
 }
 
 /// `stage_process_entry` re-enqueues the concrete entry methods the
@@ -532,6 +538,40 @@ fn receive_with_after_lowers_timeout_value_and_after_block() {
         })
         .expect("missing host block for receive");
     assert_eq!(host.terminator, IRTerminator::Unreachable);
+}
+
+#[test]
+fn receive_that_no_arm_leaves_open_closes_the_body_without_the_never_type() {
+    // The arm and the `after` body both return, so no edge reaches
+    // `receive_merge`. The stamp hides that from lowering, which must
+    // read it from the arms.
+    let source = "
+        def drain -> Int
+          receive
+            event: Lifecycle -> return 1
+          after 100
+            return 2
+          end
+
+          3
+        end
+
+        def main
+          count = drain()
+        end
+        ";
+    let with_entry = format!("{}\n{}", dedent(source), dedent(TEST_ENTRY_SNIPPET));
+    let mut checked = check_process_source(&with_entry);
+    stamp_diverging_statement_as_unit(&mut checked);
+    let program = lower_program(&checked, &Identifier::single(PACKAGE, "TestEntry"))
+        .expect("lowering should succeed");
+
+    let drain = function(&program, "drain");
+    assert_eq!(
+        block_labeled(&drain.blocks, "receive_merge").terminator,
+        IRTerminator::Unreachable,
+        "a merge block that no arm reaches should end in `Unreachable`",
+    );
 }
 
 #[test]

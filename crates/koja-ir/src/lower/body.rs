@@ -26,7 +26,7 @@ use crate::types::{IRBinOp, IRType, ValueId};
 
 use super::ctx::{FlowResult, FnLowerCtx, LowerOutput};
 use super::drops::emit_function_exit_drops;
-use super::expr::lower_expr;
+use super::expr::{lower_expr, lower_expr_flow};
 use super::ops::bin_op_result_type;
 use super::ownership::{drop_discarded_temp, materialize_owned};
 use super::package::resolved_type_to_ir_type;
@@ -114,18 +114,22 @@ fn lower_statement(
 ) -> Result<FlowResult, ()> {
     match stmt {
         Statement::Expr(expr) => {
-            let (value, next) = lower_expr(expr, ctx, block)?;
-            // A `Never`-typed statement expression cannot reach the
-            // next statement. Cap the block with `Unreachable` and
-            // report `Closed` so arm-merge and fallthrough paths skip
-            // the would-be branch edge.
-            if is_never(&expr.resolution, ctx.registry) {
-                ctx.cfg.set_terminator(next, IRTerminator::Unreachable);
+            let flow = lower_expr_flow(expr, ctx, block)?;
+            // Control cannot reach the next statement when no path
+            // reaches the block after the expression, or when the
+            // expression has the type `Never`. Cap the block with
+            // `Unreachable` and report `Closed` so arm-merge and
+            // fallthrough paths skip the would-be branch edge. The
+            // type check stays for a call that never returns, which
+            // leaves no mark in the graph.
+            if !flow.reached || is_never(&expr.resolution, ctx.registry) {
+                ctx.cfg
+                    .set_terminator(flow.block, IRTerminator::Unreachable);
                 return Ok(FlowResult::Closed);
             }
             Ok(FlowResult::Open {
-                value: Some(value),
-                block: next,
+                value: Some(flow.value),
+                block: flow.block,
             })
         }
         Statement::Return { value, .. } => {
@@ -185,6 +189,7 @@ fn lower_break_statement(
     }
     ctx.cfg
         .set_terminator(block, IRTerminator::Branch(BranchTarget::to(exit.block)));
+    ctx.mark_break_seen();
     Ok(FlowResult::Closed)
 }
 

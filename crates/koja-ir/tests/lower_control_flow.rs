@@ -11,12 +11,14 @@
 //! [`BlockParam`]: koja_ir::BlockParam
 //! [`BranchTarget::args`]: koja_ir::BranchTarget::args
 
-use koja_ir::{ConstValue, IRInstruction, IRTerminator, IRType};
+use koja_ir::{ConstValue, IRInstruction, IRTerminator, IRType, lower_script};
+use koja_parser::ParseMode;
 
 mod common;
 
 use common::{
     block_labeled, branch_targets_into, entry_block, lower_script_source as lower, script_function,
+    stamp_diverging_statement_as_unit, typecheck,
 };
 
 #[test]
@@ -400,5 +402,62 @@ fn merge_block_param_value_drives_function_return() {
     assert!(
         !unit_const_in_merge,
         "merge block of an Int-valued if/else should not synthesize a Unit constant",
+    );
+}
+
+#[test]
+fn if_that_no_arm_leaves_open_closes_the_body_without_the_never_type() {
+    // Each arm returns, so no edge reaches `if_merge`. The stamp
+    // hides that from lowering, which must read it from the arms.
+    let source = "
+        def pick(flag: Bool) -> Int
+          if flag
+            return 1
+          else
+            return 2
+          end
+
+          3
+        end
+
+        pick(true)
+        ";
+
+    let mut checked = typecheck(source, ParseMode::Script);
+    stamp_diverging_statement_as_unit(&mut checked);
+    let script = lower_script(&checked).expect("script lowering should succeed");
+
+    let pick = script_function(&script, "pick");
+    assert_eq!(
+        block_labeled(&pick.blocks, "if_merge").terminator,
+        IRTerminator::Unreachable,
+        "a merge block that no arm reaches should end in `Unreachable`",
+    );
+}
+
+#[test]
+fn cond_that_no_arm_leaves_open_closes_the_body_without_the_never_type() {
+    let source = "
+        def size(n: Int) -> Int
+          cond
+            n > 10 -> return 1
+            else -> return 2
+          end
+
+          3
+        end
+
+        size(1)
+        ";
+
+    let mut checked = typecheck(source, ParseMode::Script);
+    stamp_diverging_statement_as_unit(&mut checked);
+    let script = lower_script(&checked).expect("script lowering should succeed");
+
+    let size = script_function(&script, "size");
+    assert_eq!(
+        block_labeled(&size.blocks, "cond_merge").terminator,
+        IRTerminator::Unreachable,
+        "a merge block that no arm reaches should end in `Unreachable`",
     );
 }

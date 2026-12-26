@@ -23,6 +23,8 @@
 //!   and unwraps the [`LowerError`].
 //! - [`expect_diagnostics`] flattens a [`LowerError::Diagnostics`]
 //!   to its raw message strings for `.contains(...)` assertions.
+//! - [`stamp_diverging_statement_as_unit`] makes typecheck and
+//!   lowering disagree on a statement whose arms all leave early.
 //! - [`function`] / [`script_function`] / [`mangled_function`] fetch
 //!   an [`IRFunction`] by name, panicking if missing.
 //! - Block scanners ([`entry_block`], [`block_labeled`],
@@ -39,14 +41,16 @@
 
 use std::path::PathBuf;
 
-use koja_ast::identifier::Identifier;
+use koja_ast::ast::{ExprKind, Statement};
+use koja_ast::identifier::{Identifier, Resolution, ResolvedType};
 use koja_ast::util::dedent;
+use koja_ast::visit_mut::{VisitorMut, walk_statement_mut};
 use koja_ir::{
     BranchTarget, IRBasicBlock, IRBlockId, IRFunction, IRInstruction, IRProgram, IRScript,
     IRTerminator, LowerError, lower_program, lower_script,
 };
 use koja_parser::{ParseMode, SourceFile, parse_program};
-use koja_typecheck::{CheckFailure, CheckedProgram, check_program};
+use koja_typecheck::{CheckFailure, CheckedProgram, GlobalRegistry, check_program};
 
 pub const PACKAGE: &str = "TestApp";
 
@@ -138,6 +142,62 @@ pub fn expect_diagnostics(err: LowerError) -> Vec<String> {
         LowerError::Diagnostics(d) => d.into_iter().map(|diag| diag.message).collect(),
         other => panic!("expected Diagnostics, got {other:?}"),
     }
+}
+
+/// Change the type of the one `if`, `cond`, `match`, or `receive`
+/// statement that typecheck stamped `Never` to `Unit`. No source
+/// program makes typecheck and lowering disagree on such a statement,
+/// so a test does it by hand.
+pub fn stamp_diverging_statement_as_unit(checked: &mut CheckedProgram) {
+    let mut stamp = DivergingStatementStamp {
+        found: 0,
+        never: primitive_type(&checked.registry, "Never"),
+        unit: primitive_type(&checked.registry, "Unit"),
+    };
+    for package in &mut checked.packages {
+        if package.package != PACKAGE {
+            continue;
+        }
+        for file in &mut package.files {
+            stamp.visit_file_mut(file);
+        }
+    }
+    assert_eq!(
+        stamp.found, 1,
+        "the test source needs one arm construct of type `Never` in statement position",
+    );
+}
+
+struct DivergingStatementStamp {
+    found: usize,
+    never: ResolvedType,
+    unit: ResolvedType,
+}
+
+impl VisitorMut for DivergingStatementStamp {
+    fn visit_statement_mut(&mut self, statement: &mut Statement) {
+        if let Statement::Expr(expr) = statement
+            && matches!(
+                expr.kind,
+                ExprKind::Cond { .. }
+                    | ExprKind::If { .. }
+                    | ExprKind::Match { .. }
+                    | ExprKind::Receive { .. }
+            )
+            && expr.resolution == self.never
+        {
+            expr.resolution = self.unit.clone();
+            self.found += 1;
+        }
+        walk_statement_mut(self, statement);
+    }
+}
+
+fn primitive_type(registry: &GlobalRegistry, name: &str) -> ResolvedType {
+    let (id, _) = registry
+        .lookup(&Identifier::single("Global", name))
+        .unwrap_or_else(|| panic!("`Global.{name}` is missing from the registry"));
+    ResolvedType::leaf(Resolution::Global(id))
 }
 
 pub fn function<'a>(program: &'a IRProgram, name: &str) -> &'a IRFunction {

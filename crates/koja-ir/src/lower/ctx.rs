@@ -19,6 +19,8 @@
 //!   produces, distinguishing "flow continues at this block with
 //!   this value" from "flow terminated already (for example via an
 //!   early `return`)".
+//! - [`ExprFlow`] is the return shape of an expression that can leave
+//!   its continuation block with no path into it.
 //! - [`LoopExit`] is one enclosing loop's `break` target plus the
 //!   subject-temp watermark at loop entry.
 //! - [`ClosureState`] is the per-function closure bookkeeping: child
@@ -42,10 +44,12 @@ pub(crate) type SlotStateSnapshot = BTreeMap<IRLocalId, IRType>;
 
 /// One enclosing loop's `break` context, the exit block to branch to
 /// and the subject-temp watermark at loop entry (see
-/// [`FnLowerCtx::subject_temps_since`]).
+/// [`FnLowerCtx::subject_temps_since`]). `break_seen` is true once
+/// lowering emits a `break` edge into `block`.
 #[derive(Clone, Copy)]
 pub(crate) struct LoopExit {
     pub(crate) block: IRBlockId,
+    pub(crate) break_seen: bool,
     pub(crate) subject_temp_watermark: usize,
 }
 
@@ -148,9 +152,10 @@ impl LowerOutput {
 
 /// The shape every `lower_*` helper returns. `Open` carries the
 /// trailing value (when the construct produces one) and the block
-/// where flow continues. `Closed` signals that an inner statement
-/// already terminated the function (the only such path is
-/// `Statement::Return`). Closed branches do not fall through to a
+/// where flow continues. `Closed` signals that a statement ended the
+/// flow. A `return`, a `break`, an expression of type `Never`, and an
+/// expression that no path leaves (see [`ExprFlow`]) each end it.
+/// Closed branches do not fall through to a
 /// surrounding merge block. The caller's wiring sees
 /// `FlowResult::Closed` directly and skips the fall-through wiring
 /// it would otherwise emit.
@@ -161,6 +166,15 @@ pub(crate) enum FlowResult {
         block: IRBlockId,
     },
     Closed,
+}
+
+/// Where flow stands after an expression. `reached` is false when no
+/// path arrives at `block`, as after an `if` whose arms all return.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ExprFlow {
+    pub(crate) block: IRBlockId,
+    pub(crate) reached: bool,
+    pub(crate) value: ValueId,
 }
 
 /// Per-function lowering context. Owns the [`CFGBuilder`] plus the
@@ -415,16 +429,25 @@ impl<'a> FnLowerCtx<'a> {
     pub(crate) fn push_loop_exit(&mut self, exit: IRBlockId) {
         self.loop_exit.push(LoopExit {
             block: exit,
+            break_seen: false,
             subject_temp_watermark: self.subject_temp_watermark(),
         });
     }
 
-    /// Pop the topmost loop-exit block. Panics on an empty stack,
+    /// Pop and return the topmost loop exit. Panics on an empty stack,
     /// since every push has a matching pop in the same lowering scope.
-    pub(crate) fn pop_loop_exit(&mut self) {
+    pub(crate) fn pop_loop_exit(&mut self) -> LoopExit {
         self.loop_exit
             .pop()
-            .expect("IR lower: pop_loop_exit on empty stack (push/pop imbalance)");
+            .expect("IR lower: pop_loop_exit on empty stack (push/pop imbalance)")
+    }
+
+    /// Record that a lowered `break` branches to the exit of the
+    /// innermost enclosing loop.
+    pub(crate) fn mark_break_seen(&mut self) {
+        if let Some(exit) = self.loop_exit.last_mut() {
+            exit.break_seen = true;
+        }
     }
 
     /// The innermost enclosing loop's exit, if any. `break` lowering
