@@ -393,6 +393,28 @@ fn receive_with_inconsistent_arm_tails_diagnoses() {
 }
 
 #[test]
+fn receive_arm_that_breaks_gives_no_value() {
+    // The lifecycle arm and the `after` body leave the loop, so the
+    // business arm sets the type of the `receive`.
+    let source = "
+        def main -> StopReason
+          total = 0
+          loop
+            step: Int = receive
+              envelope: (Int, Option<ReplyTo<Int>>) -> 1
+              event: Lifecycle -> break
+            after 10
+              break
+            end
+            total = total + step
+          end
+          StopReason.Normal
+        end
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
 fn receive_arms_widen_into_an_expected_union() {
     // The two arms and the `after` body each yield one member of the
     // union that the local expects.

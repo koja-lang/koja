@@ -22,7 +22,7 @@ channel:
 - `fail expr` is `return Result.Err(expr)`, with the same widening.
 - In a `! E` function, plain `return value` and the trailing expression
   wrap in `Ok` automatically.
-- `expr rescue e -> handler` handles one expression's error inline.
+- `expr rescue e -> handler end` handles one expression's error inline.
 
 Error composition across domains is Koja's existing union widening. A
 function that calls into two error domains declares
@@ -79,7 +79,7 @@ The same function under this design:
 ```koja
 def connect(config: Config) -> Connection ! Error
   socket = TCPSocket.connect(config.host, config.port)
-    rescue e -> fail Error.ConnectFailed(e.message())
+    rescue e -> fail Error.ConnectFailed(e.message()) end
 
   try Wire.write_all(socket, Message.encode_startup(config.user, config.database))
 
@@ -224,19 +224,29 @@ only the trailing expression, or require explicit `Ok` on `return`).
 
 ```koja
 socket = TCPSocket.connect(config.host, config.port)
-  rescue e -> fail Error.ConnectFailed(e.message())
+  rescue e -> fail Error.ConnectFailed(e.message()) end
 
-limits = fetch_limits(primary) rescue _ -> try fetch_limits(mirror)
+limits = fetch_limits(primary) rescue _ -> try fetch_limits(mirror) end
+
+dst_cs = path_cstring(destination) rescue error ->
+  src_cs.free()
+  fail error
+end
 ```
 
-`expr rescue e -> handler` requires `expr : Result<T, E>`. The handler
-binds the error and must produce `T` or diverge with `fail` or
-`Kernel.panic` (a `return` is a statement, so it cannot appear in the
-handler expression). The whole expression has type `T`.
+`expr rescue e -> handler end` requires `expr : Result<T, E>`. The
+handler binds the error and must produce `T` or diverge with `return`,
+`break`, `fail`, or `Kernel.panic`. The whole expression has type `T`.
+
+Every handler closes with `end` (decided 2026-12-26, see
+[CLOSURES.md](CLOSURES.md#a-block-handler-for-rescue)). A handler on
+the line of the arrow is one statement. A handler that starts on the
+next line is a block of statements. A handler is a `match` with one
+arm, so `return` and `fail` leave the nearest `def` or `fn`.
 
 `rescue` is **expression-scoped by design**: it handles exactly one
 call's error, so there is no which-line-failed provenance problem. The
-handler is a single expression, and anything bigger stays a `match`.
+handler can be a block, but it still covers one expression.
 There is deliberately no block form (`begin ... rescue`). A
 block-scoped rescue is a handler search, which is the goto this design
 exists to avoid. Ruby's postfix expression `rescue` (`x = risky rescue default`)
@@ -266,7 +276,7 @@ implicit conversion (and the `thiserror` cottage industry that feeds
 it) with a rule the language already has.
 
 When a package _wants_ opacity instead of honesty (a public API hiding
-its internals), `rescue e -> fail DomainError.Whatever(...)` is the
+its internals), `rescue e -> fail DomainError.Whatever(...) end` is the
 explicit collapse point. Union widening makes mapping unnecessary, and
 `rescue` keeps it available and visible.
 
@@ -297,7 +307,8 @@ load-bearing and this design does not touch it. Crossing from the value
 channel into the crash channel is always explicit:
 
 ```koja
-limits = fetch_limits(config_url) rescue e -> Kernel.panic("config unavailable: #{e}")
+limits = fetch_limits(config_url)
+  rescue e -> Kernel.panic("config unavailable: #{e}") end
 ```
 
 The cultural guidance composes with supervision: propagate liberally
@@ -517,7 +528,7 @@ priv def sasl_authenticate(
     end
 
   proof = Scram.proof(password, "", nonce, server_first)
-    rescue e -> fail Error.AuthenticationFailed(e)
+    rescue e -> fail Error.AuthenticationFailed(e) end
 
   try Wire.write_all(socket, Message.encode_sasl_response(proof.client_final))
 
@@ -531,7 +542,7 @@ priv def sasl_authenticate(
     end
 
   Scram.verify_server_final(server_final, proof.server_signature)
-    rescue e -> fail Error.AuthenticationFailed(e)
+    rescue e -> fail Error.AuthenticationFailed(e) end
 
   final_buffer
 end
@@ -664,7 +675,7 @@ The data-view group survives:
 - `ok` / `err`: `Option` bridges.
 - `or`: terse default, symmetric with `Option.or`.
 - `unwrap`: explicit crash-channel crossing when failure is a bug,
-  with `rescue e -> Kernel.panic(...)` as the with-context form.
+  with `rescue e -> Kernel.panic(...) end` as the with-context form.
 - `map`: transforms stored results.
 - `map_err`: the only way to convert the error type of a _held_
   `Result`, since `rescue` produces `T`, not `Result<T, F>`.

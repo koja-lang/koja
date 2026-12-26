@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A function body can start with a closure, as in `def adder(n: Int) -> (Int -> Int)` with the body `fn x -> x + n end`.
 - A function type takes an error type after `!`, as a function signature does. `(String -> Int ! ParseError)` is the same type as `(String -> Result<Int, ParseError>)`. With no return type before the `!`, the success type is unit, as in `(String -> ! WriteError)`.
 - The `_` parameter of a closure takes a type, as in `list.reduce(0, (acc: Int, _: Int) -> acc + 1)` and `fn (_: Int) -> 0 end`.
+- A `rescue` handler can be a block. A handler that starts on the line after the arrow holds statements and runs to `end`, so it can release a resource before it fails.
+- A `rescue` handler can leave with `return` or `break`, as in `rescue _ -> return false end`. A `return` or a `fail` leaves the function that holds the handler.
+- An arm of an `if`, `cond`, `match`, or `receive` that gives a value can end in `break`. The other arms set the type.
 
 ### Changed
 
@@ -28,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The editor outline shows a function by its parameters and return type, as in `(self, item: T) -> Stack<T>`, with no keyword.
 - The hint for a `return` that does not fit the type of a closure body names the two ways to state the type, which are an annotation on the binding and a named function with `&name/arity`.
 - The `cannot infer type parameter` error has a hint that names an annotation on the binding.
+- **Breaking change.** A `rescue` handler closes with `end`. `port = parse_port(raw) rescue _ -> 8080` becomes `port = parse_port(raw) rescue _ -> 8080 end`. A handler with no `end` is a compile error that shows the new form, and the editor offers a quick fix.
 
 ### Removed
 
@@ -38,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A closure whose body ends in an assignment returns unit.
+- The compiler no longer crashes on a `for` body where every path returns, or on an `if` where each branch calls `Kernel.panic` before its last line.
 - A closure whose body ends in a call that never returns, such as `Kernel.panic`, takes the return type of the place it goes. `stop: (Int -> Int) = fn n -> Kernel.panic("no") end` compiles.
 - A value takes the parts that an expected type knows when one type parameter of that type has no type yet. `Config{create: fn -> Result.Ok(7) end}` compiles for `struct Config<T>` with the field `create: (-> Result<T, String>)`, and `T` is `Int`. An argument of a generic function does the same, as in `wrap(Result.Ok(1))` for a parameter of type `Result<T, String>`.
 - The arms of a `match`, an `if`, a `cond`, or a `?:` fill each other's type arguments under such an expected type. A closure with `Result.Ok(7)` in one arm and `Result.Err("boom")` in another compiles in that `create` field.

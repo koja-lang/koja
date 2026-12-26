@@ -10,3 +10,11 @@
 "i0,0 i1,2 i2,4 "
 111
 0
+match_break = 3
+if_break = 6
+cond_break = 103
+first_or = 7
+first_or = 1
+first_or = -1
+return_or_break = 5, -1
+positive = 5

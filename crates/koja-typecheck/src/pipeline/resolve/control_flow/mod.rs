@@ -515,10 +515,9 @@ pub(super) fn join_arm_tails(
 }
 
 /// Compute a body's tail type. A body that diverges is `Never` (see
-/// [`body_diverges`]), otherwise the trailing statement's type:
-/// `Statement::Expr` contributes its resolved type, every other
-/// statement kind contributes `Unit` (an assignment has no value),
-/// and an empty body is `Unit` too.
+/// [`body_diverges`]). In every other case the trailing statement
+/// gives the type. A `Statement::Expr` gives its resolved type, and
+/// an empty body or any other statement kind gives `Unit`.
 pub(super) fn body_tail_type(body: &[Statement], registry: &GlobalRegistry) -> ResolvedType {
     if body_diverges(body, registry) {
         return registry.primitive("Never");
