@@ -3,7 +3,7 @@
 //!
 //! `-> T ! E` already lifted to `Result<T, E>`, so everything here
 //! is resolve-time lowering onto existing shapes: `try expr` and
-//! `expr rescue e -> handler` become `match` expressions over the
+//! `expr rescue e -> handler end` become `match` expressions over the
 //! resolved subject, and `fail expr` becomes
 //! `return Result.Err(expr)` with the payload widened into the
 //! declared error type. Every synthesized node resolves exactly
@@ -266,7 +266,7 @@ fn desugar_try(
         variant_arm(
             "Err",
             binding_pattern(TRY_ERR_BINDER, binder_span),
-            fail_tail,
+            vec![Statement::Expr(fail_tail)],
             span,
         ),
     ];
@@ -283,8 +283,8 @@ fn desugar_try(
     ty
 }
 
-/// Resolve `subject rescue binder -> handler`, rewriting the node
-/// in place to
+/// Resolve `subject rescue binder -> handler end`, rewriting the
+/// node in place to
 ///
 /// ```text
 /// match subject
@@ -339,7 +339,7 @@ pub(super) fn resolve_rescue(
     };
     let mut arms = vec![
         unwrap_arm(RESCUE_OK_BINDER, span),
-        variant_arm("Err", error_pattern, *handler, span),
+        variant_arm("Err", error_pattern, handler, span),
     ];
     let ty = resolve_match_arms(
         "rescue",
@@ -930,16 +930,16 @@ fn unwrap_arm(binder: &str, span: Span) -> MatchArm {
     variant_arm(
         "Ok",
         binding_pattern(binder, binder_span),
-        ident(binder, span),
+        vec![Statement::Expr(ident(binder, span))],
         span,
     )
 }
 
-/// A `<variant>(element) -> tail` match arm. The constructor
+/// A `<variant>(element) -> body` match arm. The constructor
 /// shorthand pattern resolves the variant against the subject's
 /// enum, exactly as a user-written `Ok(x)` arm would. The variant
 /// name is compiler-synthesized, so its span is synthetic.
-fn variant_arm(variant: &str, element: Pattern, tail: Expr, span: Span) -> MatchArm {
+fn variant_arm(variant: &str, element: Pattern, body: Vec<Statement>, span: Span) -> MatchArm {
     MatchArm {
         pattern: Pattern::Constructor {
             name: Name::new(variant, span.as_synthetic()),
@@ -947,7 +947,7 @@ fn variant_arm(variant: &str, element: Pattern, tail: Expr, span: Span) -> Match
             span,
         },
         guard: None,
-        body: vec![Statement::Expr(tail)],
+        body,
         span,
     }
 }

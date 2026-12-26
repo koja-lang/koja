@@ -520,7 +520,7 @@ fn try_and_rescue_propagate_a_narrower_union() {
         end
 
         def wide_rescue(mode: Int) -> Int ! ParseError | NetError | AuthError
-          narrow(mode) rescue e -> fail e
+          narrow(mode) rescue e -> fail e end
         end
 
           wide_try(0)
@@ -531,7 +531,7 @@ fn try_and_rescue_propagate_a_narrower_union() {
 
 #[test]
 fn rescue_types_as_subject_ok_type() {
-    let checked = typecheck(&with_prelude("  parse(\"2\") rescue _ -> 0"));
+    let checked = typecheck(&with_prelude("  parse(\"2\") rescue _ -> 0 end"));
     assert_eq!(trailing_resolution(&checked), int_type(&checked));
 }
 
@@ -542,7 +542,7 @@ fn rescue_binder_carries_the_error_type() {
           0
         end
 
-          parse(\"2\") rescue e -> describe(e)
+          parse(\"2\") rescue e -> describe(e) end
         ";
     let checked = typecheck(&with_prelude(source));
     assert_eq!(trailing_resolution(&checked), int_type(&checked));
@@ -556,12 +556,206 @@ fn rescue_handler_may_fail() {
         end
 
         def translated() -> Int ! OtherError
-          parse(\"2\") rescue _ -> fail OtherError.AlsoNope
+          parse(\"2\") rescue _ -> fail OtherError.AlsoNope end
         end
 
           translated()
         ";
     typecheck(&with_prelude(source));
+}
+
+#[test]
+fn rescue_handler_may_return() {
+    let source = "
+        def or_zero() -> Int
+          n = parse(\"2\") rescue _ -> return 0 end
+          n + 1
+        end
+
+          or_zero()
+        ";
+    let checked = typecheck(&with_prelude(source));
+    assert_eq!(trailing_resolution(&checked), int_type(&checked));
+}
+
+#[test]
+fn rescue_handler_return_takes_the_success_type_of_a_fallible_function() {
+    let source = "
+        def or_zero() -> Int ! MyError
+          n = parse(\"2\") rescue _ -> return 0 end
+          n + 1
+        end
+
+          or_zero()
+        ";
+    typecheck(&with_prelude(source));
+}
+
+#[test]
+fn rescue_handler_return_checks_against_the_function_return_type() {
+    let source = "
+        def or_zero() -> Int
+          n = parse(\"2\") rescue _ -> return \"zero\" end
+          n
+        end
+
+          or_zero()
+        ";
+    assert_script_fails_with(
+        &with_prelude(source),
+        &["return type mismatch. Expected `Int`, found `String`"],
+    );
+}
+
+#[test]
+fn rescue_handler_return_in_closure_leaves_the_closure() {
+    // The function returns `String`. A `return 0` that left the
+    // function would be a type error.
+    let source = "
+        def label() -> String
+          read = fn (s: String) ->
+            n = parse(s) rescue _ -> return 0 end
+            n + 1
+          end
+          \"read #{read(\"1\")}\"
+        end
+
+          label()
+        ";
+    let checked = typecheck(&with_prelude(source));
+    assert_eq!(trailing_resolution(&checked), string_type(&checked));
+}
+
+#[test]
+fn rescue_handler_may_break() {
+    let source = "
+        def count() -> Int
+          total = 0
+          while true
+            n = parse(\"2\") rescue _ -> break end
+            total = total + n
+          end
+          total
+        end
+
+          count()
+        ";
+    let checked = typecheck(&with_prelude(source));
+    assert_eq!(trailing_resolution(&checked), int_type(&checked));
+}
+
+#[test]
+fn rescue_block_handler_may_end_in_break() {
+    let source = "
+        def count() -> Int
+          total = 0
+          stops = 0
+          while true
+            n = parse(\"2\") rescue _ ->
+              stops = stops + 1
+              break
+            end
+            total = total + n
+          end
+          total + stops
+        end
+
+          count()
+        ";
+    let checked = typecheck(&with_prelude(source));
+    assert_eq!(trailing_resolution(&checked), int_type(&checked));
+}
+
+#[test]
+fn rescue_handler_break_outside_a_loop_is_rejected() {
+    let source = "
+        def caller() -> Int
+          parse(\"2\") rescue _ -> break end
+        end
+
+          caller()
+        ";
+    assert_script_fails_with(&with_prelude(source), &["break outside of loop"]);
+}
+
+#[test]
+fn rescue_block_handler_ends_in_the_success_type() {
+    let source = "
+        def describe(e: MyError) -> Int
+          0
+        end
+
+          parse(\"2\") rescue e ->
+            code = describe(e)
+            code + 1
+          end
+        ";
+    let checked = typecheck(&with_prelude(source));
+    assert_eq!(trailing_resolution(&checked), int_type(&checked));
+}
+
+#[test]
+fn rescue_block_handler_may_end_in_fail() {
+    let source = "
+        def checked() -> Int ! MyError
+          n = parse(\"2\") rescue e ->
+            seen = e
+            fail seen
+          end
+          n + 1
+        end
+
+          checked()
+        ";
+    typecheck(&with_prelude(source));
+}
+
+#[test]
+fn rescue_block_handler_type_mismatch_names_the_handler() {
+    let source = "
+        def caller() -> Int
+          parse(\"2\") rescue _ ->
+            label = \"zero\"
+            label
+          end
+        end
+
+          caller()
+        ";
+    assert_script_fails_with(
+        &with_prelude(source),
+        &["rescue arms have inconsistent types", "the rescue handler"],
+    );
+}
+
+#[test]
+fn rescue_empty_handler_takes_a_unit_subject() {
+    let source = "
+        def note(s: String) ! MyError
+          if s == \"\"
+            fail MyError.Nope
+          end
+        end
+
+          note(\"a\") rescue _ -> end
+        ";
+    let checked = typecheck(&with_prelude(source));
+    assert_eq!(trailing_resolution(&checked), unit_type(&checked));
+}
+
+#[test]
+fn rescue_empty_handler_is_rejected_for_a_subject_with_a_value() {
+    let source = "
+        def caller() -> Int
+          parse(\"2\") rescue _ -> end
+        end
+
+          caller()
+        ";
+    assert_script_fails_with(
+        &with_prelude(source),
+        &["rescue arms have inconsistent types", "got `Unit`"],
+    );
 }
 
 #[test]
@@ -578,7 +772,7 @@ fn try_in_closure_targets_the_closure_channel() {
             v = try parse(\"1\")
             n * 2 + v
           end
-          double(3) rescue _ -> 0
+          double(3) rescue _ -> 0 end
         end
 
           run()
@@ -817,7 +1011,7 @@ fn embedded_fail_is_rejected() {
 fn rescue_on_non_result_is_rejected() {
     let source = "
         def caller() -> Int
-          42 rescue _ -> 0
+          42 rescue _ -> 0 end
         end
 
           caller()
@@ -833,7 +1027,7 @@ fn rescue_on_non_result_is_rejected() {
 fn rescue_handler_type_mismatch_names_the_handler() {
     let source = "
         def caller() -> String
-          parse(\"2\") rescue _ -> \"zero\"
+          parse(\"2\") rescue _ -> \"zero\" end
         end
 
           caller()
@@ -895,7 +1089,7 @@ const CLOSURE_PRELUDE: &str = "
     end
 
     def run(f: (Int -> Int ! MyError)) -> Int
-      f(1) rescue _ -> 0
+      f(1) rescue _ -> 0 end
     end
 
     def plain(f: (Int -> Int)) -> Int
@@ -1397,16 +1591,16 @@ fn nested_closure_has_its_own_channel() {
           inner = fn (s: String) ->
             try parse(s)
           end
-          inner(\"1\") rescue _ -> n
+          inner(\"1\") rescue _ -> n end
         end
         both = fn (n: Int) ->
           inner = fn (m: Int) ->
             try fetch(m)
           end
           v = try parse(\"1\")
-          v + (inner(n) rescue _ -> 0)
+          v + (inner(n) rescue _ -> 0 end)
         end
-        outer(1) + (both(1) rescue _ -> 0)
+        outer(1) + (both(1) rescue _ -> 0 end)
         ";
     let checked = typecheck(&with_closure_prelude(source));
     assert_eq!(trailing_resolution(&checked), int_type(&checked));

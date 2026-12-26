@@ -1299,15 +1299,16 @@ pub enum ExprKind {
         after_timeout: Option<Box<Expr>>,
         after_body: Vec<Statement>,
     },
-    /// An inline error handler: `expr rescue e -> handler`.
-    /// `binder` is `None` for `_`. The handler must produce the
+    /// An error handler on one expression, as in
+    /// `expr rescue e -> handler end`. `binder` is `None` for `_`.
+    /// The handler is a list of statements. It must produce the
     /// subject's `Ok` type or diverge. Typecheck desugars the whole
     /// node to a `match` on the subject.
     Rescue {
         subject: Box<Expr>,
         binder: Option<String>,
         binder_span: Span,
-        handler: Box<Expr>,
+        handler: Vec<Statement>,
     },
     /// A self reference: `self`. `local_id` is `None` after parse and
     /// stamped by typecheck-resolve to the enclosing instance method's

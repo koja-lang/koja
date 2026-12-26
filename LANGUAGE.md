@@ -651,7 +651,7 @@ loop
 end
 ```
 
-`break` is a statement. It cannot appear inside another expression.
+`break` is a statement. It cannot appear inside another expression. An arm of an `if`, `cond`, `match`, or `receive` can end in `break`. That arm gives no value, so the other arms set the type.
 
 ### `for` ... `in`
 
@@ -1684,7 +1684,7 @@ The `!` spelling is opt-in per declaration. A function declared `-> Result<T, E>
 
 ### `fail`
 
-`fail expr` exits the function with an error. It is sugar for `return Result.Err(expr)` and goes anywhere `return` does: a statement of its own or a match arm tail, never embedded in a larger expression.
+`fail expr` exits the function with an error. It is sugar for `return Result.Err(expr)` and goes anywhere `return` does. It is a statement of its own, a match arm tail, or a `rescue` handler, and it is never embedded in a larger expression.
 
 ```koja
 def read_config(path: String) -> Config ! ConfigError
@@ -1737,18 +1737,37 @@ end
 
 ### `rescue`
 
-`expr rescue e -> handler` handles one expression's error inline. The `Ok` value flows through, and the handler receives the error and must produce the same success type or diverge (`fail` or a panic):
+`expr rescue e -> handler end` handles one expression's error inline. The `Ok` value flows through. The handler receives the error and must produce the same success type or leave with `return`, `break`, `fail`, or a panic.
 
 ```koja
-port = parse_port(raw) rescue _ -> 8080
+port = parse_port(raw) rescue _ -> 8080 end
 
 socket = TCPSocket.connect(host, port)
-  rescue e -> fail Error.ConnectFailed(e.message())
+  rescue e -> fail Error.ConnectFailed(e.message()) end
 
-limits = fetch_limits(url) rescue e -> Kernel.panic("config unavailable: #{e}")
+limits = fetch_limits(url)
+  rescue e -> Kernel.panic("config unavailable: #{e}") end
 ```
 
-`rescue` works on any `Result` regardless of the enclosing function's spelling. It binds looser than any operator, so the whole chain to its left is the subject. Use `_` to ignore the error.
+Every handler closes with `end`. A handler on the line of the arrow is one statement, and `end` goes on the line where that statement ends. A handler that starts on the next line is a block of statements.
+
+```koja
+dst_cs = path_cstring(destination) rescue error ->
+  src_cs.free()
+  fail error
+end
+```
+
+A handler is a `match` with one arm. A `return` or a `fail` in a handler leaves the nearest `def` or `fn`, and a `break` leaves the nearest loop.
+
+```koja
+def exists?(path: String) -> Bool
+  cs = path_cstring(path) rescue _ -> return false end
+  probe(cs)
+end
+```
+
+`rescue` works on any `Result` regardless of the enclosing function's spelling. It binds looser than any operator, so the whole chain to its left is the subject. Parentheses let the expression go on after `end`, as in `(lookup(id) rescue _ -> default_user() end).name`. Use `_` to ignore the error.
 
 ### Combinators
 

@@ -100,7 +100,7 @@ struct URI
       out = out <> bytes.slice(Range{start: seg_start, stop: size - 1})
     end
 
-    out.to_string() rescue _ -> fail URIError.InvalidUTF8
+    out.to_string() rescue _ -> fail URIError.InvalidUTF8 end
   end
 
   @doc """
@@ -449,7 +449,8 @@ struct URI
     end
 
     port_text = URI.text(bytes, start, stop - 1)
-    port = port_text.to_int() rescue _ -> fail URIError.InvalidURI(port_text)
+    port = port_text.to_int()
+      rescue _ -> fail URIError.InvalidURI(port_text) end
     uri.port = Option.Some(port)
     uri
   end

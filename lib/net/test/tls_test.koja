@@ -236,7 +236,7 @@ priv def run_echo_roundtrip(
   assert client.tls?()
 
   client.write("hello over tls")
-    rescue e -> fail "client write: #{net_message(e)}"
+    rescue e -> fail "client write: #{net_message(e)}" end
 
   echoed =
     match client.read_string(1024)

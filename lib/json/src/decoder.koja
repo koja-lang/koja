@@ -284,7 +284,7 @@ priv struct Decoder
     i = self.skip_ws(pos)
 
     (key, next_pos) = self.parse_raw_string(i)
-      rescue msg -> fail "expected string key in object: #{msg}"
+      rescue msg -> fail "expected string key in object: #{msg}" end
 
     i = self.skip_ws(next_pos)
 

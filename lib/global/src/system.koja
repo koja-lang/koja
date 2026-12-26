@@ -18,7 +18,7 @@ struct System
     cs = ptr.to_cstring()
     result = cs.to_string()
     cs.free()
-    result rescue _ -> fail "current directory is not valid UTF-8"
+    result rescue _ -> fail "current directory is not valid UTF-8" end
   end
 
   @doc """

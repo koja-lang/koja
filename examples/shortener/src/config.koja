@@ -42,7 +42,7 @@ struct Config
   priv def env_int(key: String, fallback: Int) -> Int
     match System.get_env(key)
       Option.None -> fallback
-      Option.Some(value) -> value.to_int() rescue _ -> fallback
+      Option.Some(value) -> value.to_int() rescue _ -> fallback end
     end
   end
 end

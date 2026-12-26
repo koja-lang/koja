@@ -626,7 +626,11 @@ impl<'a> Printer<'a> {
                 subject, handler, ..
             } => {
                 self.section("subject", |p| p.expr(subject));
-                self.section("handler", |p| p.expr(handler));
+                self.section("handler", |p| {
+                    for stmt in handler {
+                        p.statement(stmt);
+                    }
+                });
             }
             ExprKind::Self_ { .. } => {}
             ExprKind::ShortClosure { params, body } => {

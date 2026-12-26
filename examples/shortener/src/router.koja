@@ -98,7 +98,7 @@ priv def info(c: Conn) -> Conn
 end
 
 priv def list_links(pool: Pool<Connection>, c: Conn) -> Conn
-  do_list(pool, c) rescue e -> failure(c, e)
+  do_list(pool, c) rescue e -> failure(c, e) end
 end
 
 priv def do_list(pool: Pool<Connection>, c: Conn) -> Conn ! Error
@@ -108,7 +108,7 @@ priv def do_list(pool: Pool<Connection>, c: Conn) -> Conn ! Error
 end
 
 priv def create_link(pool: Pool<Connection>, c: Conn) -> Conn
-  do_create(pool, c) rescue e -> failure(c, e)
+  do_create(pool, c) rescue e -> failure(c, e) end
 end
 
 priv def do_create(pool: Pool<Connection>, c: Conn) -> Conn ! Error
@@ -118,7 +118,7 @@ priv def do_create(pool: Pool<Connection>, c: Conn) -> Conn ! Error
 end
 
 priv def show_link(pool: Pool<Connection>, c: Conn) -> Conn
-  do_show(pool, c) rescue e -> failure(c, e)
+  do_show(pool, c) rescue e -> failure(c, e) end
 end
 
 priv def do_show(pool: Pool<Connection>, c: Conn) -> Conn ! Error
@@ -128,7 +128,7 @@ priv def do_show(pool: Pool<Connection>, c: Conn) -> Conn ! Error
 end
 
 priv def update_link(pool: Pool<Connection>, c: Conn) -> Conn
-  do_update(pool, c) rescue e -> failure(c, e)
+  do_update(pool, c) rescue e -> failure(c, e) end
 end
 
 priv def do_update(pool: Pool<Connection>, c: Conn) -> Conn ! Error
@@ -139,7 +139,7 @@ priv def do_update(pool: Pool<Connection>, c: Conn) -> Conn ! Error
 end
 
 priv def delete_link(pool: Pool<Connection>, c: Conn) -> Conn
-  do_delete(pool, c) rescue e -> failure(c, e)
+  do_delete(pool, c) rescue e -> failure(c, e) end
 end
 
 priv def do_delete(pool: Pool<Connection>, c: Conn) -> Conn ! Error
@@ -154,7 +154,7 @@ priv def do_delete(pool: Pool<Connection>, c: Conn) -> Conn ! Error
 end
 
 priv def redirect(pool: Pool<Connection>, c: Conn) -> Conn
-  do_redirect(pool, c) rescue e -> failure(c, e)
+  do_redirect(pool, c) rescue e -> failure(c, e) end
 end
 
 priv def do_redirect(pool: Pool<Connection>, c: Conn) -> Conn ! Error
@@ -181,12 +181,12 @@ priv def with_db<T>(
 ) -> T ! Error
 
   lease = pool.checkout(CHECKOUT_MS)
-    rescue _ -> fail Error.Unavailable("no database connection available")
+    rescue _ -> fail Error.Unavailable("no database connection available") end
 
   (db, outcome) = work(lease.resource)
   lease.resource = db
   pool.checkin(lease)
-  outcome rescue message -> fail Error.Database(message)
+  outcome rescue message -> fail Error.Database(message) end
 end
 
 priv def found(link: Option<Link>, code: String) -> Link ! Error
@@ -206,9 +206,9 @@ end
 # bytes, so it is decoded as UTF-8 first.
 priv def url_field(c: Conn) -> String ! Error
   body = c.body.to_string()
-    rescue _ -> fail Error.Validation("body is not valid UTF-8")
+    rescue _ -> fail Error.Validation("body is not valid UTF-8") end
 
-  JsonUtil.parse_url(body) rescue m -> fail Error.Validation(m)
+  JsonUtil.parse_url(body) rescue m -> fail Error.Validation(m) end
 end
 
 # Parses and bounds the pagination params. `limit` defaults to
@@ -233,7 +233,9 @@ priv def int_param(c: Conn, name: String, default: Int) -> Int ! Error
     Option.None -> default
     Option.Some(text) ->
       text.to_int()
-        rescue _ -> fail Error.Validation("#{name} must be an integer, got '#{text}'")
+        rescue _ ->
+          fail Error.Validation("#{name} must be an integer, got '#{text}'")
+        end
   end
 end
 

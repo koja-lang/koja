@@ -514,14 +514,12 @@ pub(super) fn join_arm_tails(
     }
 }
 
-/// Compute a body's tail type. A body that contains any
-/// `Statement::Return` is `Never` (the body diverges), otherwise
-/// the trailing statement's type: `Statement::Expr` contributes
-/// its resolved type, every other statement kind contributes `Unit`
-/// (assignments / breaks have no value), and an empty body is
-/// `Unit` too.
+/// Compute a body's tail type. A body that diverges is `Never` (see
+/// [`body_diverges`]). In every other case the trailing statement
+/// gives the type. A `Statement::Expr` gives its resolved type, and
+/// an empty body or any other statement kind gives `Unit`.
 pub(super) fn body_tail_type(body: &[Statement], registry: &GlobalRegistry) -> ResolvedType {
-    if body_diverges(body) {
+    if body_diverges(body, registry) {
         return registry.primitive("Never");
     }
     match body.last() {
@@ -530,22 +528,26 @@ pub(super) fn body_tail_type(body: &[Statement], registry: &GlobalRegistry) -> R
     }
 }
 
-/// The expression behind [`body_tail_type`], or `None` when the body
-/// diverges or does not end in an expression.
+/// The last expression of a body, or `None` when the body does not
+/// end in an expression. The caller skips a body whose
+/// [`body_tail_type`] is `Never`.
 pub(super) fn body_tail_expr(body: &mut [Statement]) -> Option<&mut Expr> {
-    if body_diverges(body) {
-        return None;
-    }
     match body.last_mut() {
         Some(Statement::Expr(expr)) => Some(expr),
         Some(_) | None => None,
     }
 }
 
-/// True when the body holds a `return`, so control never reaches its
-/// end.
-fn body_diverges(body: &[Statement]) -> bool {
-    body.iter().any(|s| matches!(s, Statement::Return { .. }))
+/// True when a statement in the body leaves it, so control never
+/// reaches the end of the body. A `return`, a `break`, and an
+/// expression of type `Never` each leave. IR lowering closes a body at
+/// the same statements, and the two lists must stay equal.
+fn body_diverges(body: &[Statement], registry: &GlobalRegistry) -> bool {
+    body.iter().any(|statement| match statement {
+        Statement::Return { .. } | Statement::Break { .. } => true,
+        Statement::Expr(expr) => is_never(&expr.resolution, registry),
+        _ => false,
+    })
 }
 
 pub(super) fn is_never(ty: &ResolvedType, registry: &GlobalRegistry) -> bool {

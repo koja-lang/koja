@@ -90,5 +90,5 @@ match book(sites, "Koja", ["Ann", "Bo", "Cy"])
 end
 
 # `rescue` handles the error in place.
-site = book(sites, "Summit", 2) rescue _ -> OVERFLOW
+site = book(sites, "Summit", 2) rescue _ -> OVERFLOW end
 IO.puts("a walk-in pays #{site.cost(1)} for one night")

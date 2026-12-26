@@ -15,7 +15,8 @@ a rejected alternative. The rename to `def` was decided on the same day.
 The two spellings for the call of a closure were decided on 2026-12-22.
 The design of 2026-12-21 also made a bare closure valid outside a call.
 That was built and then dropped on 2026-12-23, so the bare closure stays
-a call argument.
+a call argument. The design of 2026-12-21 gave `end` only to a `rescue`
+block handler. On 2026-12-26 every `rescue` handler got `end`.
 
 ## Summary
 
@@ -38,7 +39,8 @@ type. A declaration starts with `def`, and `fn` is only a closure.
 - A closure that uses `try` or `fail` has an error channel. The body
   gives the error type by the same rule.
 - In every place but a call argument, a closure takes the full form.
-- A `rescue` handler takes a block that closes with `end`.
+- Every `rescue` handler closes with `end`, and a handler can be a
+  block.
 - A function type is written `(A -> B)`, with the parentheses around the
   whole type. It can carry `!`, as in `(A -> B ! E)`. The type
   `fn (A) -> B` is removed.
@@ -167,11 +169,13 @@ them from a declaration, so `def name() -> X` prints as
 | -------------------------- | -------- | ----------- |
 | `match`, `cond`, `receive` | itself   | `end`       |
 | A full closure             | `fn`     | `end`       |
-| A `rescue` block handler   | `rescue` | `end`       |
+| A `rescue` handler         | `rescue` | `end`       |
 
 A form with no opener holds one expression and takes no `end`. The bare
-closure is that form. So are a one-line arm, as in `Option.None -> 0`,
-and a one-line handler, as in `rescue _ -> 0`.
+closure is that form. So is a one-line arm, as in `Option.None -> 0`.
+
+A `rescue` handler has an opener, so it takes `end` on one line too, as
+in `rescue _ -> 0 end`.
 
 A bare closure has no opener, so it has no block. An author who needs
 statements writes the full form.
@@ -380,9 +384,6 @@ of three sources, in this order:
    type alone, and a body that fails with more than one error type. It
    also covers a body that never returns, such as one that ends with
    `Kernel.panic`. That body takes the return type of the place, as
-   the body of a function takes its declared type. It
-   also covers a body that never returns, such as one that ends with
-   `Kernel.panic`. That body takes the return type of the place, as
    the body of a function takes its declared type.
 3. **A named function.** When neither is enough, or when the closure
    captures nothing, write a function and pass `&name/arity`.
@@ -512,14 +513,22 @@ depends on the fix path in
 
 ### A block handler for `rescue`
 
-A `rescue` handler is one expression today. A handler that must release
-a resource before it fails has no place to do so, and the code falls
-back to a `match`. [GAPS.md](GAPS.md#rescue-handlers-cannot-return)
-records this and leaves the block handler for later "with its own
-terminator design".
+Before 0.22 a `rescue` handler was one expression. A handler that had to
+release a resource before it failed had no place to do so, and the code
+fell back to a `match`. A handler could not hold a `return` either.
+[GAPS.md](GAPS.md#rescue-handlers-cannot-return) records both.
 
-`rescue` is the opener, so the handler can take a block. An arrow at the
-end of the line opens it, and the block runs to `end`.
+`rescue` is the opener, so every handler closes with `end`. A handler on
+the line of the arrow is one statement, and `end` goes on the line where
+that statement ends.
+
+```koja
+port = parse_port(raw) rescue _ -> 8080 end
+cs = path_cstring(path) rescue _ -> return false end
+```
+
+A handler that starts on the next line is a block, and the block runs to
+`end`.
 
 ```koja
 dst_cs = path_cstring(destination) rescue error ->
@@ -528,22 +537,43 @@ dst_cs = path_cstring(destination) rescue error ->
 end
 ```
 
-The block follows the rule of the one-line handler. It must produce the
-success type or diverge.
+Both forms follow one rule. The handler must produce the success type or
+diverge.
 
-The arrow at the end of a line means two things here, and the keyword is
-the tell. After `rescue e` it opens a block. After the parameters of a
-bare closure it continues one expression.
+A handler is a `match` with one arm, and it is not a closure. `return`
+and `fail` leave the nearest `def` or `fn`, so in a handler they leave
+the function that holds it. `break` leaves the nearest loop. The keyword
+is the tell. `fn` makes a function, and `rescue` does not.
+
+The first version of this section gave `end` only to the block handler.
+That plan broke in three places.
+
+- The formatter could not print a block of one statement on one line
+  when the expression went on after `end`.
+- `rescue` was an opener in one form and not in the other, so the table
+  in [Every `end` has an opener](#every-end-has-an-opener) had an
+  exception.
+- `return`, `break`, and `fail` needed a special rule for the one-line
+  form, because that form held one expression.
+
+With `end` on every handler the grammar is
+`rescue binder -> statements end`, and none of the three remain. The cost
+is one word on each handler. About four of five handlers are a `fail` or
+a `return`, and `end` adds nothing for the reader there.
+`fn x -> x + 1 end` pays the same price.
+
+The arrow at the end of a line still means two things, and the keyword
+is the tell. After `rescue e` it opens a block. After the parameters of
+a bare closure it continues one expression.
 
 This is not the block-scoped rescue that
 [ERROR-HANDLING.md](ERROR-HANDLING.md#rescue) refuses. The handler still
-covers one expression. Only the handler grows, and the sentence there
-that sends a larger handler to a `match` changes.
+covers one expression. Only the handler grows.
 
-This does not replace the fix path that `GAPS.md` agreed on 2026-10-04.
-That path makes `return`, `break`, and `fail` valid as a one-statement
-body after an arrow, so `rescue _ -> return false` works on one line.
-The block handler is the step that the fix path left for later.
+The fix path that `GAPS.md` agreed on 2026-10-04 made `return`, `break`,
+and `fail` valid as a one-statement body after an arrow. This rule
+covers the `rescue` half of that path. The half for a bare closure is
+still open.
 
 ### The function type
 
@@ -1076,9 +1106,9 @@ This is a break. Koja is in Public Preview, so a break can ship before
   argument becomes a bare closure.
 - **Function types.** About 63 uses of `fn (A) -> B` in the same
   directories. Each one takes the new spelling.
-- **A wrapped `rescue` handler.** Today `rescue e ->` followed by a
-  newline continues the handler on the next line. Under this design it
-  opens a block, so that code needs an `end`. The tree has none.
+- **`rescue` handlers.** 61 in `lib`, `examples`, and `tests`, across 23
+  files. Each one gains an `end`. A handler with no `end` is a compile
+  error that shows the new form, and the editor offers a quick fix.
 - **A closure that uses `try` or `fail`.** Today it ends in
   `Result.Ok(...)` or forwards a `Result`. Under this design it ends in
   the plain value, or in a `try` on the forward. A rough scan found very
@@ -1098,8 +1128,13 @@ The compiler work, as far as it is known:
 - The parser reads `fn params -> body end` with the parameter rule. A
   declaration starts with `def`, so a function body can start with a
   closure.
-- The parser reads a block handler after `rescue e ->` at the end of a
-  line. Resolve already lowers a handler to a `match` arm body.
+- The parser reads `rescue binder -> statements end`. It reads one
+  statement when the handler starts on the line of the arrow, and a
+  block when it starts on the next line. Resolve already lowers a
+  handler to a `match` arm body.
+- The type checker treats a `break` and a statement of type `Never` as
+  divergent, as it does a `return`. An arm or a handler can then end in
+  `break`.
 - The parser reads `_: T` in a closure parameter list. It reports a
   partly typed list, and a typed list with no parentheses.
 - The parser reads `(A -> B)` in a type position, with `!` after the

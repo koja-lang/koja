@@ -174,7 +174,7 @@ struct IPAddress
       : "0000".slice(Range{start: 0, stop: padding_length - 1}) <> text
 
     bytes = Base.decode16(padded)
-      rescue _ -> fail IPAddress.ParseError.Invalid(address)
+      rescue _ -> fail IPAddress.ParseError.Invalid(address) end
 
     match bytes
       <<value::16>> -> value
@@ -224,9 +224,9 @@ struct IPAddress
     end
 
     value = Int.parse(text)
-      rescue _ -> fail IPAddress.ParseError.Invalid(address)
+      rescue _ -> fail IPAddress.ParseError.Invalid(address) end
 
-    value.to_uint8() rescue _ -> fail IPAddress.ParseError.Invalid(address)
+    value.to_uint8() rescue _ -> fail IPAddress.ParseError.Invalid(address) end
   end
 
   priv def parse_v6(text: String) -> Binary ! IPAddress.ParseError

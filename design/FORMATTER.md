@@ -83,6 +83,21 @@ violation of any rule is a bug, never a judgment call.
   condition on the head line and gives each branch a continuation line
   that starts with its `?` or `:`, indented 2 spaces. A broken ternary is
   still a line construct, so a trailing comment follows the last branch.
+- A `rescue` handler of one statement stays on one line when the whole
+  expression fits, as in `port = parse_port(raw) rescue _ -> 8080 end`.
+  When it does not fit, `rescue e -> statement end` goes on a
+  continuation line, indented 2 spaces. When that line does not fit
+  either, the statement goes in a block under the continuation line,
+  and `end` lines up with `rescue`.
+- A `rescue` handler is a block when it holds two or more statements, a
+  comment, an assignment, a block expression, or a call with a block
+  closure argument. The head `rescue e ->` stays on the line of the
+  subject when it fits, and `end` lines up with the start of the
+  statement. When the head does not fit, it goes on a continuation
+  line, the body indents under it, and `end` lines up with `rescue`.
+- An empty `rescue` handler prints as `rescue _ -> end`.
+- A `rescue` block handler that is the whole body of a closure or an arm
+  forces the block form of that closure or arm.
 - Enum struct variants lay out like struct literals. Braces hug the variant
   name, and short field lists stay on one line.
 - Declarations keep source order. The formatter never reorders top-level
@@ -101,8 +116,8 @@ arm written on one line.
 
 A **block construct** has an interior and a terminator (`end` or a closing
 delimiter). Examples include function bodies, `struct`/`enum`/`protocol`/
-`impl`/`extend` bodies, `match`/`cond`/`receive`, block closures, and
-broken collection literals.
+`impl`/`extend` bodies, `match`/`cond`/`receive`, block closures,
+`rescue` block handlers, and broken collection literals.
 
 Three refinements:
 

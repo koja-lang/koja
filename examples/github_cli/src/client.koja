@@ -45,7 +45,7 @@ struct Client
   end
 
   priv def decode(body: String) -> Value ! String
-    JSON.decode(body) rescue e -> fail "malformed JSON from GitHub: #{e}"
+    JSON.decode(body) rescue e -> fail "malformed JSON from GitHub: #{e}" end
   end
 
   # The client fails with a union of four error types. A union has no
@@ -63,12 +63,12 @@ struct Client
 
   priv def fetch(path: String) -> Value ! String
     response = HTTP.request(Method.Get, "#{API_ROOT}#{path}", headers(), "")
-      rescue e -> fail error_message(e)
+      rescue e -> fail error_message(e) end
 
     match response.status.code
       _ when response.status.ok?() ->
         text = response.text()
-          rescue _ -> fail "GitHub sent a body that is not valid UTF-8"
+          rescue _ -> fail "GitHub sent a body that is not valid UTF-8" end
 
         try decode(text)
 

@@ -25,10 +25,11 @@ impl Koja.Task for New
       fail "directory '#{path}' already exists"
     end
 
-    File.mkdir_p("#{path}/src") rescue e -> fail "cannot create directory: #{e}"
+    File.mkdir_p("#{path}/src")
+      rescue e -> fail "cannot create directory: #{e}" end
 
     File.mkdir_p("#{path}/test")
-      rescue e -> fail "cannot create directory: #{e}"
+      rescue e -> fail "cannot create directory: #{e}" end
 
     try write_scaffold(path, name)
 
@@ -50,7 +51,8 @@ end
 
 # Appends the trailing newline the heredoc closing delimiter strips.
 priv def write_file(path: String, content: String) ! String
-  File.write(path, "#{content}\n") rescue e -> fail "cannot write #{path}: #{e}"
+  File.write(path, "#{content}\n")
+    rescue e -> fail "cannot write #{path}: #{e}" end
 end
 
 priv def valid_project_name?(name: String) -> Bool
@@ -218,7 +220,7 @@ priv def agents_content -> String
     new value, so rebind the result: `list = list.append(42)`.
   - `-> T ! E` declares a fallible function. `try expr` unwraps or
     propagates the error, `fail e` returns an error, and
-    `expr rescue e -> handler` handles it inline.
+    `expr rescue e -> handler end` handles it inline.
   - Files in one package share a namespace. Same-package code needs no
     imports. Use `alias Pkg.Type` to shorten external package paths.
   """

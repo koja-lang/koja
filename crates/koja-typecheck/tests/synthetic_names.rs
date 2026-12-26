@@ -170,7 +170,7 @@ fn rescue_hidden_binder_is_synthetic_and_user_binder_is_not() {
           fail MyError.Nope
         end
 
-        parse(\"1\") rescue e -> 0
+        parse(\"1\") rescue e -> 0 end
         ";
     let checked = typecheck(&dedent(source));
     let expr = trailing_expr(&checked);

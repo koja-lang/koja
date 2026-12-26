@@ -134,26 +134,17 @@ impl Printer {
                 after_timeout,
                 after_body,
             } => self.receive_to_doc(arms, after_timeout.as_deref(), after_body, expr.span),
-            // Breaks into the two-line idiom with `rescue` leading
-            // the continuation line, mirroring how it parses.
             ExprKind::Rescue {
                 subject,
                 binder,
+                binder_span,
                 handler,
-                ..
             } => {
-                let binder_text = binder.clone().unwrap_or_else(|| String::from("_"));
-                group(concat(vec![
-                    self.expr_to_doc(subject),
-                    indent(
-                        2,
-                        concat(vec![
-                            line(),
-                            text(format!("rescue {binder_text} -> ")),
-                            self.expr_to_doc(handler),
-                        ]),
-                    ),
-                ]))
+                let head = format!("rescue {} ->", binder.as_deref().unwrap_or("_"));
+                // Decided before rendering, because rendering takes
+                // comments from the table.
+                let has_comment = self.rescue_has_comment(expr.span, *binder_span);
+                self.rescue_to_doc(expr.span, subject, head, handler, has_comment)
             }
             ExprKind::Self_ { .. } => text("self"),
             ExprKind::ShortClosure { params, body } => self.short_closure_to_doc(params, body),
@@ -400,6 +391,68 @@ impl Printer {
         self.push_header_trailing(&mut parts, expr.span);
         parts.push(self.body_end_to_doc(body, expr.span));
         concat(parts)
+    }
+
+    /// Formats `subject rescue binder -> handler end`. `head` is the
+    /// text from `rescue` to the arrow.
+    ///
+    /// A handler of one statement with no comment goes on the line of
+    /// the arrow. Every other handler is a block.
+    fn rescue_to_doc(
+        &mut self,
+        owner: Span,
+        subject: &Expr,
+        head: String,
+        handler: &[Statement],
+        has_comment: bool,
+    ) -> Doc {
+        let inline = rescue_inline_statement(handler)
+            .filter(|stmt| !has_comment && !self.statement_forces_break(stmt));
+        let subject_doc = self.expr_to_doc(subject);
+        match inline {
+            Some(stmt) => {
+                let stmt_doc = self.statement_to_doc(stmt);
+                rescue_continuation_doc(subject_doc, rescue_statement_doc(head, stmt_doc))
+            }
+            None if handler.is_empty() && !has_comment => {
+                rescue_continuation_doc(subject_doc, text(format!("{head} end")))
+            }
+            None => self.rescue_block_to_doc(owner, subject_doc, head, handler),
+        }
+    }
+
+    /// True when a comment sits between the binder of a `rescue` and
+    /// its `end`. The handler then prints as a block.
+    fn rescue_has_comment(&self, rescue: Span, binder: Span) -> bool {
+        let from_binder = Span::new(binder.start, rescue.end, rescue.file);
+        self.comments.any_within(from_binder)
+    }
+
+    /// A `rescue` with a block handler. The head stays on the line of
+    /// the subject when it fits there. `end` lines up with the line
+    /// that holds `rescue`.
+    fn rescue_block_to_doc(
+        &mut self,
+        owner: Span,
+        subject: Doc,
+        head: String,
+        handler: &[Statement],
+    ) -> Doc {
+        let mut head_parts = vec![text(head)];
+        self.push_header_trailing(&mut head_parts, owner);
+        let dangling = self.comments.take(owner, Slot::Dangling);
+        let body = concat(vec![hardline(), self.statements_to_doc(handler, dangling)]);
+        let end = concat(vec![hardline(), text("end")]);
+        // The group ends its fit check at the first hard line, so it
+        // breaks only when the head does not fit after the subject.
+        group(concat(vec![
+            subject,
+            indent(2, concat(vec![line(), concat(head_parts)])),
+            if_break(
+                concat(vec![indent(2, body.clone()), end.clone()]),
+                indent(2, concat(vec![indent(2, body), end])),
+            ),
+        ]))
     }
 
     /// Whether a closure takes the collapsed single-line layout. A comment
@@ -749,6 +802,16 @@ impl Printer {
             || body
                 .first()
                 .is_some_and(|statement| self.comments.has(stmt_span(statement), Slot::Leading))
+            || matches!(body, [Statement::Expr(expr)] if self.is_rescue_with_comment(expr))
+    }
+
+    /// True for a `rescue` with a comment in its handler.
+    fn is_rescue_with_comment(&self, expr: &Expr) -> bool {
+        matches!(
+            &expr.kind,
+            ExprKind::Rescue { binder_span, .. }
+                if self.rescue_has_comment(expr.span, *binder_span)
+        )
     }
 
     /// Renders each arm with its leading comments above it.
@@ -1034,6 +1097,24 @@ fn arms_block(
     parts.push(hardline());
     parts.push(text("end"));
     concat(parts)
+}
+
+/// The part of a `rescue` after its subject. It stays on the line of
+/// the subject, or it goes on a continuation line when the line does
+/// not fit.
+fn rescue_continuation_doc(subject: Doc, tail: Doc) -> Doc {
+    group(concat(vec![subject, indent(2, concat(vec![line(), tail]))]))
+}
+
+/// A `rescue` handler of one statement. It prints as `head stmt end`
+/// on one line, or as a block under `head` when the line does not fit.
+fn rescue_statement_doc(head: String, stmt: Doc) -> Doc {
+    group(concat(vec![
+        text(head),
+        indent(2, concat(vec![line(), stmt])),
+        line(),
+        text("end"),
+    ]))
 }
 
 /// True for block or short closures (the hug-eligible argument shapes).

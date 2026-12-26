@@ -64,10 +64,17 @@ impl Attacher<'_> {
             }
             ExprKind::FieldAccess { receiver, .. } => self.walk_expr(receiver),
             ExprKind::Rescue {
-                subject, handler, ..
+                subject,
+                binder_span,
+                handler,
+                ..
             } => {
                 self.walk_expr(subject);
-                self.walk_expr(handler);
+                // A comment before the binder leads the child that
+                // holds the `rescue`. The handler is a block.
+                let early = self.take_before(binder_span.start.offset);
+                self.push(self.child, Slot::Leading, early);
+                self.walk_block(expr.span, binder_span.end.line, handler);
             }
             ExprKind::Ternary {
                 condition,

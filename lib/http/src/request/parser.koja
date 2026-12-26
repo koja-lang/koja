@@ -128,7 +128,7 @@ struct Request.Parser
   # and of a `CONNECT` target.
   priv def parse_authority(text: String) -> URI ! Parser.Error
     parsed = URI.parse("//" <> text)
-      rescue _ -> fail Parser.Error.Malformed("invalid host")
+      rescue _ -> fail Parser.Error.Malformed("invalid host") end
 
     host_only = parsed.path.empty?() and parsed.query.none?()
       and parsed.fragment.none?() and parsed.userinfo.none?()
@@ -174,7 +174,7 @@ struct Request.Parser
     version = try parse_version(parts.get(2).unwrap())
 
     method = Method.from_string(name)
-      rescue _ -> fail Parser.Error.UnsupportedMethod(name)
+      rescue _ -> fail Parser.Error.UnsupportedMethod(name) end
 
     headers = try parse_headers(lines)
     uri = try Request.Parser.request_uri(
@@ -288,13 +288,13 @@ struct Request.Parser
       # A target that starts with `//` reads as a host on its own, so
       # parse the path behind a placeholder host.
       origin = URI.parse("http://localhost" <> location)
-        rescue _ -> fail Parser.Error.Malformed("invalid request target")
+        rescue _ -> fail Parser.Error.Malformed("invalid request target") end
 
       return Request.Parser.path_uri(origin.path, query)
     end
 
     absolute = URI.parse(location)
-      rescue _ -> fail Parser.Error.Malformed("invalid request target")
+      rescue _ -> fail Parser.Error.Malformed("invalid request target") end
 
     if absolute.scheme.none?() or not Request.Parser.present?(absolute.host)
       fail Parser.Error.Malformed("invalid request target")

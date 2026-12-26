@@ -7,7 +7,7 @@ struct JsonUtil
   fails with a human-readable error describing what was wrong.
   """
   def parse_url(body: String) -> String ! String
-    decoded = JSON.decode(body) rescue _ -> fail "body is not valid JSON"
+    decoded = JSON.decode(body) rescue _ -> fail "body is not valid JSON" end
 
     match JSON.get(decoded, "url")
       Option.None ->

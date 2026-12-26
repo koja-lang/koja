@@ -130,6 +130,19 @@ impl Printer {
         ]))
     }
 
+    /// True when the value of a statement renders as a multi-line
+    /// block. A `rescue` handler with such a statement prints as a
+    /// block.
+    pub(super) fn statement_forces_break(&self, stmt: &Statement) -> bool {
+        match stmt {
+            Statement::Expr(value)
+            | Statement::Return {
+                value: Some(value), ..
+            } => self.forces_assignment_break(value),
+            _ => false,
+        }
+    }
+
     /// True when an assigned value renders as a multi-line block, which
     /// forces the break after `=`. A closure that renders inline does
     /// not count, so `ref = Task.async(() -> 42)` stays glued.

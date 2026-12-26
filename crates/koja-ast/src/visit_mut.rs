@@ -430,7 +430,7 @@ pub fn walk_expr_mut<V: VisitorMut + ?Sized>(v: &mut V, expr: &mut Expr) {
             subject, handler, ..
         } => {
             v.visit_expr_mut(subject);
-            v.visit_expr_mut(handler);
+            walk_body_mut(v, handler);
         }
         ExprKind::Self_ { .. } => {}
         ExprKind::ShortClosure { params, body } => {

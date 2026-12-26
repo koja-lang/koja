@@ -11,6 +11,7 @@
 //! Mismatched arm types surface a diagnostic and the surface
 //! expression resolves to `Unresolved`.
 
+use koja_ast::ast::{ExprKind, Statement};
 use koja_ast::identifier::ResolvedType;
 use koja_ast::util::dedent;
 use koja_typecheck::CheckedProgram;
@@ -113,6 +114,73 @@ fn if_else_with_both_arms_diverging_resolves_to_never() {
 }
 
 #[test]
+fn if_else_with_break_arm_resolves_to_else_type() {
+    let source = "
+        def count -> Int
+          total = 0
+          while true
+            step =
+              if total > 2
+                break
+              else
+                1
+              end
+            total = total + step
+          end
+          total
+        end
+
+        count()
+        ";
+    let checked = typecheck(&dedent(source));
+    assert_eq!(trailing_resolution(&checked), int_type(&checked));
+}
+
+#[test]
+fn if_else_with_return_and_break_arms_resolves_to_never() {
+    let source = "
+        def first -> Int
+          while true
+            if true
+              return 1
+            else
+              break
+            end
+          end
+          0
+        end
+        ";
+    let checked = typecheck(&dedent(source));
+    let Some(Statement::Expr(while_expr)) = function_body(&checked, "first").first() else {
+        panic!("expected an expression as the first statement");
+    };
+    let ExprKind::While { body, .. } = &while_expr.kind else {
+        panic!("expected a `while`, got {:?}", while_expr.kind);
+    };
+    assert_eq!(last_expr(body).resolution, never_type(&checked));
+}
+
+#[test]
+fn arm_with_never_statement_before_its_tail_diverges() {
+    // Control never reaches the `1` or the `2`, so neither arm
+    // gives the `if` a value.
+    let source = "
+        def stop -> Int
+          if true
+            Kernel.panic(\"a\")
+            1
+          else
+            Kernel.panic(\"b\")
+            2
+          end
+        end
+        ";
+    let checked = typecheck(&dedent(source));
+    let if_expr = last_expr(function_body(&checked, "stop"));
+    assert_eq!(if_expr.resolution, never_type(&checked));
+}
+
+#[test]
 fn cond_with_matching_int_arms_resolves_to_int() {
     let source = "
         cond
@@ -160,6 +228,29 @@ fn cond_with_diverging_arms_joins_against_else() {
         end
 
         pick()
+        ";
+    let checked = typecheck(&dedent(source));
+    assert_eq!(trailing_resolution(&checked), int_type(&checked));
+}
+
+#[test]
+fn cond_with_break_arm_joins_against_the_other_arms() {
+    let source = "
+        def count -> Int
+          total = 0
+          loop
+            step =
+              cond
+                total > 2 -> break
+                total == 0 -> 2
+                else -> 1
+              end
+            total = total + step
+          end
+          total
+        end
+
+        count()
         ";
     let checked = typecheck(&dedent(source));
     assert_eq!(trailing_resolution(&checked), int_type(&checked));

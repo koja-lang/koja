@@ -136,7 +136,7 @@ impl DateTime.Format for ISO8601
   def parse_date_time(self, text: String) -> DateTime ! DateTime.Error
     bytes = text.to_binary()
     (local, next) = self.scan_local(text, bytes)
-      rescue _ -> fail DateTime.Error.Malformed(text)
+      rescue _ -> fail DateTime.Error.Malformed(text) end
     (zone, stop) = try self.scan_offset(text, bytes, next)
 
     if stop != bytes.byte_size()
@@ -290,9 +290,9 @@ extend ISO8601
       end
 
     date = Date.new(year, month, day)
-      rescue _ -> fail LocalDateTime.Error.Malformed(text)
+      rescue _ -> fail LocalDateTime.Error.Malformed(text) end
     time = Time.new(hour, minute, second, microsecond)
-      rescue _ -> fail LocalDateTime.Error.Malformed(text)
+      rescue _ -> fail LocalDateTime.Error.Malformed(text) end
     (LocalDateTime{date: date, time: time}, after_time)
   end
 
@@ -345,7 +345,7 @@ extend ISO8601
     seconds = hours * 3_600 + minutes * 60
     signed = lead == BYTE_MINUS ? -seconds : seconds
     offset = TimeZone.Offset.new(signed)
-      rescue _ -> fail DateTime.Error.Malformed(text)
+      rescue _ -> fail DateTime.Error.Malformed(text) end
     (TimeZone.Fixed(offset), next)
   end
 
