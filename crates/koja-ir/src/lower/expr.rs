@@ -3,6 +3,10 @@
 //! value plus the block it sits in), and surface a feature-gap
 //! diagnostic for any unsupported variant.
 //!
+//! [`lower_expr_flow`] is the entry for a caller that must know if a
+//! path reaches that block. It lowers `cond`, `if`, `loop`, `match`,
+//! and `receive`, and [`lower_expr`] drops the answer.
+//!
 //! Call-site lowering (`f(args)` / `recv.m(args)`) lives in
 //! [`super::calls`]. Only the dispatcher entries live here, which fan
 //! out to it.
@@ -28,7 +32,7 @@ use super::control_flow::{
     CondLowering, IfLowering, TernaryLowering, lower_cond, lower_if, lower_short_circuit,
     lower_ternary,
 };
-use super::ctx::FnLowerCtx;
+use super::ctx::{ExprFlow, FnLowerCtx};
 use super::enums::lower_enum_construction;
 use super::loops::{lower_loop, lower_while};
 use super::match_expr::{MatchLowering, lower_match};
@@ -48,8 +52,96 @@ pub(super) fn lower_expr(
     ctx: &mut FnLowerCtx<'_>,
     block: IRBlockId,
 ) -> Result<(ValueId, IRBlockId), ()> {
-    let (value, block) = lower_expr_inner(expr, ctx, block)?;
-    Ok(apply_value_coercion(expr, value, ctx, block))
+    let flow = lower_expr_flow(expr, ctx, block)?;
+    Ok((flow.value, flow.block))
+}
+
+/// Lower `expr` and report if a path reaches the block after it. A
+/// `cond`, `if`, `match`, or `receive` whose arms all leave early and
+/// a `loop` with no lowered `break` leave that block with no edge
+/// into it.
+pub(super) fn lower_expr_flow(
+    expr: &Expr,
+    ctx: &mut FnLowerCtx<'_>,
+    block: IRBlockId,
+) -> Result<ExprFlow, ()> {
+    let flow = match &expr.kind {
+        ExprKind::Cond { arms, else_body } => {
+            let result_ty = lower_result_ty(&expr.resolution, ctx);
+            lower_cond(
+                CondLowering {
+                    arms,
+                    else_body: else_body.as_deref(),
+                    result_ty,
+                },
+                ctx,
+                block,
+            )?
+        }
+        ExprKind::Group { expr: inner } => lower_expr_flow(inner, ctx, block)?,
+        ExprKind::If {
+            condition,
+            then_body,
+            else_body,
+        } => {
+            let result_ty = lower_result_ty(&expr.resolution, ctx);
+            lower_if(
+                IfLowering {
+                    condition,
+                    else_body: else_body.as_deref(),
+                    result_ty,
+                    then_body,
+                },
+                ctx,
+                block,
+            )?
+        }
+        ExprKind::Loop { body } => lower_loop(body, ctx, block)?,
+        ExprKind::Match { subject, arms } => {
+            let result_ty = lower_result_ty(&expr.resolution, ctx);
+            lower_match(
+                MatchLowering {
+                    subject,
+                    arms,
+                    result_ty,
+                },
+                ctx,
+                block,
+            )?
+        }
+        ExprKind::Receive {
+            arms,
+            after_timeout,
+            after_body,
+        } => lower_receive(
+            arms,
+            after_timeout.as_deref(),
+            after_body,
+            &expr.resolution,
+            expr.span,
+            ctx,
+            block,
+        )?,
+        _ => {
+            let (value, block) = lower_expr_inner(expr, ctx, block)?;
+            ExprFlow {
+                block,
+                reached: true,
+                value,
+            }
+        }
+    };
+    // No value arrives at a block that no path reaches, so there is
+    // nothing to coerce.
+    if !flow.reached {
+        return Ok(flow);
+    }
+    let (value, block) = apply_value_coercion(expr, flow.value, ctx, flow.block);
+    Ok(ExprFlow {
+        block,
+        reached: true,
+        value,
+    })
 }
 
 /// Apply `expr.coercion` (if any) to a freshly lowered value. Each
@@ -183,7 +275,6 @@ fn lower_expr_inner(
         ExprKind::FieldAccess { receiver, field } => {
             lower_field_access(receiver, field, &expr.resolution, ctx, block)
         }
-        ExprKind::Group { expr: inner } => lower_expr(inner, ctx, block),
         ExprKind::Ident { resolution, name } => match resolution {
             Resolution::Local(local_id) => {
                 Ok(lower_local_read(*local_id, &expr.resolution, ctx, block))
@@ -212,35 +303,6 @@ fn lower_expr_inner(
             });
             Ok(lower_local_read(local_id, &expr.resolution, ctx, block))
         }
-        ExprKind::Cond { arms, else_body } => {
-            let result_ty = lower_result_ty(&expr.resolution, ctx);
-            lower_cond(
-                CondLowering {
-                    arms,
-                    else_body: else_body.as_deref(),
-                    result_ty,
-                },
-                ctx,
-                block,
-            )
-        }
-        ExprKind::If {
-            condition,
-            then_body,
-            else_body,
-        } => {
-            let result_ty = lower_result_ty(&expr.resolution, ctx);
-            lower_if(
-                IfLowering {
-                    condition,
-                    else_body: else_body.as_deref(),
-                    result_ty,
-                    then_body,
-                },
-                ctx,
-                block,
-            )
-        }
         ExprKind::Literal { value } => {
             let target = literal_width(expr);
             let const_value = lower_literal(value, expr.span, target, &mut ctx.output.diagnostics)?;
@@ -254,18 +316,6 @@ fn lower_expr_inner(
                 },
             );
             Ok((dest, block))
-        }
-        ExprKind::Match { subject, arms } => {
-            let result_ty = lower_result_ty(&expr.resolution, ctx);
-            lower_match(
-                MatchLowering {
-                    subject,
-                    arms,
-                    result_ty,
-                },
-                ctx,
-                block,
-            )
         }
         ExprKind::NamedFunctionReference {
             path,
@@ -363,25 +413,21 @@ fn lower_expr_inner(
         ExprKind::List { elements } => {
             lower_list_literal(elements, &expr.resolution, expr.span, ctx, block)
         }
-        ExprKind::Loop { body } => lower_loop(body, ctx, block),
         ExprKind::Map { entries } => {
             lower_map_literal(entries, &expr.resolution, expr.span, ctx, block)
         }
         ExprKind::Spawn { expr: inner } => {
             lower_spawn(inner, expr.span, &expr.resolution, ctx, block)
         }
-        ExprKind::Receive {
-            arms,
-            after_timeout,
-            after_body,
-        } => lower_receive(
-            arms,
-            after_timeout.as_deref(),
-            after_body,
-            &expr.resolution,
-            expr.span,
-            ctx,
-            block,
+        ExprKind::Cond { .. }
+        | ExprKind::Group { .. }
+        | ExprKind::If { .. }
+        | ExprKind::Loop { .. }
+        | ExprKind::Match { .. }
+        | ExprKind::Receive { .. } => panic!(
+            "IR lower: `lower_expr_flow` lowers this expression kind ({}), so it must not \
+             reach `lower_expr_inner`",
+            expr_kind_label(&expr.kind),
         ),
         other => {
             ctx.output.diagnostics.push(Diagnostic::error(

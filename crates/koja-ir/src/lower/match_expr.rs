@@ -42,7 +42,7 @@ use crate::types::{IRType, ValueId};
 
 use super::arms::{ArmJoinState, join_arm_states, lower_arm_into};
 use super::bind_detach::detach_mutated_binds;
-use super::ctx::FnLowerCtx;
+use super::ctx::{ExprFlow, FnLowerCtx};
 use super::expr::lower_expr;
 use super::ownership::drop_discarded_temp;
 use super::patterns::{
@@ -61,7 +61,7 @@ pub(super) fn lower_match(
     inputs: MatchLowering<'_>,
     ctx: &mut FnLowerCtx<'_>,
     block: IRBlockId,
-) -> Result<(ValueId, IRBlockId), ()> {
+) -> Result<ExprFlow, ()> {
     let MatchLowering {
         subject,
         arms,
@@ -195,13 +195,18 @@ pub(super) fn lower_match(
     // release arm-scoped heap bindings at each arm's tail. Empty
     // `arm_states` falls back to the entry snapshot, preserving the
     // pre-match slot states untouched.
-    if arm_states.is_empty() {
+    let reached = if arm_states.is_empty() {
         ctx.restore_slot_states(entry_snapshot);
+        true
     } else {
-        join_arm_states(ctx, arm_states, None);
-    }
+        join_arm_states(ctx, arm_states, None)
+    };
 
-    Ok((result_id, merge_block))
+    Ok(ExprFlow {
+        block: merge_block,
+        reached,
+        value: result_id,
+    })
 }
 
 /// The `(slot, type)` pairs this arm's pattern binds, the candidates

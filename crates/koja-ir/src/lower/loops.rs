@@ -21,7 +21,7 @@
 //! [`super::package::resolved_type_to_ir_type`] maps `Never -> Unit`,
 //! so the IR-level value is always concrete `Unit`.
 //!
-//! `break` is lowered in `body::lower_break_stmt`.
+//! `break` is lowered in `body::lower_break_statement`.
 //! `lower_loop` only manages the [`FnLowerCtx::push_loop_exit`] /
 //! [`FnLowerCtx::pop_loop_exit`] bookkeeping that gives `break` an
 //! exit block to target.
@@ -33,7 +33,7 @@ use crate::types::ValueId;
 
 use super::arms::emit_unit;
 use super::body::lower_body;
-use super::ctx::{FlowResult, FnLowerCtx, SlotStateSnapshot};
+use super::ctx::{ExprFlow, FlowResult, FnLowerCtx, SlotStateSnapshot};
 use super::expr::lower_expr;
 
 /// Lower a `while cond ... end`. Builds three blocks:
@@ -112,23 +112,26 @@ fn drop_body_scoped_bindings(
     }
 }
 
-/// Lower an infinite `loop ... end`. Builds two blocks (no header,
-/// since there is no condition):
+/// Lower an infinite `loop ... end`. It builds two blocks and no
+/// header, since there is no condition.
 ///
-/// - `body`: lowers the body statements. The trailing flow's
-///   terminator is the back-edge [`IRTerminator::Branch`] to itself.
-///   A body that closes its own flow (an early `return` or `break`)
-///   leaves no back-edge.
-/// - `exit`: only reachable via `body::lower_break_stmt`.
-///   Produces a fresh `Const::Unit` so the caller can keep threading.
-///   When the body has no `break`, the exit block stays unreachable.
-///   That is intentional and harmless (every emitted block carries
-///   its own terminator regardless of reachability).
+/// - The `body` block lowers the body statements. The terminator of
+///   the trailing flow is the back-edge [`IRTerminator::Branch`] to
+///   the body block. A body that closes its own flow (an early
+///   `return` or `break`) leaves no back-edge.
+/// - The `exit` block is reachable only through a lowered `break`. It
+///   produces a fresh `Const::Unit` so the caller can keep threading.
+///
+/// [`ExprFlow::reached`] is false when lowering emitted no `break`
+/// for this loop. That covers a loop with no `break` and a loop whose
+/// `break` comes after a statement that closes the body. The exit
+/// block then has no edge into it, and a caller in statement position
+/// caps it with `Unreachable`.
 pub(super) fn lower_loop(
     body: &[Statement],
     ctx: &mut FnLowerCtx<'_>,
     block: IRBlockId,
-) -> Result<(ValueId, IRBlockId), ()> {
+) -> Result<ExprFlow, ()> {
     let body_block = ctx.fresh_block("loop_body");
     let exit_block = ctx.fresh_block("loop_exit");
 
@@ -144,8 +147,12 @@ pub(super) fn lower_loop(
             .set_terminator(tail, IRTerminator::Branch(BranchTarget::to(body_block)));
     }
     ctx.restore_slot_states(body_snapshot);
-    ctx.pop_loop_exit();
+    let exit = ctx.pop_loop_exit();
 
     let unit = emit_unit(ctx, exit_block);
-    Ok((unit, exit_block))
+    Ok(ExprFlow {
+        block: exit_block,
+        reached: exit.break_seen,
+        value: unit,
+    })
 }

@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A closure whose body ends in an assignment returns unit.
 - The compiler no longer crashes on a `for` body where every path returns, or on an `if` where each branch calls `Kernel.panic` before its last line.
+- The compiler no longer crashes on a `loop` that returns before its `break`.
 - A closure whose body ends in a call that never returns, such as `Kernel.panic`, takes the return type of the place it goes. `stop: (Int -> Int) = fn n -> Kernel.panic("no") end` compiles.
 - A value takes the parts that an expected type knows when one type parameter of that type has no type yet. `Config{create: fn -> Result.Ok(7) end}` compiles for `struct Config<T>` with the field `create: (-> Result<T, String>)`, and `T` is `Int`. An argument of a generic function does the same, as in `wrap(Result.Ok(1))` for a parameter of type `Result<T, String>`.
 - The arms of a `match`, an `if`, a `cond`, or a `?:` fill each other's type arguments under such an expected type. A closure with `Result.Ok(7)` in one arm and `Result.Err("boom")` in another compiles in that `create` field.

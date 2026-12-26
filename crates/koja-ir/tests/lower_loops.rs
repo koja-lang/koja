@@ -437,3 +437,30 @@ fn nested_break_targets_innermost_loop_exit() {
         inner_body.terminator,
     );
 }
+
+#[test]
+fn loop_whose_break_is_never_lowered_closes_the_body() {
+    // The body closes at `return`, so the `break` is never lowered and
+    // no edge reaches `loop_exit`. Typecheck still saw the `break` and
+    // typed the loop `Unit`.
+    let source = "
+        def first -> Int
+          loop
+            return 1
+            break
+          end
+
+          2
+        end
+
+        first()
+        ";
+
+    let script = lower(source);
+    let first = script_function(&script, "first");
+    assert_eq!(
+        block_labeled(&first.blocks, "loop_exit").terminator,
+        IRTerminator::Unreachable,
+        "an exit block that no `break` reaches should end in `Unreachable`",
+    );
+}
