@@ -88,8 +88,8 @@ enum_decl = { annotation } , [ "priv" ] , "enum" , named_type , [ type_params ] 
             "end" ;
 
 enum_variant = TYPE_IDENT ,
-               [ "(" , type_list , ")"                                  (* tuple *)
-               | "{" , struct_field , { "," , struct_field } , "}" ] ;  (* struct *)
+               [ "(" , type_list , [ "," ] , ")"                                  (* tuple *)
+               | "{" , struct_field , { "," , struct_field } , [ "," ] , "}" ] ;  (* struct *)
 
 (* Builtin types: compiler-owned representations (`String`, `List<T>`).
    Always public. The body admits functions, constants, and tests. *)
@@ -195,7 +195,7 @@ function_head = "def" , IDENT , [ type_params ] ,
 return_signature = ( "->" , type_expr , [ "!" , type_expr ] )
                  | ( "!" , type_expr ) ;
 
-param_list = param , { "," , param } ;
+param_list = param , { "," , param } , [ "," ] ;
 
 param = IDENT , ":" , type_expr , [ "=" , expr ]
       | "self" ;
@@ -245,10 +245,10 @@ statement = expr
           | return_stmt
           | break_stmt ;
 
-lvalue = IDENT , { "." , IDENT } ;
+lvalue = ( IDENT | "self" ) , { "." , IDENT } ;
 
-assignment = IDENT , ":" , type_expr , "=" , expr
-           | lvalue , "=" , expr ;
+assignment = binder , ":" , type_expr , "=" , expr
+           | ( lvalue | "_" ) , "=" , expr ;
 
 compound_assign = lvalue , ( "+=" | "-=" | "*=" | "/=" ) , expr ;
 
@@ -318,12 +318,15 @@ postfix_op = "." , IDENT , "(" , [ arg_list ] , ")"        (* method call *)
            | "." , IDENT                                   (* field access *)
            | "(" , [ arg_list ] , ")"  ;                   (* function call *)
 
-arg_list = arg , { "," , arg } ;
+arg_list = arg , { "," , arg } , [ "," ] ;
 
 arg = [ IDENT , ":" ] , ( short_closure | expr ) ;    (* positional or keyword *)
 
 primary = literal
+        | list_lit
+        | map_lit
         | IDENT
+        | named_type                                         (* type or constant name *)
         | "self"
         | function_reference
         | struct_construction
@@ -361,7 +364,7 @@ field_inits = "{" , [ field_init , { "," , field_init } , [ "," ] ] , "}" ;
 field_init = IDENT , ":" , expr ;
 
 enum_construction = named_type , "." , TYPE_IDENT ,
-                    [ "(" , expr_list , ")"                             (* tuple *)
+                    [ "(" , expr_list , [ "," ] , ")"                   (* tuple *)
                     | field_inits ] ;                                   (* struct *)
 
 
@@ -376,7 +379,7 @@ closure = "fn" , [ closure_head ] , "->" , { statement } , "end" ;
 
 closure_head = binder | "(" , [ closure_params ] , ")" ;
 
-closure_params = closure_param , { "," , closure_param } ;
+closure_params = closure_param , { "," , closure_param } , [ "," ] ;
 
 (* The parameters of one list are all typed or all untyped. *)
 closure_param = binder , [ ":" , type_expr ] ;
@@ -448,7 +451,7 @@ receive_expr = "receive" ,
 (* ========================================================================== *)
 
 (* A binary pattern has the same syntax as a binary literal. *)
-binary_literal  = "<<" , [ binary_segment , { "," , binary_segment } ] , ">>" ;
+binary_literal  = "<<" , [ binary_segment , { "," , binary_segment } , [ "," ] ] , ">>" ;
 
 binary_segment  = expr , [ segment_modifier | ":" , type_expr ] ;
 
@@ -465,29 +468,31 @@ modifier = "signed" | "unsigned" | "big" | "little" ;
 (* 12. Pattern matching                                                       *)
 (* ========================================================================== *)
 
+(* A string pattern has no interpolation. *)
 pattern = "_"                                                       (* wildcard *)
         | literal                                                   (* literal *)
+        | "-" , ( integer_lit | float_lit )                         (* negative number *)
         | IDENT , ":" , type_expr                                   (* typed binding *)
         | IDENT                                                     (* binding *)
         | enum_pattern
         | struct_pattern
         | constructor_pattern
-        | "[" , [ pattern_list ] , "]"                              (* list *)
+        | "[" , [ pattern_list , [ "," ] ] , "]"                    (* list *)
         | "(" , pattern , "," , pattern_list , ")"                  (* tuple *)
         | binary_literal ;                                          (* binary *)
 
 pattern_list = pattern , { "," , pattern } ;
 
 enum_pattern = named_type , "." , TYPE_IDENT ,
-               [ "(" , pattern_list , ")"                           (* tuple *)
+               [ "(" , pattern_list , [ "," ] , ")"                 (* tuple *)
                | field_patterns ] ;                                 (* struct *)
 
 struct_pattern = TYPE_IDENT , field_patterns ;
 
-(* Shorthand for a variant of the subject type, as in Some(x), Ok(x), Err(e). *)
-constructor_pattern = TYPE_IDENT , "(" , pattern_list , ")" ;
+(* Shorthand for a variant of the subject type, as in Some(x), Err(e), None. *)
+constructor_pattern = TYPE_IDENT , [ "(" , pattern_list , [ "," ] , ")" ] ;
 
-field_patterns = "{" , [ field_pattern , { "," , field_pattern } ] , "}" ;
+field_patterns = "{" , [ field_pattern , { "," , field_pattern } , [ "," ] ] , "}" ;
 
 (* Field patterns are always `name: pattern` -- there is no shorthand   *)
 (* form like `Point{x, y}`. To bind under the field's own name, write   *)
@@ -504,15 +509,13 @@ literal = integer_lit
         | string_lit
         | multiline_string_lit
         | bool_lit
-        | list_lit
-        | map_lit
         | "()" ;                                                    (* unit *)
 
 integer_lit = DECIMAL_INT | HEX_INT | BIN_INT ;
 
 DECIMAL_INT = DIGIT , { DIGIT | "_" } ;
-HEX_INT     = "0x" , HEX_DIGIT , { HEX_DIGIT | "_" } ;
-BIN_INT     = "0b" , BIN_DIGIT , { BIN_DIGIT | "_" } ;
+HEX_INT     = "0" , ( "x" | "X" ) , HEX_DIGIT , { HEX_DIGIT | "_" } ;
+BIN_INT     = "0" , ( "b" | "B" ) , BIN_DIGIT , { BIN_DIGIT | "_" } ;
 
 float_lit = DECIMAL_INT , "." , DECIMAL_INT ;
 
@@ -578,8 +581,10 @@ comment = "#" , { any_char_except_newline } ;
 (* 16. Lexical elements                                                       *)
 (* ========================================================================== *)
 
-IDENT       = LOWER , { LOWER | UPPER | DIGIT | "_" | "?" } ;
-TYPE_IDENT  = UPPER , { LOWER | UPPER | DIGIT } ;
+(* A lone `_` is the wildcard and is not an IDENT. *)
+IDENT       = LOWER , { IDENT_CHAR } | "_" , IDENT_CHAR , { IDENT_CHAR } ;
+IDENT_CHAR  = LOWER | UPPER | DIGIT | "_" | "?" ;
+TYPE_IDENT  = UPPER , { LOWER | UPPER | DIGIT | "_" } ;
 
 any_ident = IDENT | TYPE_IDENT ;
 
@@ -603,10 +608,10 @@ any_char_except_triple_quote_backslash  = ? any character except a triple double
 (* Reserved keywords                                                          *)
 (* ========================================================================== *)
 
-(* after, alias, assert, break, cond, const, def, else, end, enum,       *)
-(* extend, fail, false, fn, for, if, impl, in, loop, match, not, priv,   *)
-(* protocol, receive, rescue, return, self, spawn, struct, test, true,   *)
-(* try, type, unless, when, while                                        *)
+(* after, alias, assert, break, builtin, cond, const, def, else, end,    *)
+(* enum, extend, fail, false, fn, for, if, impl, in, loop, match, not,   *)
+(* priv, protocol, receive, rescue, return, self, spawn, struct, test,   *)
+(* true, try, type, unless, when, while                                  *)
 (*                                                                       *)
 (* Note: `and`, `or`, and `as` are contextual identifiers, not reserved  *)
 (* keywords. `and`/`or` are recognized as infix operators by the parser  *)
