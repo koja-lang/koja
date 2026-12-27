@@ -422,7 +422,7 @@ Task.async(() -> compute())
 assert Test.crashes(() -> list.get(5).unwrap())
 ```
 
-Both positional and named arguments accept the short form, including arguments to generic functions.
+Any call argument accepts the short form, including an argument to a generic function.
 
 Use the block form outside a call argument, or when the closure needs more than one statement. A short closure in any other place is a compile error.
 
@@ -1691,7 +1691,7 @@ def exists?(path: String) -> Bool
 end
 ```
 
-`rescue` works on any `Result` regardless of the enclosing function's spelling. It binds looser than any operator, so the whole chain to its left is the subject. Parentheses let the expression go on after `end`, as in `(lookup(id) rescue _ -> default_user() end).name`. Use `_` to ignore the error.
+`rescue` works on any `Result` regardless of the enclosing function's spelling. It binds looser than any operator, so the whole chain to its left is the subject. The expression can go on after `end`, as in `parse(raw) rescue _ -> 0 end + 1`. Parentheses make the subject clear, as in `(lookup(id) rescue _ -> default_user() end).name`. Use `_` to ignore the error.
 
 ### Error Unions
 
