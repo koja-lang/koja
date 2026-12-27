@@ -72,8 +72,8 @@ fn default_adapter_and_named_reference_use_selected_arity() {
           left + right
         end
 
-        apply = &add/1
-        apply(3)
+        increment = &add/1
+        increment.apply(3)
         ",
     );
 

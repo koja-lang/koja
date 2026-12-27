@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking change.** The `def` keyword declares a function. `fn greet(name: String) -> String` becomes `def greet(name: String) -> String`, and a private function is `priv def`. The keyword applies to a package function, a method in a type body or in an `impl`, `extend`, or `builtin` block, a protocol method, and an `@extern` function. A declaration that starts with `fn` is a compile error that names `def`, and the editor offers a quick fix for it. A diagnostic, a hover, signature help, and `koja doc` show `def`.
+- **Breaking change.** The `def` keyword declares a function. `fn greet(name: String) -> String` becomes `def greet(name: String) -> String`, and a private function is `priv def`. The keyword applies to a package function, a method in a type body or in an `impl`, `extend`, or `builtin` block, a protocol method, and an `@extern` function. A declaration that starts with `fn` is a compile error that names `def`. A diagnostic, a hover, signature help, and `koja doc` show `def`.
 - A function type puts the parameter types before the arrow, inside one pair of parentheses. `fn (Int, String) -> Bool` becomes `(Int, String -> Bool)` and `fn () -> Int` becomes `(-> Int)`. A tuple parameter keeps its own parentheses, as in `((Int, Bool) -> Int)`. A diagnostic, a hover, and `koja doc` show a function type in the new spelling.
 - **Breaking change.** A closure that uses `try` or `fail` and ends in `Result.Ok(...)` is a compile error. End the body in the plain value, or add `try` to forward a `Result`.
 - `koja format` prints a block closure in a call argument as a short closure when the body is one expression. `issues.map(fn issue -> issue.title end)` becomes `issues.map(issue -> issue.title)`.
@@ -31,17 +31,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The editor outline shows a function by its parameters and return type, as in `(self, item: T) -> Stack<T>`, with no keyword.
 - The hint for a `return` that does not fit the type of a closure body names the two ways to state the type, which are an annotation on the binding and a named function with `&name/arity`.
 - The `cannot infer type parameter` error has a hint that names an annotation on the binding.
-- **Breaking change.** A `rescue` handler closes with `end`. `port = parse_port(raw) rescue _ -> 8080` becomes `port = parse_port(raw) rescue _ -> 8080 end`. A handler with no `end` is a compile error that shows the new form, and the editor offers a quick fix.
+- **Breaking change.** A `rescue` handler closes with `end`. `port = parse_port(raw) rescue _ -> 8080` becomes `port = parse_port(raw) rescue _ -> 8080 end`. A handler with no `end` is a compile error that shows the new form.
+- **Breaking change.** Direct calls like `f(x)` for a closure are no longer valid. Use `f.apply(x)` to apply a closure.
 
 ### Removed
 
-- **Breaking change.** A closure head with no arrow is a compile error. `fn (x) x + 1 end` becomes `fn x -> x + 1 end`. The editor offers a quick fix.
-- **Breaking change.** A closure states no return type. `fn (x: Int) -> Int x + 1 end` becomes `fn (x: Int) -> x + 1 end`. To state the type, annotate the binding or pass a named function with `&name/arity`. The editor offers a quick fix that removes the type.
-- **Breaking change.** The `fn (...)` spelling of a function type is a compile error. `fn (Int, String) -> Bool` becomes `(Int, String -> Bool)`. The editor offers a quick fix.
+- **Breaking change.** A closure head with no arrow is a compile error. `fn (x) x + 1 end` becomes `fn x -> x + 1 end`.
+- **Breaking change.** A closure states no return type. `fn (x: Int) -> Int x + 1 end` becomes `fn (x: Int) -> x + 1 end`. To state the type, annotate the binding or pass a named function with `&name/arity`.
+- **Breaking change.** The `fn (...)` spelling of a function type is a compile error. `fn (Int, String) -> Bool` becomes `(Int, String -> Bool)`.
 
 ### Fixed
 
 - A closure whose body ends in an assignment returns unit.
+- A value of a `type` alias for a function type can be called. With `type Handler = (Int -> Int)` and a parameter `h: Handler`, `h.apply(1)` compiles.
+- The compiler no longer crashes on a field access of a function value, such as `f.name`. It reports that a function value has no such field.
 - The compiler no longer crashes on a `for` body where every path returns, or on an `if` where each branch calls `Kernel.panic` before its last line.
 - The compiler no longer crashes on a `loop` that returns before its `break`.
 - A closure whose body ends in a call that never returns, such as `Kernel.panic`, takes the return type of the place it goes. `stop: (Int -> Int) = fn n -> Kernel.panic("no") end` compiles.

@@ -12,8 +12,8 @@ do not block the first steps.
 The draft of 2026-12-16 proposed one closure form with a bare block
 body. The design was regrounded on 2026-12-21, and the bare block is now
 a rejected alternative. The rename to `def` was decided on the same day.
-The two spellings for the call of a closure were decided on 2026-12-22.
-The design of 2026-12-21 also made a bare closure valid outside a call.
+On 2026-12-22 the call of a closure got two spellings, `f(x)` and
+`f.apply(x)`. On 2026-12-26 `f.apply(x)` became the only one. The design of 2026-12-21 also made a bare closure valid outside a call.
 That was built and then dropped on 2026-12-23, so the bare closure stays
 a call argument. The design of 2026-12-21 gave `end` only to a `rescue`
 block handler. On 2026-12-26 every `rescue` handler got `end`.
@@ -44,9 +44,9 @@ type. A declaration starts with `def`, and `fn` is only a closure.
 - A function type is written `(A -> B)`, with the parentheses around the
   whole type. It can carry `!`, as in `(A -> B ! E)`. The type
   `fn (A) -> B` is removed.
-- A closure is called as `f(x)`. `f.apply(x)` is the explicit spelling,
-  and it always calls the value. A call that could mean a local closure
-  or a function is an error.
+- A closure is called as `f.apply(x)`, in a local, in a field, and in
+  any other place. `name(...)` calls only a function, and `x.name(...)`
+  calls only a method.
 
 ```koja
 # One expression in a call argument is a bare closure.
@@ -327,7 +327,7 @@ A type nests inside the parentheses:
 
 ```koja
 (pair: (Int, Bool)) -> show(pair)  # a tuple type
-(f: (Int -> Int)) -> f(1)          # a function type
+(f: (Int -> Int)) -> f.apply(1)    # a function type
 ```
 
 This is the rule of the short closure that ships today (decided
@@ -660,55 +660,70 @@ third source of a return type.
 
 ### Calling a closure
 
-A closure is called the way a function is called, as `f(x)`. That does
-not change. `f.apply(x)` is a second spelling, and it always calls the
-value.
+A closure is called as `f.apply(x)`. This is the only call of a closure,
+in a local, in a field, and in any other place.
 
 ```koja
 def twice(f: (Int -> Int), x: Int) -> Int
-  f(f(x))
+  f.apply(f.apply(x))
 end
 
 label_filter("bug").apply(issue)
 ```
 
+The shape of a call says what it calls.
+
+| The call           | It calls   |
+| ------------------ | ---------- |
+| `name(...)`        | a function |
+| `x.name(...)`      | a method   |
+| `value.apply(...)` | a closure  |
+
 Koja has two namespaces. A function lives under its name and arity, and
 it is not a value until `&name/arity` makes it one. A closure lives in a
-local or a field. A call reads from both, and today one of the two wins
-in silence.
+local or a field. Before 0.22 a call read from both, and one of the two
+won in silence.
 
-- A local wins over a function of the same name. With `def inc` in
-  scope and `inc = fn x -> x + 100 end`, `inc(1)` calls the closure.
-- A method wins over a field of the same name. With a field `run` and a
-  method `run`, `hooks.run(21)` calls the method.
+- A local won over a function of the same name. With `def inc` in scope
+  and `inc = fn (x: Int) -> x + 100 end`, `inc(1)` called the closure.
+- A method won over a field of the same name. With a field `run` and a
+  method `run`, `hooks.run(21)` called the method. With no such method,
+  it called the field.
 
-Under this design a local no longer wins in silence. A call that names
-both a local closure and a function is an error, and the hint names
-`apply`. `inc.apply(1)` calls the local. A new name for the local gives
-the function back.
+A local owns its name. `inc(1)` is an error when `inc` is a local, and a
+function of that name does not change this. The hint shows
+`inc.apply(_)` for the closure and the full name `App.inc(_)` for the
+function. `&inc/1` already has the same rule.
 
-A field needs more care. `hooks.run.apply(21)` always calls the field.
-An error at `hooks.run(21)` would leave the method with no spelling, so
-the rule for that call is open (see question 11).
+The reason is that a new `def` must not change or break a call in other
+code. If `f(x)` could call a local, a new function `f` in the package
+would have one of two effects. One of the two would win in silence, or a
+call that nobody touched would become an error. With `apply`, a new
+`def` can only change the hint of a call that is already an error.
 
-`f(x)` stays the spelling for every other call of a local. `apply` is
-for the call that the compiler asks about, and for a callee that is not
-a name.
+A field has the same rule. `x.name(...)` always calls a method, so
+`hooks.run(21)` calls the method and `hooks.run.apply(21)` calls the
+field. When the type has the field and no such method, the error shows
+`apply` and the editor offers a quick fix. A new method, in the type or
+in an `extend` block of another package, then never changes which code a
+call runs.
+
+`add(1)(2)` is an error that shows `apply`, as in `add(1).apply(2)`.
 
 `apply` takes the parameters of the function type. A value of the type
 `(Int, Int -> Int)` is called as `f.apply(a, b)`. The compiler knows
 `apply`. It cannot be a method in the stdlib, because no one signature
 covers every function type.
 
-Scala and Kotlin have the same pair. `f(x)` there is short for
-`f.apply(x)` and `f.invoke(x)`.
+Ruby and Elixir also keep functions and closures apart, and both mark
+the call of a closure. Ruby writes `f.call(x)` and Elixir writes
+`f.(x)`.
 
-The cost is two spellings for one call. The formatter cannot pick one,
-as it does for the two closure forms, because it has no types. The
-collision itself is rare. A text scan on 2026-12-22 found no call of a
-local that shares a name with a function beside it, in `lib`,
-`examples`, `tests`, or `remem`. So the error breaks no code in those
-trees.
+The cost is a longer call. `acc = f(acc, item)` becomes
+`acc = f.apply(acc, item)`. Most code passes a closure and does not call
+one, so the cost is small. `lib` had 16 such calls on 2026-12-26. A
+later release can add `f(x)` with no break, but it could not remove
+`f(x)` that way.
 
 ### `def` for a declaration
 
@@ -970,14 +985,16 @@ signature and its function type, which write the return the same way.
 tells the two arrows apart, so the colon fixes nothing that is left.
 
 **A dot call.** `f.(x)` for every call of a closure, as in Elixir. Koja
-has the same two namespaces, and the dot would show the kind of call at
-every call site. It puts a mark on every call to fix a collision that is
-rare. It changes about 112 calls in `lib`, `examples`, and `tests`. A
-call with no dot is also a common mistake in Elixir.
+has the same two namespaces, and the dot shows the kind of call at every
+call site, as `apply` does. It is shorter, but it adds syntax where
+`apply` needs none.
 
-**`apply` as the only call.** `f.apply(x)` with no `f(x)`. It gives one
-spelling, and it needs no new syntax. It is long for the most common
-line in a higher-order function, as in `acc = f.apply(acc, item)`.
+**Both forms.** `f(x)` and `f.apply(x)` for the same call, as in Scala.
+This was the decision of 2026-12-22. A call was an error when a local
+closure and a function shared the name and both took that number of
+arguments. A new `def` could then break a call in a file that nobody
+touched. The formatter also could not pick one spelling, because it has
+no types.
 
 **A prefix mark on the call.** `&f(x)`. The `&` in `&name/arity` asks
 for the value with no call, and here it would ask for the call. A
@@ -1147,8 +1164,8 @@ The compiler work, as far as it is known:
   type its destination gives, as it does for a bare closure in a call
   argument. `adopt: (Cat -> Pet) = fn cat -> cat end` compiles.
 - The type checker reads `apply` on a value of a function type as a
-  call of that value. It reports a call that names both a local closure
-  and a function.
+  call of that value. It reports a call that names a local, and a method
+  call that names a closure field.
 - The hint from #223 names the binding or a named function.
 - The formatter prints the arrow on a full closure, and it prints a full
   closure with one expression in a call argument as a bare closure. It
@@ -1288,34 +1305,22 @@ its number.
     A closure that stands alone there has no use. `fn ->` and `fn _ ->`
     have no name, so they are closures in every place. A rule that reads
     what follows the arrow can narrow this later if the REPL needs it.
-11. **The collision rules for a call.** Added on 2026-12-22. `f(x)` and
-    `f.apply(x)` are decided, and so is an error for a call that names
-    both a local closure and a function (see
-    [Calling a closure](#calling-a-closure)). The points below are not
-    decided.
-    - Whether every function that the bare name can reach counts
-      against a local, or only one with the same arity.
-    - Whether the error for a local sits at the call, or at the binding
-      that takes the name.
-    - What `hooks.run(21)` means when `run` is a field and a method.
-      The method can keep that call, as in Rust, and the field takes
-      `apply`. A type can refuse a field and a method with one name, as
-      in Go. Or `x.name(args)` can be a method call only, so a field
-      always takes `apply`. An `extend` block has ambient visibility,
-      so a method from another package can collide with a field.
-    - Whether `add(1)(2)` becomes valid, or `apply` stays the only call
-      for a callee that is not a name.
-    - Which step holds the work. The error is a break, which argues for
-      0.22.
+11. **The collision rules for a call.** Closed on 2026-12-26 (see
+    [Calling a closure](#calling-a-closure)). The work is in 0.22.
+    - `apply` is the only call of a closure.
+    - `name(args)` is an error when `name` is a local. A function of that
+      name changes only the hint.
+    - The error for a local sits at the call, not at the binding that
+      takes the name.
+    - `x.name(args)` is a method call only, so a field always takes
+      `apply`.
+    - `add(1)(2)` stays an error.
 
-Two known gaps sit next to this design and are not part of it. A value
-of a `type` alias for a function type cannot be called. A closure
+Two known gaps sit next to this design and are not part of it. A `type`
+alias for a function type can be called, but it does not give a closure
+its parameter types, and a field of that type does not compile
+([#234](https://github.com/koja-lang/koja/issues/234)). A closure
 annotation cannot name a type parameter of the enclosing function.
-
-A third gap now has an answer. The result of a call cannot be called in
-place, so `add(1)(2)` needs a name for `add(1)`. `add(1).apply(2)` is
-the call for it, and question 11 asks whether `add(1)(2)` becomes valid
-too.
 
 ## Out of scope
 

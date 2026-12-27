@@ -93,9 +93,8 @@ fn resolve_expr_kind(
     if matches!(expr.kind, ExprKind::Map { .. }) {
         return resolve_map_literal(expr, expected, resolver, diagnostics);
     }
-    // `MethodCall` is also lifted out because the field-as-callable
-    // fallback rewrites `recv.field(args)` in place to
-    // `Call { callee: FieldAccess(recv, field), args }`, which
+    // `MethodCall` is also lifted out because `value.apply(args)` is
+    // rewritten in place to `Call { callee: value, args }`, which
     // requires `&mut Expr` access the main match's borrow on
     // `expr.kind` precludes.
     if matches!(expr.kind, ExprKind::MethodCall { .. }) {

@@ -4,7 +4,9 @@
 //! `equals?` from `Equality` on every shape, plus `format` / `print`
 //! / `inspect` from `Debug` on tuples and unions. IR lowering expands
 //! each of these inline per shape, mirroring what `derive_debug` /
-//! `derive_equality` synthesize for nominal types. `equals?` also
+//! `derive_equality` synthesize for nominal types. A function value
+//! also takes `apply`, which [`super::closure_calls`] resolves before
+//! this module sees the call. `equals?` also
 //! requires every tuple element and union member (recursively) to
 //! carry `Equality`, while `Debug` renders opaque parts as `"..."`.
 
@@ -51,9 +53,14 @@ impl StructuralShape {
 
     fn supported_methods(self) -> &'static str {
         match self {
-            Self::Function => "`equals?`",
-            Self::Tuple => "`format`, `print`, `inspect`, and `equals?`",
-            Self::Union => "`format`, `print`, `inspect`, `equals?`, and `hash`",
+            Self::Function => "`apply` and `equals?`",
+            Self::Tuple => {
+                "the universal protocol functions `format`, `print`, `inspect`, and `equals?`"
+            }
+            Self::Union => {
+                "the universal protocol functions `format`, `print`, `inspect`, `equals?`, \
+                 and `hash`"
+            }
         }
     }
 }
@@ -85,8 +92,7 @@ pub(super) fn resolve_structural_method_call(
     if !shape.admits(method) {
         resolve_args(args, None, resolver, diagnostics);
         let message = format!(
-            "no function `{method}` on {} type `{}`. {}s support only the universal \
-             protocol functions {}",
+            "no function `{method}` on {} type `{}`. {}s support only {}",
             shape.label(),
             display_type(
                 &receiver.resolution,

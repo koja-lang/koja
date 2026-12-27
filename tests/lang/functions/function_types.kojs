@@ -18,19 +18,19 @@ struct Hooks
 end
 
 def apply(f: (Int -> Int), x: Int) -> Int
-  f(x)
+  f.apply(x)
 end
 
 def combine(f: (Int, Int -> Int), a: Int, b: Int) -> Int
-  f(a, b)
+  f.apply(a, b)
 end
 
 def start(f: (-> String)) -> String
-  f()
+  f.apply()
 end
 
 def sum_pair(f: ((Int, Int) -> Int), pair: (Int, Int)) -> Int
-  f(pair)
+  f.apply(pair)
 end
 
 def add_pair(pair: (Int, Int)) -> Int
@@ -39,13 +39,13 @@ def add_pair(pair: (Int, Int)) -> Int
 end
 
 def twice(f: (Int -> Int)) -> (Int -> Int)
-  result = fn (x: Int) -> f(f(x)) end
+  result = fn (x: Int) -> f.apply(f.apply(x)) end
 
   result
 end
 
 def with_increment(f: ((Int -> Int) -> Int)) -> Int
-  f(x -> x + 1)
+  f.apply(x -> x + 1)
 end
 
 def parse(s: String) -> Int ! ParseError
@@ -83,7 +83,7 @@ def wrapped(s: String) -> Result<Int, ParseError>
 end
 
 def run_parse(f: (String -> Int ! ParseError), s: String) -> String
-  match f(s)
+  match f.apply(s)
     Result.Ok(n) -> "ok #{n}"
     Result.Err(ParseError.Empty) -> "empty"
     Result.Err(ParseError.Bad(text)) -> "bad #{text}"
@@ -91,14 +91,14 @@ def run_parse(f: (String -> Int ! ParseError), s: String) -> String
 end
 
 def run_check(f: (String -> ! ParseError), s: String) -> String
-  match f(s)
+  match f.apply(s)
     Result.Ok(_) -> "ok"
     Result.Err(_) -> "error"
   end
 end
 
 def run_bounded(f: (Int -> Int ! ParseError | RangeError), n: Int) -> String
-  match f(n)
+  match f.apply(n)
     Result.Ok(n) -> "ok #{n}"
     Result.Err(_) -> "error"
   end
@@ -109,7 +109,7 @@ def run_result(f: (String -> Result<Int, ParseError>), s: String) -> String
 end
 
 def try_through(f: (String -> Int ! ParseError), s: String) -> Int ! ParseError
-  n = try f(s)
+  n = try f.apply(s)
   n * 2
 end
 
@@ -127,8 +127,8 @@ sum_pair(&add_pair/1, (2, 5)).print()
 
 # a function type as a return type and as a parameter of a function type
 add_four = twice(x -> x + 2)
-add_four(10).print()
-with_increment(f -> f(41)).print()
+add_four.apply(10).print()
+with_increment(f -> f.apply(41)).print()
 
 # an error type after the return type
 run_parse(&parse/1, "seven").print()
@@ -158,7 +158,7 @@ end
 # a function that returns a function type with an error type
 parse_again = parser()
 
-match parse_again("seven")
+match parse_again.apply("seven")
   Result.Ok(n) -> n.print()
   Result.Err(_) -> "error".print()
 end
@@ -174,15 +174,15 @@ hooks = Hooks{
   fallback: Option.Some(double),
 }
 on_value = hooks.on_value
-on_value(21).print()
+on_value.apply(21).print()
 on_pair = hooks.on_pair
-on_pair(20, 22).print()
+on_pair.apply(20, 22).print()
 on_start = hooks.on_start
-on_start().print()
+on_start.apply().print()
 run_parse(hooks.on_parse, "seven").print()
 
 match hooks.fallback
-  Option.Some(f) -> f(50).print()
+  Option.Some(f) -> f.apply(50).print()
   Option.None -> "none".print()
 end
 

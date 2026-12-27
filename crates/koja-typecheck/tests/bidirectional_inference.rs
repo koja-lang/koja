@@ -265,7 +265,7 @@ fn return_inside_closure_uses_closure_return_type_not_outer_fn() {
             end
             Maybe.Some(\"x\")
           end
-          inner(flag)
+          inner.apply(flag)
           Maybe.Some(1)
         end
         ";
@@ -562,7 +562,7 @@ fn closure_body_unit_variant_and_empty_list_infer_from_annotation() {
 fn block_closure_returns_infer_from_function_return() {
     let source = "
         def build<U>(n: Int, f: (Int -> U)) -> U
-          f(n)
+          f.apply(n)
         end
 
         def go() -> Result<Int, String>
@@ -592,7 +592,7 @@ fn unit_hint_does_not_pin_a_closure_return() {
     // hint must not make `return x` in the closure an error.
     let source = "
         def build<U>(n: Int, f: (Int -> U)) -> U
-          f(n)
+          f.apply(n)
         end
 
         def go()
@@ -611,7 +611,7 @@ fn unit_hint_does_not_pin_a_closure_return() {
 fn block_closure_return_mismatch_under_a_generic_hint_diagnoses() {
     let source = "
         def build<U>(n: Int, f: (Int -> U)) -> U
-          f(n)
+          f.apply(n)
         end
 
         def go() -> Int
@@ -642,7 +642,7 @@ fn closure_body_variant_without_expected_still_diagnoses() {
 fn short_closure_literal_body_widens_into_a_sized_return() {
     let source = "
         def pick32(f: (Int -> Int32)) -> Int32
-          f(1)
+          f.apply(1)
         end
 
         xs = [1, 2, 3]
@@ -656,7 +656,7 @@ fn short_closure_literal_body_widens_into_a_sized_return() {
 fn short_closure_body_widens_into_a_union_return() {
     let source = "
         def pick(f: (Int -> Int | String)) -> Int | String
-          f(1)
+          f.apply(1)
         end
 
         xs = [1, 2, 3]
@@ -670,7 +670,7 @@ fn short_closure_body_widens_into_a_union_return() {
 fn short_closure_body_does_not_narrow_into_the_expected_return() {
     let source = "
         def pick32(f: (Int -> Int32)) -> Int32
-          f(1)
+          f.apply(1)
         end
 
         a = pick32(x -> x)
@@ -700,7 +700,7 @@ fn closure_argument_takes_the_known_part_of_a_generic_parameter_type() {
         end
 
         def run<T>(n: Int, f: (Int -> Result<T, NetError>)) -> Result<T, NetError>
-          f(n)
+          f.apply(n)
         end
 
         r = run(1, x -> Result.Ok(x))

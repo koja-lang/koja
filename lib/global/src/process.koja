@@ -422,7 +422,7 @@ struct Task<R>: Process<Task<R>, (), R>
   end
 
   def run(self) -> Process.StopReason
-    result = self.work()
+    result = self.work.apply()
 
     receive
       envelope: ((), Option<ReplyTo<R>>) ->

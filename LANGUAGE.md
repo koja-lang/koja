@@ -11,12 +11,11 @@ Koja is a statically typed, compiled language targeting native binaries via LLVM
 - [Lexical Structure](#lexical-structure): Comments, Identifiers, Keywords, Operators, Numeric Literals, Line Continuation
 - [Variables and Constants](#variables-and-constants): Assignment, Type Annotations, Compound Assignment, Constants
 - [Value Semantics](#value-semantics): Rules, Copy Cost
-- [Functions](#functions): Declaration, Parameters, `return`, Private Declarations
-- [Closures and Function Types](#closures-and-function-types): Block Closures, Short Closures, Errors in a Closure, Capture Semantics, Function Types
+- [Functions](#functions): Named Functions, Closures, Function Types, Function Values
 - [Control Flow](#control-flow): `if`/`else`, `while`, `loop`/`break`, `for`...`in`, Ternary, `cond`, Definite Assignment
 - [Types](#types): Primitives, Builtin Declarations, Numeric Widening, Arithmetic Faults, Unit, Strings, Structs, Enums, Nested Types, Union Types, Tuples, Generics
 - [Pattern Matching](#pattern-matching): `match`, OR Patterns
-- [Error Handling](#error-handling): `! E` Signatures, `fail`, `try`, Error Unions, `rescue`
+- [Error Handling](#error-handling): `! E` Signatures, `try`, `fail`, `rescue`, Error Unions, Errors in a Closure
 - [Protocols](#protocols): Behavioral Contracts, Impl Blocks, Static Dispatch
 - [Packages](#packages): Transparent Files, Visibility, Aliases, Dependencies
 - [Concurrency](#concurrency): `Task`, Processes, Lifecycle, `Ref`, `ReplyTo`, `spawn`/`receive`, Process Context, Tracing, Logging, Runtime Observability
@@ -218,7 +217,7 @@ Koja uses value semantics. Every binding, parameter, return, and field is an ind
 ### Rules
 
 1. Assignment copies.
-2. Function and closure parameters are passed by value.
+2. Function parameters are passed by value.
 3. There is no aliasing. Mutating one binding never affects another.
 4. A value is usable for as long as it is in scope.
 
@@ -244,6 +243,10 @@ b = a # b is an independent copy
 
 ## Functions
 
+A function has two forms. A named function is a declaration that starts with `def`. A closure is an anonymous function that is written in place. Both forms have a [function type](#function-types), and either one can be passed as a [function value](#function-values).
+
+### Named Functions
+
 Functions are declared with `def`. The last expression is the implicit return value.
 
 ```koja
@@ -258,9 +261,9 @@ A fallible function declares an error type after `!`, as in `-> Int ! ParseError
 
 A compiled program's entry point is a type implementing the `Process` protocol, named by `entry` in `koja.toml`. There is no `main` function. Scripts (`.kojs`) execute top-level statements directly. Functions may be declared at the top level or inside struct, enum, and `impl` bodies. See [Structs](#structs), [Protocols](#protocols), and [Static Functions](#static-functions).
 
-### Parameters
+#### Parameters
 
-Parameters are passed by value. The callee receives its own independent copy of each argument:
+Parameters are passed by value. The callee receives its own independent copy of each argument.
 
 ```koja
 def describe(c: Config) -> String
@@ -270,9 +273,9 @@ end
 
 There is no parameter-passing modifier. Every parameter is a value.
 
-### Default Parameters
+#### Default Parameters
 
-A parameter can declare a default value with `=`. Required parameters must come before defaulted ones:
+A parameter can declare a default value with `=`. Required parameters must come before defaulted ones.
 
 ```koja
 def greet(name: String, punctuation: String = "!") -> String
@@ -289,7 +292,7 @@ Default expressions are independent callee-scope expressions. They cannot refer 
 
 Protocol declarations own defaults. Implementations inherit the callable arities and cannot repeat or redefine them.
 
-Two declarations with the same qualified name collide when they share an arity, even if the parameter types differ. Separate declarations may share a name only when their arities differ, and their default arity ranges must not overlap:
+Two declarations with the same qualified name collide when they share an arity, even if the parameter types differ. Separate declarations may share a name only when their arities differ, and their default arity ranges must not overlap.
 
 ```koja
 def pick(x: Int) -> Int
@@ -301,9 +304,9 @@ def pick(x: Int, y: Int) -> Int
 end
 ```
 
-### `return`
+#### `return`
 
-Explicit `return` is available for early exits:
+Explicit `return` is available for early exits.
 
 ```koja
 def find(items: List<Int32>, target: Int32) -> Bool
@@ -317,9 +320,9 @@ def find(items: List<Int32>, target: Int32) -> Bool
 end
 ```
 
-`return` is a statement. It cannot appear inside another expression. It can be the last statement of a function or a closure.
+`return` is a statement. It cannot appear inside another expression. It can be the last statement of a named function or a closure.
 
-Every explicit `return` is typechecked against the declared return type with the same rules as the trailing expression, including numeric literal coercion (`return 5` in a `-> Int8` function produces an `Int8`). A bare `return` in a function that declares a return type is an error, and `return <value>` in a function that returns `Unit` is an error. A `return` whose value diverges (such as `return Kernel.panic("boom")`) is accepted in any function. A closure with no declared return type checks each `return` against the type of its body (see [Block Closures](#block-closures)).
+Every explicit `return` is typechecked against the declared return type with the same rules as the trailing expression, including numeric literal coercion (`return 5` in a `-> Int8` function produces an `Int8`). A bare `return` in a function that declares a return type is an error, and `return <value>` in a function that returns `Unit` is an error. A `return` whose value diverges (such as `return Kernel.panic("boom")`) is accepted in any function. A closure declares no return type, so it checks each `return` against the type of its body (see [Block Closures](#block-closures)).
 
 Scripts (`.kojs`) have no return channel. A bare `return` at the top level ends the script early as a normal exit (exit code 0), while `return <value>` is a compile error. Use `Kernel.exit(code)` to set an exit code, or print the value.
 
@@ -330,53 +333,15 @@ if args.empty?()
 end
 ```
 
-### Private Declarations
+### Closures
 
-`priv` restricts a declaration's visibility based on where it appears:
+A closure is an anonymous function. It has a block form and a short form. To call a closure, use `.apply(...)` (see [Calling a Function Value](#calling-a-function-value)).
 
-- A top-level `priv` declaration (`def`, `struct`, `enum`, `const`, `type`,
-  `protocol`) is **package-private**: it's usable from any file in the same
-  package, but rejected from any other package.
-- A `priv def` declared inside a `struct`, `enum`, or `impl` body is
-  **type-private**: it's callable from any other function on the same target
-  type (whether declared in the type's decl block, an `extend Type` block,
-  or an `impl Protocol for Type` block), but rejected everywhere else.
+A closure that uses `try` or `fail` has an error channel, and it returns a `Result`. See [Errors in a Closure](#errors-in-a-closure).
 
-```koja
-priv def helper(x: Int32) -> Int32 # package-private
-  x * 2
-end
+#### Block Closures
 
-priv const RETRY_LIMIT: Int32 = 3 # package-private
-
-priv struct Bucket # package-private
-  count: Int32
-end
-
-struct Counter
-  value: Int32
-
-  def increment(self) -> Counter
-    Counter{value: self.tick()} # ok: same type
-  end
-
-  priv def tick(self) -> Int32 # type-private to Counter
-    self.value + 1
-  end
-end
-```
-
-A public declaration cannot leak a private item through its header. A public function whose parameter or return type names a private type, or a public struct field, enum variant payload, type alias, or protocol function that mentions one, is a compile error. So is a public struct or enum variant whose field default names a private constant or function. Callers outside the package could see the name but never use it, so the compiler rejects the leak at the declaration site.
-
-`@doc` on a private declaration is also a compile error. Private items never appear in generated documentation, so use regular `#` comments instead.
-
----
-
-## Closures and Function Types
-
-### Block Closures
-
-A block closure is `fn params -> body end`. The arrow ends the head, and the body holds one or more statements:
+A block closure is `fn params -> body end`. The arrow ends the head, and the body holds one or more statements.
 
 ```koja
 double: (Int32 -> Int32) = fn x -> x * 2 end
@@ -397,15 +362,15 @@ A parameter with no type takes its type from the place the closure goes, such as
 
 A closure takes the type of its last expression, and each `return` in its body must give that type. A body that ends with a `return` takes the type of its first `return`. A body with no last expression, such as one that ends with an assignment, returns unit.
 
-When the place the closure goes gives a return type, the last expression and each `return` widen into that type, as they do in a function:
+When the place the closure goes gives a return type, the last expression and each `return` widen into that type, as they do in a named function.
 
 ```koja
 adopt: (Cat -> Pet) = fn cat -> cat end
 ```
 
-When that return type is unit, the closure discards the value of its last expression, as a function with no return type does.
+When that return type is unit, the closure discards the value of its last expression, as a named function with no return type does.
 
-A body that ends with a call that never returns, such as `Kernel.panic`, also takes that return type:
+A body that ends with a call that never returns, such as `Kernel.panic`, also takes that return type.
 
 ```koja
 positive: (Int -> Int) = fn n ->
@@ -418,7 +383,7 @@ end
 
 A closure states no return type. To state the type, annotate the binding, as in `double` above, or pass a named function with `&name/arity`.
 
-A function declaration starts with `def`, so `fn` always makes a closure. A function body can start with one:
+A named function starts with `def`, so `fn` always makes a closure. A function body can start with one.
 
 ```koja
 def adder(n: Int) -> (Int -> Int)
@@ -426,15 +391,9 @@ def adder(n: Int) -> (Int -> Int)
 end
 ```
 
-Closure parameters are passed by value, like function parameters:
+#### Short Closures
 
-```koja
-measure = fn (data: String) -> data.length() end
-```
-
-### Short Closures
-
-A short closure is `param -> expr`. It is valid only as a call argument, and the call gives the parameter types:
+A short closure is `param -> expr`. It is valid only as a call argument, and the call gives the parameter types.
 
 ```koja
 option.map(x -> x + 1)
@@ -442,13 +401,13 @@ list.filter(n -> n > 3)
 names.map(name -> name.upcase())
 ```
 
-A closure with more than one parameter puts the parameters in parentheses:
+A closure with more than one parameter puts the parameters in parentheses.
 
 ```koja
 list.reduce(0, (acc, x) -> acc + x)
 ```
 
-A parameter in parentheses can carry a type. Add one when the call does not give the type. The parameters of one list are all typed or all untyped, and `_` can carry a type too:
+A parameter in parentheses can carry a type. Add one when the call does not give the type. The parameters of one list are all typed or all untyped, and `_` can carry a type too.
 
 ```koja
 list.map((x: Int) -> x + 5)
@@ -456,7 +415,7 @@ list.reduce(0, (acc: Int, x: Int) -> acc + x)
 list.reduce(0, (acc: Int, _: Int) -> acc + 1)
 ```
 
-A closure with no parameters writes `()` on the left of the arrow:
+A closure with no parameters writes `()` on the left of the arrow.
 
 ```koja
 Task.async(() -> compute())
@@ -465,7 +424,7 @@ assert Test.crashes(() -> list.get(5).unwrap())
 
 Both positional and named arguments accept the short form, including arguments to generic functions.
 
-Use the block form outside a call argument, or when the closure needs more than one statement. A short closure in any other place is a compile error:
+Use the block form outside a call argument, or when the closure needs more than one statement. A short closure in any other place is a compile error.
 
 ```koja
 double: (Int -> Int) = fn x -> x * 2 end
@@ -473,49 +432,9 @@ double: (Int -> Int) = fn x -> x * 2 end
 hooks = Hooks{each: fn x -> x + 1 end}
 ```
 
-### Errors in a Closure
+#### Capture Semantics
 
-A `try` or a `fail` in a closure belongs to the closure and never reaches the enclosing function. A closure that uses one has an [error channel](#error-handling), and its body reads like the body of a `!` function. The body ends in the plain value, and the closure returns a `Result`:
-
-```koja
-# The type is (String -> Int ! ParseError).
-parse_plus =
-  fn (s: String) ->
-    n = try parse(s)
-    n + offset
-  end
-```
-
-The types of the channel come from the place the closure goes, when that place gives a return type. With no such place, the first `try` or `fail` gives the error type, and each later one must fit it. To fail with more than one type, give the closure a destination that names the union:
-
-```koja
-port_of: (String -> Int ! ConfigError | ParseError) =
-  fn path ->
-    config = try read_config(path)
-    try parse_port(config.port)
-  end
-```
-
-Three shapes are compile errors:
-
-- A `try` or a `fail` in a closure that goes where the function type has no `!`. Handle the error in the body with `rescue`.
-- A second error type in a closure that takes its error type from its body.
-- A body with a channel that ends in a `Result`. End in the plain value, or add `try` to forward the `Result`.
-
-A closure that uses neither `try` nor `fail` has no channel. It returns its last expression as written, so a `Result` there is a value like any other:
-
-```koja
-Command{name: "count", run: fn args -> Result.Ok(args.length()) end}
-issue = try with_retry(3, attempt -> fetch(token, attempt))
-```
-
-An `assert` counts as a `fail` of `Test.Failure`.
-
-Both closure forms follow these rules. A closure that states a return type does not.
-
-### Capture Semantics
-
-Closures capture variables from their enclosing scope by value. Each captured variable is copied into the closure's environment when the closure is created, so later rebinding does not affect the closure's copy:
+Closures capture variables from their enclosing scope by value. Each captured variable is copied into the closure's environment when the closure is created, so later rebinding does not affect the closure's copy.
 
 ```koja
 multiplier = 3
@@ -526,10 +445,10 @@ triple =
   end
 
 multiplier = 10 # does not affect triple
-triple(5).print() # 15
+triple.apply(5).print() # 15
 ```
 
-A captured variable is also a copy inside the closure body. An assignment in the body changes that copy. The outer variable keeps its value, and each call starts from the captured value:
+A captured variable is also a copy inside the closure body. An assignment in the body changes that copy. The outer variable keeps its value, and each call starts from the captured value.
 
 ```koja
 total = 10
@@ -540,28 +459,28 @@ add =
     total
   end
 
-add(2).print() # 12
-add(2).print() # 12
-total.print()  # 10
+add.apply(2).print() # 12
+add.apply(2).print() # 12
+total.print()        # 10
 ```
 
-To change the outer variable, assign the result of the call, as in `total = add(2)`.
+To change the outer variable, assign the result of the call, as in `total = add.apply(2)`.
 
 Captured closures use heap-allocated environment structs.
 
 ### Function Types
 
-A function type has the parameter types, an arrow, and the return type, all inside one pair of parentheses:
+A function type has the parameter types, an arrow, and the return type, all inside one pair of parentheses.
 
 ```koja
-def apply(x: Int32, f: (Int32 -> Int32)) -> Int32
-  f(x)
+def transform(x: Int32, f: (Int32 -> Int32)) -> Int32
+  f.apply(x)
 end
 
-apply(5, (n: Int32) -> n * 2).print()
+transform(5, (n: Int32) -> n * 2).print()
 ```
 
-The parameter types go before the arrow with commas between them:
+The parameter types go before the arrow with commas between them.
 
 - `(Int -> Bool)` takes one parameter.
 - `(Int, String -> Bool)` takes two parameters.
@@ -573,14 +492,18 @@ A `!` after the return type gives the function type an error type, as in a funct
 
 ```koja
 def parse_or_zero(text: String, parse: (String -> Int ! ParseError)) -> Int
-  match parse(text)
+  match parse.apply(text)
     Result.Ok(n) -> n
     Result.Err(_) -> 0
   end
 end
 ```
 
-### Named Functions as Values
+### Function Values
+
+A function value is a function in a variable, a field, or an argument. A closure is a function value from the start, and `&name/arity` makes one from a named function.
+
+#### Named Functions as Values
 
 A named function reference uses `&name/arity`. The arity includes `self`.
 
@@ -593,12 +516,39 @@ f = &double/1 # same package
 g = &Mathlib.square/1 # another package
 h = &Counter.increment/2 # unbound instance function: (Counter, Int -> Counter)
 t = &Point.translate/3 # static method: (Point, Int, Int -> Point)
-apply(5, f).print()
+transform(5, f).print()
 ```
 
 Every named function value uses mandatory `&name/arity`, including a single-arity function. A bare function name is not a function value.
 
 The arity selects one exact overload, including an adapter for default parameters. Generic functions cannot be referenced directly because there is no call site to infer their type arguments. Wrap a generic or adapted call in a closure.
+
+#### Calling a Function Value
+
+`.apply(...)` calls a function value. The value can be in a variable or a field, or it can come from a call.
+
+```koja
+struct Button
+  on_click: (Int -> String)
+end
+
+def add(a: Int) -> (Int -> Int)
+  fn b -> a + b end
+end
+
+inc = fn (x: Int) -> x + 1 end
+answer = fn -> 42 end
+button = Button{on_click: fn count -> "clicked #{count}" end}
+
+inc.apply(1).print()             # 2
+answer.apply().print()           # 42
+button.on_click.apply(5).print() # "clicked 5"
+add(1).apply(2).print()          # 3
+```
+
+`name(...)` always calls a named function, and `value.name(...)` always calls a method. So `inc(1)`, `button.on_click(5)`, and `add(1)(2)` are compile errors.
+
+A variable can share its name with a named function. To call the function where the variable is in scope, write its full name, as in `App.double(4)` for the package `App`.
 
 ---
 
@@ -960,7 +910,7 @@ c = Config{name: "app"} # host and port fill from the defaults
 Config{} # error: `name` has no default
 ```
 
-Default values are limited to side-effect-free expressions: literals (no interpolation), negated numerics, enum variants, binary literals, constants (`LIMIT`, `Duration.ZERO`), named function references (`&name/arity`), and struct, list, map, or set literals of those. The compiler checks each default against the field type at the declaration. A default resolves in its declaring file, so it can name a type through a dotted path (`IO.Reader.Options{}`) or through one of that file's aliases. A public struct's default can name only public items (see [Private Declarations](#private-declarations)).
+Default values are limited to side-effect-free expressions: literals (no interpolation), negated numerics, enum variants, binary literals, constants (`LIMIT`, `Duration.ZERO`), named function references (`&name/arity`), and struct, list, map, or set literals of those. The compiler checks each default against the field type at the declaration. A default resolves in its declaring file, so it can name a type through a dotted path (`IO.Reader.Options{}`) or through one of that file's aliases. A public struct's default can name only public items (see [Visibility](#visibility)).
 
 A field with a function type can default to a named function reference but not a closure literal, which has a body and possible captures.
 
@@ -1516,7 +1466,7 @@ end
 ```
 
 Generic enum unit variants infer from an enclosing expected type. Expected
-types come from annotations, function and closure returns, control-flow
+types come from annotations, function returns, control-flow
 arms, struct fields, variant payloads, generic call returns, and the other
 operand of `==`:
 
@@ -1656,11 +1606,11 @@ Matching only reads the subject. The matched variable can be used inside arms an
 
 ## Error Handling
 
-Recoverable errors are values: a fallible function returns [`Result<T, E>`](#resultt-e). The error channel notation is sugar over that type, not a second mechanism. Bugs are a separate channel entirely: they crash the process (see [Concurrency](#concurrency)) and are never catchable in-process.
+Recoverable errors are values. A fallible function returns [`Result<T, E>`](#resultt-e). The error channel notation is sugar over that type, not a second mechanism. Bugs are a separate channel entirely. They crash the process (see [Concurrency](#concurrency)) and are never catchable in-process.
 
 ### `! E` Signatures
 
-`-> T ! E` declares a function that produces a `T` or fails with an `E`. It is pure notation for `-> Result<T, E>`, and callers see an ordinary `Result`:
+`-> T ! E` declares a function that produces a `T` or fails with an `E`. It is pure notation for `-> Result<T, E>`, and callers see an ordinary `Result`.
 
 ```koja
 def parse_port(raw: String) -> Int ! ParseError
@@ -1670,9 +1620,9 @@ end
 outcome = parse_port("8080") # outcome: Result<Int, ParseError>
 ```
 
-Inside a `!`-spelled function, success values are unwrapped: `return value` and the trailing expression check against `T` and wrap in `Result.Ok` automatically. Writing `Result.Ok(...)` by hand in return position is a compile error pointing at the auto-wrap rule.
+Inside a `!`-spelled function, success values are unwrapped. `return value` and the trailing expression check against `T` and wrap in `Result.Ok` automatically. Writing `Result.Ok(...)` by hand in return position is a compile error pointing at the auto-wrap rule.
 
-A fallible function with no meaningful return value omits the return type, just like its infallible counterpart. A bare `! E` declares a unit success (`Result<(), E>`), and the body returns `Result.Ok(())` when it falls off the end:
+A fallible function with no meaningful return value omits the return type, just like its infallible counterpart. A bare `! E` declares a unit success (`Result<(), E>`), and the body returns `Result.Ok(())` when it falls off the end.
 
 ```koja
 def log_line(message: String) ! WriteError
@@ -1681,6 +1631,20 @@ end
 ```
 
 The `!` spelling is opt-in per declaration. A function declared `-> Result<T, E>` keeps its explicit `Result.Ok` / `Result.Err` returns and compiles exactly as before.
+
+### `try`
+
+`try expr` unwraps a `Result`. An `Ok` value flows through, and an `Err` propagates out of the enclosing function.
+
+```koja
+def load(path: String) -> Server ! ConfigError
+  config = try read_config(path)
+  port = try parse_port(config.port) # error type must fit the declared `E`
+  Server{config: config, port: port}
+end
+```
+
+The subject must produce a `Result`, and the enclosing function must declare an error type for the propagated error to fit into, under either spelling. A `try` in a closure propagates out of the closure (see [Errors in a Closure](#errors-in-a-closure)). For an `Option`, name the error first, as in `try option.or_err(error)`.
 
 ### `fail`
 
@@ -1692,46 +1656,6 @@ def read_config(path: String) -> Config ! ConfigError
     fail ConfigError.Missing(path)
   end
   # ...
-end
-```
-
-### `try`
-
-`try expr` unwraps a `Result`: an `Ok` value flows through, an `Err` propagates out of the enclosing function.
-
-```koja
-def load(path: String) -> Server ! ConfigError
-  config = try read_config(path)
-  port = try parse_port(config.port) # error type must fit the declared `E`
-  Server{config: config, port: port}
-end
-```
-
-The subject must produce a `Result`, and the enclosing function must declare an error type for the propagated error to fit into, under either spelling. A `try` in a closure propagates out of the closure (see [Errors in a Closure](#errors-in-a-closure)). For an `Option`, name the error first: `try option.or_err(error)`.
-
-### Error Unions
-
-Errors compose with ordinary [union types](#union-types). A function calling into two error domains declares the union, and each propagated or failed error widens into it without conversion ceremony:
-
-```koja
-def fetch_user(id: Int)
-  -> User ! HTTP.Error | Net.Socket.Error | IO.Error | Net.TLSError | ParseError
-
-  response = try HTTP.get(user_url(id)) # the four client errors widen
-  try parse_user(response.body) # ParseError widens
-end
-```
-
-A `type` alias names a recurring union: `type AppError = HTTP.Error | ParseError`. Callers match on the union member to route errors (see [Union Types](#union-types)).
-
-A variant pattern inside `Result.Err` routes on one error of the union, and a typed binding takes the rest of a member:
-
-```koja
-match fetch_user(id)
-  Result.Ok(user) -> show(user)
-  Result.Err(ParseError.Empty) -> retry(id)
-  Result.Err(parse_error: ParseError) -> report(parse_error)
-  Result.Err(_) -> offline()
 end
 ```
 
@@ -1768,6 +1692,72 @@ end
 ```
 
 `rescue` works on any `Result` regardless of the enclosing function's spelling. It binds looser than any operator, so the whole chain to its left is the subject. Parentheses let the expression go on after `end`, as in `(lookup(id) rescue _ -> default_user() end).name`. Use `_` to ignore the error.
+
+### Error Unions
+
+Errors compose with ordinary [union types](#union-types). A function calling into two error domains declares the union, and each propagated or failed error widens into it without conversion ceremony.
+
+```koja
+def fetch_user(id: Int)
+  -> User ! HTTP.Error | Net.Socket.Error | IO.Error | Net.TLSError | ParseError
+
+  response = try HTTP.get(user_url(id)) # the four client errors widen
+  try parse_user(response.body) # ParseError widens
+end
+```
+
+A `type` alias names a recurring union, as in `type AppError = HTTP.Error | ParseError`. Callers match on the union member to route errors (see [Union Types](#union-types)).
+
+A variant pattern inside `Result.Err` routes on one error of the union, and a typed binding takes the rest of a member.
+
+```koja
+match fetch_user(id)
+  Result.Ok(user) -> show(user)
+  Result.Err(ParseError.Empty) -> retry(id)
+  Result.Err(parse_error: ParseError) -> report(parse_error)
+  Result.Err(_) -> offline()
+end
+```
+
+### Errors in a Closure
+
+A `try` or a `fail` in a closure belongs to the closure and never reaches the enclosing function. A closure that uses one has an error channel, and its body reads like the body of a `!`-spelled function. The body ends in the plain value, and the closure returns a `Result`.
+
+```koja
+# The type is (String -> Int ! ParseError).
+parse_plus =
+  fn (s: String) ->
+    n = try parse(s)
+    n + offset
+  end
+```
+
+The types of the channel come from the place the closure goes, when that place gives a return type. With no such place, the first `try` or `fail` gives the error type, and each later one must fit it. To fail with more than one type, give the closure a destination that names the union.
+
+```koja
+port_of: (String -> Int ! ConfigError | ParseError) =
+  fn path ->
+    config = try read_config(path)
+    try parse_port(config.port)
+  end
+```
+
+Three shapes are compile errors.
+
+- A `try` or a `fail` in a closure that goes where the function type has no `!`. Handle the error in the body with `rescue`.
+- A second error type in a closure that takes its error type from its body.
+- A body with a channel that ends in a `Result`. End in the plain value, or add `try` to forward the `Result`.
+
+A closure that uses neither `try` nor `fail` has no channel. It returns its last expression as written, so a `Result` there is a value like any other.
+
+```koja
+Command{name: "count", run: fn args -> Result.Ok(args.length()) end}
+issue = try with_retry(3, attempt -> fetch(token, attempt))
+```
+
+An `assert` counts as a `fail` of `Test.Failure`.
+
+Both closure forms follow these rules.
 
 ### Combinators
 
@@ -1978,17 +1968,43 @@ IO.puts(Koja.version())                        # 0.21.4
 
 ### Visibility
 
-Access control is at the declaration level (`priv`), not the file level:
+Access control is at the declaration level (`priv`), not the file level.
 
 - A top-level `priv` declaration (`def`, `struct`, `enum`, `const`, `type`,
-  `protocol`) is **package-private**: usable from any file in the same
-  package, rejected from other packages.
+  `protocol`) is **package-private**. It is usable from any file in the same
+  package and rejected from other packages.
 - `priv def` declared inside a `struct`, `enum`, `extend`, or `impl` body
-  is **type-private**: callable from any other function on the same target
+  is **type-private**. It is callable from any other function on the same target
   type (across the decl block and any `extend` or `impl Protocol for Type`
-  block on that type), rejected everywhere else.
+  block on that type) and rejected everywhere else.
 
-See [Private Declarations](#private-declarations) for examples.
+```koja
+priv def helper(x: Int32) -> Int32 # package-private
+  x * 2
+end
+
+priv const RETRY_LIMIT: Int32 = 3 # package-private
+
+priv struct Bucket # package-private
+  count: Int32
+end
+
+struct Counter
+  value: Int32
+
+  def increment(self) -> Counter
+    Counter{value: self.tick()} # ok: same type
+  end
+
+  priv def tick(self) -> Int32 # type-private to Counter
+    self.value + 1
+  end
+end
+```
+
+A public declaration cannot leak a private item through its header. A public function whose parameter or return type names a private type, or a public struct field, enum variant payload, type alias, or protocol function that mentions one, is a compile error. So is a public struct or enum variant whose field default names a private constant or function. Callers outside the package could see the name but never use it, so the compiler rejects the leak at the declaration site.
+
+`@doc` on a private declaration is also a compile error. Private items never appear in generated documentation, so use regular `#` comments instead.
 
 ### Aliases
 
@@ -3584,7 +3600,7 @@ end
 
 Powers the `==` and `!=` operators. Every Koja type implements it. Primitives compare by value, collections compare element-wise, and structs and enums compare field by field through the derived implementation unless the type writes its own `equals?`.
 
-Two function values are equal when they come from the same function or closure expression and their captured values are equal. `&f/1 == &f/1` is `true`, and two closures created by the same `fn` expression compare their captures with `==`. Two closure expressions at different source locations are never equal, even when their text is identical, since the compiler never merges distinct expressions.
+Two function values are equal when they come from the same named function or closure expression and their captured values are equal. `&f/1 == &f/1` is `true`, and two closures created by the same `fn` expression compare their captures with `==`. Two closure expressions at different source locations are never equal, even when their text is identical, since the compiler never merges distinct expressions.
 
 ```koja
 def make_adder(n: Int) -> (Int -> Int)

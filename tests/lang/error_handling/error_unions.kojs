@@ -73,7 +73,7 @@ def via_closure(n: Int) -> Int ! NetError
       m * 2
     end
 
-  try doubled(n)
+  try doubled.apply(n)
 end
 
 small = via_closure(3) rescue _ -> 0 end
@@ -92,7 +92,7 @@ def limit(m: Int) -> Int ! NetError
 end
 
 def or_default(n: Int, f: (Int -> Int ! NetError)) -> Int
-  f(n) rescue _ -> -1 end
+  f.apply(n) rescue _ -> -1 end
 end
 
 def twice(n: Int) -> Int
@@ -130,8 +130,8 @@ both: (Bool -> Int ! AppError) =
     try digit(body)
   end
 
-IO.puts(route(both(true)))
-IO.puts(route(both(false)))
+IO.puts(route(both.apply(true)))
+IO.puts(route(both.apply(false)))
 
 # With no destination, the body gives the channel.
 halve =
@@ -143,8 +143,8 @@ halve =
     m / 2
   end
 
-even = halve(8) rescue _ -> -1 end
-odd = halve(7) rescue _ -> -1 end
+even = halve.apply(8) rescue _ -> -1 end
+odd = halve.apply(7) rescue _ -> -1 end
 IO.puts("halve = #{even}, #{odd}")
 
 # The success value can be unit.
@@ -168,12 +168,12 @@ def outcome(result: Result<(), NetError>) -> String
   end
 end
 
-IO.puts("guard = #{outcome(guard(3))}, #{outcome(guard(30))}")
-IO.puts("note = #{outcome(note(3))}, #{outcome(note(30))}")
+IO.puts("guard = #{outcome(guard.apply(3))}, #{outcome(guard.apply(30))}")
+IO.puts("note = #{outcome(note.apply(3))}, #{outcome(note.apply(30))}")
 
 # A generic destination takes both types from the body.
 def attempt<T, E>(n: Int, f: (Int -> T ! E)) -> T ! E
-  try f(n)
+  try f.apply(n)
 end
 
 label =

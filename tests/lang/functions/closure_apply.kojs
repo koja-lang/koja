@@ -1,0 +1,85 @@
+# `.apply(...)` calls a closure, wherever the closure comes from.
+
+type Handler = (Int -> Int)
+
+struct Button
+  label: String
+  on_click: (Int -> String)
+
+  def press(self, count: Int) -> String
+    self.on_click.apply(count)
+  end
+end
+
+struct Hooks
+  run: (Int, Int -> Int)
+
+  def run(self, x: Int) -> Int
+    x
+  end
+end
+
+def add(a: Int) -> (Int -> Int)
+  fn b -> a + b end
+end
+
+def greeter(greeting: String) -> (String -> String)
+  fn name -> "#{greeting}, #{name}" end
+end
+
+def make_button(label: String) -> Button
+  Button{label: label, on_click: fn count -> "#{label} #{count}" end}
+end
+
+def run_handler(handler: Handler) -> Int
+  handler.apply(1) + handler.apply(2)
+end
+
+# A local, with one parameter and with none.
+inc = fn (x: Int) -> x + 1 end
+
+inc.apply(1).print()
+
+answer = fn -> 42 end
+
+answer.apply().print()
+
+# A closure in a field takes `.apply`.
+button = make_button("Save")
+button.on_click.apply(5).print()
+button.press(6).print()
+make_button("Temporary").on_click.apply(7).print()
+
+# A method and a field can share a name.
+hooks = Hooks{run: fn (x, y) -> x * y end}
+hooks.run(9).print()
+hooks.run.apply(3, 4).print()
+
+# A closure from a call, with a heap value in its capture.
+add(1).apply(2).print()
+greeter("hello").apply("koja").print()
+
+# A full closure.
+(fn (x: Int) -> x * 3 end).apply(4).print()
+
+# An alias for a function type.
+run_handler((x: Int) -> x * 10).print()
+
+# A temporary closure in each pass of a loop.
+total = 0
+
+for n in [1, 2, 3]
+  total = total + add(n).apply(n)
+  greeter("pass").apply("#{n}").print()
+end
+
+total.print()
+
+# A local that shares its name with a function.
+shift = fn (x: Int) -> x + 100 end
+
+def shift(x: Int) -> Int
+  x - 100
+end
+
+shift.apply(1).print()

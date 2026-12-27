@@ -45,8 +45,8 @@ fn calls_default_adapter_through_named_reference() {
           left + right
         end
 
-        apply = &add/1
-        apply(3)
+        increment = &add/1
+        increment.apply(3)
         ",
     );
     assert_eq!(value, Value::Int(7));

@@ -25,7 +25,7 @@ struct SpecProcess: Process<SpecProcess, (), ()>
   end
 
   def run(self) -> Process.StopReason
-    result = self.body()
+    result = self.body.apply()
     self.runner.cast(SpecDone{result: result})
     Process.StopReason.Normal
   end

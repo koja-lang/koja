@@ -20,7 +20,7 @@ fn captureless_block_closure_invokes_through_local_call() {
         f = fn (x: Int) ->
           x + 1
         end
-        f(41)
+        f.apply(41)
         ";
     assert_eq!(evaluate(&dedent(source)).unwrap(), Value::Int(42));
 }
@@ -32,7 +32,7 @@ fn block_closure_with_int_capture_reads_through_load_capture() {
         f = fn (x: Int) ->
           x + y
         end
-        f(5)
+        f.apply(5)
         ";
     assert_eq!(evaluate(&dedent(source)).unwrap(), Value::Int(15));
 }
@@ -45,7 +45,7 @@ fn closure_capturing_two_locals_indexes_env_in_declaration_order() {
         f = fn (x: Int) ->
           a + b + x
         end
-        f(3)
+        f.apply(3)
         ";
     assert_eq!(evaluate(&dedent(source)).unwrap(), Value::Int(123));
 }
@@ -57,7 +57,7 @@ fn closure_invoked_twice_reuses_environment() {
         f = fn (x: Int) ->
           x + y
         end
-        f(1) + f(2)
+        f.apply(1) + f.apply(2)
         ";
     assert_eq!(evaluate(&dedent(source)).unwrap(), Value::Int(17));
 }
@@ -78,7 +78,7 @@ fn heap_typed_capture_routes_through_env_and_runs_inside_body() {
         f = fn (n: Int) ->
           length(s) + n
         end
-        f(10)
+        f.apply(10)
         ";
     assert_eq!(evaluate(&dedent(source)).unwrap(), Value::Int(13));
 }
@@ -99,8 +99,8 @@ fn heap_capture_is_independent_and_survives_repeated_invocation() {
         f = fn (n: Int) ->
           length(s) + n
         end
-        a = f(1)
-        b = f(2)
+        a = f.apply(1)
+        b = f.apply(2)
         a + b + length(s)
         ";
     assert_eq!(evaluate(&dedent(source)).unwrap(), Value::Int(18));
@@ -114,7 +114,7 @@ fn fn_as_value_adapter_dispatches_through_make_closure() {
         end
 
         def apply(f: (Int, Int -> Int), x: Int, y: Int) -> Int
-          f(x, y)
+          f.apply(x, y)
         end
 
         apply(&add/2, 40, 2)
@@ -126,7 +126,7 @@ fn fn_as_value_adapter_dispatches_through_make_closure() {
 fn higher_order_function_invokes_user_closure_through_param_slot() {
     let source = "
         def apply(f: (Int -> Int), x: Int) -> Int
-          f(x)
+          f.apply(x)
         end
 
         y = 10
@@ -142,7 +142,7 @@ fn higher_order_function_invokes_user_closure_through_param_slot() {
 fn short_closure_form_runs_with_capture() {
     let source = "
         def apply(f: (Int -> Int), x: Int) -> Int
-          f(x)
+          f.apply(x)
         end
 
         y = 3
@@ -160,7 +160,7 @@ fn cross_package_function_value_invokes_through_local() {
         ";
     let script = "
         f = &Dep.double/1
-        f(21)
+        f.apply(21)
         ";
     let value = common::evaluate_script_with_dep("Dep", &dedent(dep), &dedent(script))
         .expect("cross-package function value should evaluate");

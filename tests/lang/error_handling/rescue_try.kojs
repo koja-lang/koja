@@ -88,8 +88,8 @@ next_digit =
     n + 1
   end
 
-IO.puts("next_digit = #{next_digit("1")}")
-IO.puts("next_digit = #{next_digit("x")}")
+IO.puts("next_digit = #{next_digit.apply("1")}")
+IO.puts("next_digit = #{next_digit.apply("x")}")
 
 # `break` in a handler leaves the nearest loop.
 def sum_digits(items: List<String>) -> Int

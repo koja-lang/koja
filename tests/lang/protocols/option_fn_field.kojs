@@ -7,7 +7,7 @@ struct Holder
 
   def fire(self, n: Int) -> Int
     match self.hook
-      Option.Some(observe) -> observe(n)
+      Option.Some(observe) -> observe.apply(n)
       Option.None -> 0
     end
   end
@@ -37,13 +37,13 @@ idle.fire(21).print()
 armed.print()
 
 registry = Registry{hooks: [&doubler/1, &succ/1]}
-registry.hooks.map(hook -> hook(10)).print()
+registry.hooks.map(hook -> hook.apply(10)).print()
 registry.print()
 
 event = Event.Hook(&doubler/1)
 
 match event
-  Event.Hook(hook) -> hook(4).print()
+  Event.Hook(hook) -> hook.apply(4).print()
   Event.Nothing -> 0.print()
 end
 

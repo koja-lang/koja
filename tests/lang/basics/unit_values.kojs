@@ -74,7 +74,7 @@ m.has?("k").print()
 # Closure with a unit param.
 f = fn (u: ()) -> 9 end
 
-f(()).print()
+f.apply(()).print()
 
 # Generic identity pinned to unit. The monomorphized fn returns
 # void under LLVM, so its result must still bind and flow onward.

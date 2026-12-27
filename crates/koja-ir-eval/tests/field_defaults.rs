@@ -119,8 +119,8 @@ fn function_reference_default_evaluates() {
 
         plain = Config{}
         loud = Config{error_response: &loud_error/2}
-        a = plain.error_response(500, \"boom\")
-        b = loud.error_response(500, \"boom\")
+        a = plain.error_response.apply(500, \"boom\")
+        b = loud.error_response.apply(500, \"boom\")
         \"#{a} / #{b}\"
         ";
 
@@ -141,7 +141,7 @@ fn cross_package_function_reference_default_evaluates_declaring_package_function
         ";
     let script = "
         c = Dep.Config{}
-        c.error_response(404, \"missing\")
+        c.error_response.apply(404, \"missing\")
         ";
 
     let value = common::evaluate_script_with_dep("Dep", &dedent(dep), &dedent(script))

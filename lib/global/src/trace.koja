@@ -328,7 +328,7 @@ struct Trace
     saved = Process.context()
 
     if not saved.sampled?()
-      return work(Trace.Span.NOOP)
+      return work.apply(Trace.Span.NOOP)
     end
 
     run(name, kind, saved, child_of(saved), parent_span_id(saved.span), work)
@@ -363,7 +363,7 @@ struct Trace
 
     if not context.sampled?()
       TraceRuntime.install(context)
-      value = work(Trace.Span.NOOP)
+      value = work.apply(Trace.Span.NOOP)
       TraceRuntime.install(saved)
       return value
     end
@@ -383,7 +383,7 @@ struct Trace
       },
     )
     TraceRuntime.install(context)
-    value = work(Trace.Span{handle: handle})
+    value = work.apply(Trace.Span{handle: handle})
     TraceRuntime.install(saved)
     record = TraceRuntime.span_close(handle)
     record.ended_at = Timestamp.now()

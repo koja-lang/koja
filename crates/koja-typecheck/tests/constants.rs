@@ -699,7 +699,7 @@ fn function_value_readable_cross_package() {
     check_lib_and_app(
         "
         f = &Lib.helper/0
-        result: Int = f()
+        result: Int = f.apply()
         result.print()
         ",
     )

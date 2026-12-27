@@ -12,8 +12,8 @@ add =
     total
   end
 
-add(2).print()
-add(2).print()
+add.apply(2).print()
+add.apply(2).print()
 total.print()
 
 # compound assignment
@@ -26,8 +26,8 @@ bump =
     count
   end
 
-bump(2).print()
-bump(5).print()
+bump.apply(2).print()
+bump.apply(5).print()
 count.print()
 
 # assignment on one path of an if
@@ -43,8 +43,8 @@ pick =
     s
   end
 
-pick(true).print()
-pick(false).print()
+pick.apply(true).print()
+pick.apply(false).print()
 s.print()
 
 limit = 10
@@ -58,8 +58,8 @@ pick_int =
     limit
   end
 
-pick_int(true).print()
-pick_int(false).print()
+pick_int.apply(true).print()
+pick_int.apply(false).print()
 limit.print()
 
 xs = [1, 2, 3]
@@ -73,8 +73,8 @@ pick_list =
     xs.length()
   end
 
-pick_list(true).print()
-pick_list(false).print()
+pick_list.apply(true).print()
+pick_list.apply(false).print()
 xs.length().print()
 
 # assignment in a while loop that can run zero times
@@ -93,8 +93,8 @@ climb =
     level
   end
 
-climb(0).print()
-climb(3).print()
+climb.apply(0).print()
+climb.apply(3).print()
 level.print()
 
 # assignment in a for loop
@@ -110,8 +110,8 @@ add_all =
     sum
   end
 
-add_all([1, 2, 3]).print()
-add_all([]).print()
+add_all.apply([1, 2, 3]).print()
+add_all.apply([]).print()
 sum.print()
 
 # assignment in a match arm
@@ -128,8 +128,8 @@ choose =
     best
   end
 
-choose(Option.Some("x")).print()
-choose(Option.None).print()
+choose.apply(Option.Some("x")).print()
+choose.apply(Option.None).print()
 best.print()
 
 # destructuring assignment
@@ -143,8 +143,8 @@ swap =
     a * 10 + b
   end
 
-swap().print()
-swap().print()
+swap.apply().print()
+swap.apply().print()
 (a * 10 + b).print()
 
 # field write on a captured struct
@@ -164,8 +164,8 @@ rescale =
     "#{config.scale} #{config.name}"
   end
 
-rescale().print()
-rescale().print()
+rescale.apply().print()
+rescale.apply().print()
 "#{config.scale} #{config.name}".print()
 
 # nested closure
@@ -180,10 +180,10 @@ outer =
         x
       end
 
-    inner() + x
+    inner.apply() + x
   end
 
-outer().print()
+outer.apply().print()
 x.print()
 
 # the outer closure assigns after it makes the inner closure
@@ -195,10 +195,10 @@ late =
     read = fn -> y end
 
     y = 50
-    read() + y
+    read.apply() + y
   end
 
-late().print()
+late.apply().print()
 y.print()
 
 # inside a named function
@@ -215,7 +215,7 @@ def in_function(flag: Bool) -> String
       word
     end
 
-  f() <> "/" <> word
+  f.apply() <> "/" <> word
 end
 
 in_function(true).print()
@@ -231,7 +231,7 @@ first =
     z
   end
 
-first().print()
+first.apply().print()
 z.print()
 
 # assignment with no read
@@ -244,7 +244,7 @@ only_write =
     1
   end
 
-only_write().print()
+only_write.apply().print()
 w.print()
 
 # a captured closure that the body replaces
@@ -257,12 +257,12 @@ run =
       op = fn (m: Int) -> m * 2 end
     end
 
-    op(n)
+    op.apply(n)
   end
 
-run(3).print()
-run(20).print()
-op(3).print()
+run.apply(3).print()
+run.apply(20).print()
+op.apply(3).print()
 
 # an early return after an assignment to a heap capture
 
@@ -280,6 +280,6 @@ append =
     log
   end
 
-append("b").print()
-append("stop").print()
+append.apply("b").print()
+append.apply("stop").print()
 log.print()

@@ -153,7 +153,7 @@ enum NetError
 end
 
 def run<T>(n: Int, f: (Int -> Result<T, NetError>)) -> Result<T, NetError>
-  f(n)
+  f.apply(n)
 end
 
 def wrap<T>(r: Result<T, String>) -> Result<T, String>
@@ -169,7 +169,7 @@ end
 
 # A closure in a field of a generic struct.
 plain = Config{create: fn -> Result.Ok(7) end, size: 1}
-describe(plain.create()).print()
+describe(plain.create.apply()).print()
 
 # The arms of a `match` fill each other under the same field type.
 flag = false
@@ -181,7 +181,7 @@ branching = Config{size: 1, create: fn ->
     end
   end}
 
-describe(branching.create()).print()
+describe(branching.create.apply()).print()
 
 # A closure argument of a generic function.
 match run(2, x -> Result.Ok(x * 2))

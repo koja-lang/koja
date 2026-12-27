@@ -35,7 +35,7 @@ fn closure_body_declares_env_pointer_param() {
         f = fn (x: Int) ->
           x + y
         end
-        f(5)
+        f.apply(5)
         ";
     let script = lower(&dedent(source));
     let ir_text = emit_script_llvm_ir(&script, APP_NAME).expect("emit_script_llvm_ir");
@@ -52,7 +52,7 @@ fn make_closure_with_capture_mallocs_and_stores_into_env() {
         f = fn (x: Int) ->
           x + y
         end
-        f(5)
+        f.apply(5)
         ";
     let script = lower(&dedent(source));
     let ir_text = emit_script_llvm_ir(&script, APP_NAME).expect("emit_script_llvm_ir");
@@ -71,7 +71,7 @@ fn call_closure_dispatches_indirectly_with_env_first() {
         f = fn (x: Int) ->
           x + y
         end
-        f(5)
+        f.apply(5)
         ";
     let script = lower(&dedent(source));
     let ir_text = emit_script_llvm_ir(&script, APP_NAME).expect("emit_script_llvm_ir");
@@ -91,7 +91,7 @@ fn load_capture_indexes_through_env_struct() {
         f = fn (x: Int) ->
           x + y
         end
-        f(5)
+        f.apply(5)
         ";
     let script = lower(&dedent(source));
     let ir_text = emit_script_llvm_ir(&script, APP_NAME).expect("emit_script_llvm_ir");
@@ -109,7 +109,7 @@ fn fn_as_value_wrapper_emits_make_closure_with_static_env() {
         end
 
         def apply(f: (Int, Int -> Int), x: Int, y: Int) -> Int
-          f(x, y)
+          f.apply(x, y)
         end
 
         apply(&add/2, 1, 2)
@@ -167,7 +167,7 @@ fn heap_capture_closure_emits_drop_env_glue_and_rc_dec_teardown() {
         f = fn (x: Int) ->
           x + greeting.length()
         end
-        f(5)
+        f.apply(5)
         ";
     let script = lower(&dedent(source));
     let ir_text = emit_script_llvm_ir(&script, APP_NAME).expect("emit_script_llvm_ir");
@@ -189,7 +189,7 @@ fn closure_body_loads_user_param_from_alloca_after_env() {
         f = fn (x: Int) ->
           x + 1
         end
-        f(41)
+        f.apply(41)
         ";
     let script = lower(&dedent(source));
     let ir_text = emit_script_llvm_ir(&script, APP_NAME).expect("emit_script_llvm_ir");

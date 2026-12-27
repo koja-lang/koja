@@ -1219,7 +1219,7 @@ fn generic_struct_nested_in_generic_struct_resolves_through_typeparam_args() {
 }
 
 #[test]
-fn instance_method_call_on_fn_field_rewrites_to_field_access_call() {
+fn apply_on_a_closure_field_rewrites_to_a_call_of_the_field() {
     let source = "
         struct Task
           work: (-> Int)
@@ -1228,7 +1228,7 @@ fn instance_method_call_on_fn_field_rewrites_to_field_access_call() {
           t = Task{work: fn () ->
             7
           end}
-          t.work()
+          t.work.apply()
         ";
 
     let checked = typecheck(&dedent(source));
@@ -1249,7 +1249,7 @@ fn instance_method_call_on_fn_field_rewrites_to_field_access_call() {
 }
 
 #[test]
-fn instance_method_call_on_fn_field_with_args_validates_signature() {
+fn apply_on_a_closure_field_takes_the_arguments_of_the_closure() {
     let source = "
         struct Adder
           add: (Int, Int -> Int)
@@ -1258,7 +1258,7 @@ fn instance_method_call_on_fn_field_with_args_validates_signature() {
           a = Adder{add: fn (x: Int, y: Int) ->
             x + y
           end}
-          a.add(2, 3)
+          a.add.apply(2, 3)
         ";
 
     let checked = typecheck(&dedent(source));
@@ -1273,7 +1273,7 @@ fn instance_method_call_on_fn_field_with_args_validates_signature() {
 }
 
 #[test]
-fn instance_method_call_on_fn_field_arg_type_mismatch_diagnoses() {
+fn apply_on_a_closure_field_checks_the_argument_type() {
     let source = "
         struct Task
           work: (Int -> Int)
@@ -1282,7 +1282,7 @@ fn instance_method_call_on_fn_field_arg_type_mismatch_diagnoses() {
           t = Task{work: fn (x: Int) ->
             x
           end}
-          t.work(true)
+          t.work.apply(true)
         ";
 
     assert_script_fails_with(source, &["expects `Int`", "got `Bool`"]);

@@ -41,7 +41,7 @@ extend List<T>
     result = true
 
     for item in self
-      if not f(item)
+      if not f.apply(item)
         result = false
       end
     end
@@ -56,7 +56,7 @@ extend List<T>
     result = false
 
     for item in self
-      if f(item)
+      if f.apply(item)
         result = true
       end
     end
@@ -90,7 +90,7 @@ extend List<T>
     result: List<T> = List.new()
 
     for item in self
-      if f(item)
+      if f.apply(item)
         result = result.append(item)
       end
     end
@@ -103,7 +103,7 @@ extend List<T>
   """
   def find(self, f: (T -> Bool)) -> Option<T>
     for item in self
-      if f(item)
+      if f.apply(item)
         return Option.Some(item)
       end
     end
@@ -133,7 +133,7 @@ extend List<T>
     result: List<U> = List.new()
 
     for item in self
-      result = result.append(f(item))
+      result = result.append(f.apply(item))
     end
 
     result
@@ -160,7 +160,7 @@ extend List<T>
     acc = initial
 
     for item in self
-      acc = f(acc, item)
+      acc = f.apply(acc, item)
     end
 
     acc

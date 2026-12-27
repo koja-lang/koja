@@ -2,31 +2,31 @@
 
 double = fn (x: Int) -> x * 2 end
 
-double(5).print()
+double.apply(5).print()
 
 add = fn (a: Int, b: Int) -> a + b end
 
-add(3, 7).print()
+add.apply(3, 7).print()
 
 # capture
 
 def apply(x: Int, f: (Int -> Int)) -> Int
-  f(x)
+  f.apply(x)
 end
 
 multiplier = 3
 
 triple = fn (x: Int) -> x * multiplier end
 
-triple(4).print()
-triple(10).print()
+triple.apply(4).print()
+triple.apply(10).print()
 
 offset = 100
 scale = 2
 
 transform = fn (x: Int) -> x * scale + offset end
 
-transform(5).print()
+transform.apply(5).print()
 
 apply(7, (n: Int) -> n + offset).print()
 
@@ -41,8 +41,8 @@ nums = nums.append(30)
 
 measure = fn (n: Int) -> n + prefix.length() + nums.length() end
 
-measure(1).print()
-measure(2).print()
+measure.apply(1).print()
+measure.apply(2).print()
 apply(3, (n: Int) -> n + prefix.length()).print()
 
 prefix.length().print()
@@ -59,7 +59,7 @@ c = Config{scale: 3, offset: 100}
 
 config_transform = fn (x: Int) -> x * c.scale + c.offset end
 
-config_transform(5).print()
+config_transform.apply(5).print()
 apply(10, config_transform).print()
 
 # closure_struct_param
@@ -69,7 +69,7 @@ struct Packet
 end
 
 def consume(p: Packet, handler: (Packet -> String)) -> String
-  handler(p)
+  handler.apply(p)
 end
 
 p = Packet{data: "hello"}
@@ -93,7 +93,7 @@ struct Wrapper<T>
 end
 
 def apply_flipped(f: (Int -> Int), x: Int) -> Int
-  f(x)
+  f.apply(x)
 end
 
 twice = fn (n: Int) -> n * 2 end

@@ -42,13 +42,13 @@ end
 # Run `body` once to absorb any one-time lazy init, then loop it and
 # assert the live-block count is unchanged across the loop.
 def check(label: String, body: (-> Unit))
-  body()
+  body.apply()
   start = Rt.koja_rt_live_blocks()
 
   i = 0
 
   loop
-    body()
+    body.apply()
     i += 1
 
     if i >= 500

@@ -60,12 +60,12 @@ def greet(name: String) -> String
 end
 
 def apply(x: Int, f: (Int -> Int)) -> Int
-  f(x)
+  f.apply(x)
 end
 
 # assign a function to a variable and call it
 f = &double/1
-f(5).print()
+f.apply(5).print()
 
 # pass a named function reference as an argument
 apply(10, &double/1).print()
@@ -80,4 +80,4 @@ end
 
 # named function reference returning String
 g = &greet/1
-g("world").print()
+g.apply("world").print()
