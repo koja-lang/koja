@@ -41,7 +41,7 @@ pub(super) fn seal_expr(expr: &Expr, mode: SealMode) {
             args,
             type_args,
         } => {
-            seal_call_callee(callee);
+            seal_call_callee(callee, mode);
             for arg in args {
                 seal_expr(&arg.value, mode);
             }
@@ -342,39 +342,36 @@ fn seal_closure_params(params: &[ClosureParam], outer: &Expr) {
     }
 }
 
-/// Seal the callee of a `Call`. Two shapes are accepted:
-/// - Bare `Ident { Global(_) | Local(_) }`: the outer
-///   `Expr.resolution` stays `Unresolved` (resolve carve-out for
-///   "function names are not values").
-/// - `FieldAccess` with a fn-typed `Expr.resolution`: produced by
-///   the field-as-callable rewrite in `resolve_method_call_expr`.
-fn seal_call_callee(callee: &Expr) {
-    match &callee.kind {
-        ExprKind::Ident { name, resolution } => {
-            if matches!(resolution, Resolution::Unresolved) {
-                seal_panic(
-                    &format!("callee `{name}` has Unresolved resolution after typecheck"),
-                    callee.span,
-                );
-            }
+/// Seal the callee of a `Call`. A bare `Ident` names a function or a
+/// local. The outer `Expr.resolution` of a function name stays
+/// `Unresolved`, because function names are not values. Any other
+/// callee is a closure value that `value.apply(args)` calls, so its
+/// type is a function type or an alias of one.
+fn seal_call_callee(callee: &Expr, mode: SealMode) {
+    if let ExprKind::Ident { name, resolution } = &callee.kind {
+        if matches!(resolution, Resolution::Unresolved) {
+            seal_panic(
+                &format!("callee `{name}` has Unresolved resolution after typecheck"),
+                callee.span,
+            );
         }
-        ExprKind::FieldAccess { .. } => {
-            if !matches!(
-                callee.resolution,
-                ResolvedType::Anonymous(AnonymousKind::Function { .. }),
-            ) {
-                seal_panic(
-                    "field-access callee passed typecheck without a fn-typed resolution",
-                    callee.span,
-                );
+        return;
+    }
+    if !matches!(
+        callee.resolution,
+        ResolvedType::Anonymous(AnonymousKind::Function { .. })
+            | ResolvedType::Named {
+                resolution: Resolution::Global(_),
+                ..
             }
-        }
-        other => seal_panic(
+    ) {
+        seal_panic(
             &format!(
-                "call site has a non-identifier callee `{}` that passed typecheck",
-                expr_kind_label(other),
+                "callee `{}` passed typecheck without a function type",
+                expr_kind_label(&callee.kind),
             ),
             callee.span,
-        ),
+        );
     }
+    seal_expr(callee, mode);
 }

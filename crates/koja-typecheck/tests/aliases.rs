@@ -473,13 +473,26 @@ fn alias_function_shadowing_same_package_function_is_error() {
 }
 
 #[test]
-fn local_binding_wins_over_function_alias() {
+fn apply_calls_the_local_that_shares_a_name_with_a_function_alias() {
     assert_with_lib_ok(
+        "
+        alias Lib.greet
+        def run(greet: (String -> String)) -> String
+          greet.apply(\"a\")
+        end
+        ",
+    );
+}
+
+#[test]
+fn local_closure_and_function_alias_of_the_same_name_clash() {
+    assert_with_lib_fails(
         "
         alias Lib.greet
         def run(greet: (String -> String)) -> String
           greet(\"a\")
         end
         ",
+        &["`greet(_)` can mean the local closure or the function `Lib.greet`"],
     );
 }

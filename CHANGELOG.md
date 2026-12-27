@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `rescue` handler can be a block. A handler that starts on the line after the arrow holds statements and runs to `end`, so it can release a resource before it fails.
 - A `rescue` handler can leave with `return` or `break`, as in `rescue _ -> return false end`. A `return` or a `fail` leaves the function that holds the handler.
 - An arm of an `if`, `cond`, `match`, or `receive` that gives a value can end in `break`. The other arms set the type.
+- `.apply(...)` calls any closure. `inc.apply(1)` is the same call as `inc(1)`, and `answer.apply()` is the same call as `answer()`. A closure that a call returns can be called in place, as in `add(1).apply(2)`. Signature help shows the function type inside the parentheses of a closure call.
 
 ### Changed
 
@@ -32,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The hint for a `return` that does not fit the type of a closure body names the two ways to state the type, which are an annotation on the binding and a named function with `&name/arity`.
 - The `cannot infer type parameter` error has a hint that names an annotation on the binding.
 - **Breaking change.** A `rescue` handler closes with `end`. `port = parse_port(raw) rescue _ -> 8080` becomes `port = parse_port(raw) rescue _ -> 8080 end`. A handler with no `end` is a compile error that shows the new form, and the editor offers a quick fix.
+- **Breaking change.** A closure in a field is called with `.apply(...)`. `button.on_click(5)` becomes `button.on_click.apply(5)`. `button.on_click(5)` always calls a method, and it is a compile error when `on_click` is only a field. The editor offers a quick fix.
+- **Breaking change.** A call is a compile error when a local closure and a function share the name and both take that number of arguments. With `def inc(x: Int) -> Int` and a local closure `inc`, write `inc.apply(1)` to call the closure or `App.inc(1)` to call the function of the package `App`.
 
 ### Removed
 
@@ -42,6 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A closure whose body ends in an assignment returns unit.
+- A value of a `type` alias for a function type can be called. With `type Handler = (Int -> Int)` and a parameter `h: Handler`, `h(1)` compiles.
+- The compiler no longer crashes on a field access of a function value, such as `f.name`. It reports that a function value has no such field.
 - The compiler no longer crashes on a `for` body where every path returns, or on an `if` where each branch calls `Kernel.panic` before its last line.
 - The compiler no longer crashes on a `loop` that returns before its `break`.
 - A closure whose body ends in a call that never returns, such as `Kernel.panic`, takes the return type of the place it goes. `stop: (Int -> Int) = fn n -> Kernel.panic("no") end` compiles.

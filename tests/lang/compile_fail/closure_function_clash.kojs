@@ -1,0 +1,7 @@
+def inc(x: Int) -> Int
+  x + 1
+end
+
+inc = fn (x: Int) -> x + 100 end
+
+inc(1).print()

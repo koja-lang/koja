@@ -12,7 +12,7 @@ Koja is a statically typed, compiled language targeting native binaries via LLVM
 - [Variables and Constants](#variables-and-constants): Assignment, Type Annotations, Compound Assignment, Constants
 - [Value Semantics](#value-semantics): Rules, Copy Cost
 - [Functions](#functions): Declaration, Parameters, `return`, Private Declarations
-- [Closures and Function Types](#closures-and-function-types): Block Closures, Short Closures, Errors in a Closure, Capture Semantics, Function Types
+- [Closures and Function Types](#closures-and-function-types): Block Closures, Short Closures, Errors in a Closure, Capture Semantics, Function Types, Calling a Closure
 - [Control Flow](#control-flow): `if`/`else`, `while`, `loop`/`break`, `for`...`in`, Ternary, `cond`, Definite Assignment
 - [Types](#types): Primitives, Builtin Declarations, Numeric Widening, Arithmetic Faults, Unit, Strings, Structs, Enums, Nested Types, Union Types, Tuples, Generics
 - [Pattern Matching](#pattern-matching): `match`, OR Patterns
@@ -579,6 +579,55 @@ def parse_or_zero(text: String, parse: (String -> Int ! ParseError)) -> Int
   end
 end
 ```
+
+### Calling a Closure
+
+A closure in a variable or a parameter is called by its name, as a function is. `.apply(...)` is a second form of the same call.
+
+```koja
+inc = fn (x: Int) -> x + 1 end
+
+inc(1).print()       # 2
+inc.apply(1).print() # 2
+
+answer = fn -> 42 end
+
+answer().print()       # 42
+answer.apply().print() # 42
+```
+
+Every other closure takes `.apply(...)`. This includes a closure in a field and a closure that a call returns.
+
+```koja
+struct Button
+  on_click: (Int -> String)
+end
+
+def add(a: Int) -> (Int -> Int)
+  fn b -> a + b end
+end
+
+button = Button{on_click: fn count -> "clicked #{count}" end}
+button.on_click.apply(5).print() # "clicked 5"
+add(1).apply(2).print()          # 3
+```
+
+`button.on_click(5)` always calls a method, so it is a compile error when `Button` has no method `on_click`. `add(1)(2)` is a compile error too.
+
+A variable that holds a closure can share its name with a function. A call is a compile error when both take that number of arguments.
+
+```koja
+def double(x: Int) -> Int
+  x * 2
+end
+
+double = fn (x: Int) -> x + x end
+
+double(4)       # compile error, both take one argument
+double.apply(4) # calls the closure
+```
+
+To call the function, write its full name, as in `App.double(4)` for the package `App`.
 
 ### Named Functions as Values
 

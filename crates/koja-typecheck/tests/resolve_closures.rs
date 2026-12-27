@@ -1073,3 +1073,142 @@ fn block_closure_does_not_narrow_into_the_expected_return() {
 
     assert_script_fails_with(source, &["expects `(Int -> Int32)`, got `(Int -> Int)`"]);
 }
+
+/// The type of the last expression in `source`, which must be a
+/// `Call` after resolve, along with the callee of that call.
+fn last_call(checked: &CheckedProgram) -> (&ResolvedType, &Expr) {
+    let call = last_expr(script_body(checked));
+    let ExprKind::Call { callee, .. } = &call.kind else {
+        panic!("expected `apply` to become a Call, got {:?}", call.kind);
+    };
+    (&call.resolution, callee)
+}
+
+#[test]
+fn apply_on_a_local_calls_the_closure() {
+    let source = "
+        inc = fn (x: Int) -> x + 1 end
+        inc.apply(1)
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let (ty, callee) = last_call(&checked);
+    assert_eq!(*ty, global_leaf(&checked, "Int"));
+    assert!(matches!(
+        callee.kind,
+        ExprKind::Ident {
+            resolution: Resolution::Local(_),
+            ..
+        }
+    ));
+}
+
+#[test]
+fn apply_with_no_arguments_calls_a_thunk() {
+    let source = "
+        answer = fn -> 42 end
+        answer.apply()
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let (ty, _) = last_call(&checked);
+    assert_eq!(*ty, global_leaf(&checked, "Int"));
+}
+
+#[test]
+fn apply_on_a_call_result_calls_the_returned_closure() {
+    let source = "
+        def add(a: Int) -> (Int -> Int)
+          fn b -> a + b end
+        end
+
+        add(1).apply(2)
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let (ty, callee) = last_call(&checked);
+    assert_eq!(*ty, global_leaf(&checked, "Int"));
+    assert!(matches!(callee.kind, ExprKind::Call { .. }));
+}
+
+#[test]
+fn apply_on_a_full_closure_calls_it() {
+    let source = "
+        (fn (x: Int) -> \"#{x}\" end).apply(4)
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let (ty, _) = last_call(&checked);
+    assert_eq!(*ty, global_leaf(&checked, "String"));
+}
+
+#[test]
+fn a_value_of_an_alias_for_a_function_type_can_be_called() {
+    let source = "
+        type Handler = (Int -> Int)
+
+        def run(h: Handler) -> Int
+          h(1) + h.apply(2)
+        end
+
+        run((x: Int) -> x)
+        ";
+
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn apply_reports_a_wrong_number_of_arguments() {
+    let source = "
+        inc = fn (x: Int) -> x + 1 end
+        inc.apply(1, 2)
+        ";
+
+    assert_script_fails_with(source, &["`inc.apply` expects 1 argument, got 2"]);
+}
+
+#[test]
+fn apply_reports_a_wrong_argument_type() {
+    let source = "
+        inc = fn (x: Int) -> x + 1 end
+        inc.apply(\"one\")
+        ";
+
+    assert_script_fails_with(source, &["`inc.apply` expects `Int`, got `String`"]);
+}
+
+/// `use_of_f` after a local closure `f` reports one error, with
+/// `message` and `hint`.
+fn assert_function_value_error(use_of_f: &str, message: &str, hint: Option<&str>) {
+    let source = format!("f = fn (x: Int) -> x end\n{use_of_f}\n");
+    let failure = typecheck_fail(&source);
+    let [diagnostic] = failure.diagnostics.as_slice() else {
+        panic!("expected one error, got {:?}", failure.diagnostics);
+    };
+    assert_eq!(diagnostic.message, message);
+    assert_eq!(diagnostic.hint.as_deref(), hint);
+}
+
+#[test]
+fn apply_without_parentheses_is_an_error() {
+    assert_function_value_error(
+        "f.apply",
+        "a function value has no field `apply`",
+        Some("did you mean `f.apply(_)`?"),
+    );
+}
+
+#[test]
+fn a_field_of_a_function_value_is_an_error() {
+    assert_function_value_error("f.nope", "a function value has no field `nope`", None);
+}
+
+#[test]
+fn an_unknown_method_of_a_function_value_names_the_supported_ones() {
+    assert_function_value_error(
+        "f.nope(1)",
+        "no function `nope` on function type `(Int -> Int)`. \
+         Functions support only `apply` and `equals?`",
+        None,
+    );
+}

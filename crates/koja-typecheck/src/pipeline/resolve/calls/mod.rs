@@ -12,6 +12,9 @@
 //!   protocol-method lookup against the type-param's bounds list,
 //!   ambiguity and not-found diagnostics, and arg validation against
 //!   the protocol's signature.
+//! - [`closure_calls`] checks `f(args)` and `value.apply(args)`
+//!   against the function type of a closure value. It has the
+//!   diagnostics for a call that has to use `apply`.
 //! - [`structural`]: `recv.m(args)` against a tuple, function, or
 //!   union receiver, where only the universal protocol functions
 //!   resolve.
@@ -23,17 +26,21 @@
 //! `pub(super)` visibility.
 
 mod bounded;
+mod closure_calls;
 mod methods;
 mod structural;
 
-use koja_ast::ast::{AliasDecl, Arg, Diagnostic, Expr, ExprKind, Literal};
-use koja_ast::identifier::{
-    AnonymousKind, GlobalRegistryId, Identifier, LocalId, Resolution, ResolvedType,
-};
+use koja_ast::ast::{AliasDecl, Arg, Diagnostic, Expr, ExprKind, Literal, Name};
+use koja_ast::identifier::{GlobalRegistryId, Identifier, LocalId, Resolution, ResolvedType};
 use koja_ast::labels::expr_kind_label;
 use koja_ast::span::Span;
 
 use bounded::{BoundedCall, resolve_bounded_method_call};
+pub(super) use closure_calls::{APPLY, member_call_shape};
+use closure_calls::{
+    ClosureType, ambiguous_call_diagnostic, closure_field, closure_field_call_diagnostic,
+    resolve_closure_call, resolve_unnamed_callee, value_path,
+};
 use methods::{
     MethodInferenceOutputs, MethodInferenceTarget, MethodReceiver, classify_receiver,
     diagnose_unmet_conformance, dispatch_mismatch_message, function_signature,
@@ -86,15 +93,7 @@ pub(super) fn resolve_call(
         resolution: ident_resolution,
     } = &mut callee.kind
     else {
-        resolve_args(args, None, resolver, diagnostics);
-        diagnostics.push(Diagnostic::error(
-            format!(
-                "typecheck only supports bare-identifier callees (got `{}`)",
-                expr_kind_label(&callee.kind),
-            ),
-            callee.span,
-        ));
-        return ResolvedType::Failed;
+        return resolve_unnamed_callee(callee, args, call_span, resolver, diagnostics);
     };
 
     if let Some((local_id, local_ty)) = resolver.scope.lookup(name) {
@@ -232,16 +231,12 @@ fn resolve_function_call(
     }
 }
 
-/// Either a normal method dispatch (return type only), a
-/// field-as-callable fallback whose substituted fn-type +
-/// return type the caller uses to rewrite the AST, or a
-/// package-qualified function call (`Pkg.f(args)`) the caller
-/// rewrites to a plain `Call`.
+/// A normal method dispatch, a call of a closure value
+/// (`f.apply(args)`), or a package-qualified function call
+/// (`Pkg.f(args)`). The caller rewrites the last two to a plain
+/// `Call`.
 pub(super) enum MethodCallOutcome {
-    FieldCall {
-        callee_ty: ResolvedType,
-        return_ty: ResolvedType,
-    },
+    ClosureCall(ResolvedType),
     Method(ResolvedType),
     PackageCall {
         fn_id: GlobalRegistryId,
@@ -249,8 +244,8 @@ pub(super) enum MethodCallOutcome {
     },
 }
 
-/// `resolve_method_call` wrapper that performs the AST rewrite when
-/// the field-as-callable fallback fires. Lifted out of the main
+/// `resolve_method_call` wrapper that rewrites the AST for a closure
+/// call and for a package-qualified call. Lifted out of the main
 /// `resolve_expr` match so the rewrite has `&mut Expr` access.
 pub(super) fn resolve_method_call_expr(
     expr: &mut Expr,
@@ -268,7 +263,7 @@ pub(super) fn resolve_method_call_expr(
             type_args,
         } => resolve_method_call(
             receiver,
-            method.as_str(),
+            method,
             args,
             target,
             CallSite {
@@ -285,12 +280,9 @@ pub(super) fn resolve_method_call_expr(
         ),
     };
     match outcome {
-        MethodCallOutcome::FieldCall {
-            callee_ty,
-            return_ty,
-        } => {
-            rewrite_method_call_to_field_call(expr, callee_ty);
-            return_ty
+        MethodCallOutcome::ClosureCall(ty) => {
+            rewrite_apply_to_call(expr);
+            ty
         }
         MethodCallOutcome::Method(ty) => ty,
         MethodCallOutcome::PackageCall { fn_id, return_ty } => {
@@ -338,51 +330,36 @@ fn rewrite_method_call_to_package_call(expr: &mut Expr, fn_id: GlobalRegistryId)
     };
 }
 
-/// Stamp `expr.kind` as `Call { callee: FieldAccess(recv, method), args }`
-/// in place. `callee_ty` is the substituted fn-type the
-/// field-as-callable branch resolved against.
-fn rewrite_method_call_to_field_call(expr: &mut Expr, callee_ty: ResolvedType) {
-    let span = expr.span;
+/// Rewrite `value.apply(args)` to `Call { callee: value, args }` in
+/// place. The receiver already carries its function type.
+fn rewrite_apply_to_call(expr: &mut Expr) {
     let stub = ExprKind::Literal {
         value: Literal::Unit,
     };
-    let ExprKind::MethodCall {
-        args,
-        method,
-        receiver,
-        ..
-    } = std::mem::replace(&mut expr.kind, stub)
+    let ExprKind::MethodCall { args, receiver, .. } = std::mem::replace(&mut expr.kind, stub)
     else {
-        unreachable!("rewrite_method_call_to_field_call called on non-MethodCall ExprKind");
+        unreachable!("rewrite_apply_to_call called on non-MethodCall ExprKind");
     };
-    let mut callee = Expr::new(
-        ExprKind::FieldAccess {
-            field: method,
-            receiver,
-        },
-        span,
-    );
-    callee.resolution = callee_ty;
     expr.kind = ExprKind::Call {
         args,
-        callee: Box::new(callee),
+        callee: receiver,
         type_args: Vec::new(),
     };
 }
 
 /// Resolve a method-style call: classify the receiver, look up
-/// `<Type>.<method>`, check dispatch matches, validate args. On
-/// instance dispatch with no matching method, falls through to
-/// [`try_field_callable`] for the `recv.field(args)` shape.
+/// `<Type>.<method>`, check dispatch matches, validate args. A
+/// receiver of a function type takes `apply`, which calls the value.
 pub(super) fn resolve_method_call(
     receiver: &mut Expr,
-    method: &str,
+    name: &Name,
     args: &mut [Arg],
     target: &mut Resolution,
     site: CallSite<'_>,
     resolver: &mut Resolver<'_>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> MethodCallOutcome {
+    let method = name.as_str();
     let CallSite {
         out_type_args,
         expected,
@@ -422,6 +399,20 @@ pub(super) fn resolve_method_call(
         return MethodCallOutcome::Method(resolve_bounded_method_call(site, resolver, diagnostics));
     }
     if let MethodReceiver::Structural(shape) = method_receiver {
+        if method == APPLY
+            && let Some(closure) = ClosureType::of(&receiver.resolution, resolver.registry)
+        {
+            let label = value_path(receiver)
+                .map_or_else(|| APPLY.to_string(), |path| format!("{path}.{APPLY}"));
+            return MethodCallOutcome::ClosureCall(resolve_closure_call(
+                closure,
+                args,
+                &label,
+                call_span,
+                resolver,
+                diagnostics,
+            ));
+        }
         let site = StructuralCall {
             args,
             call_span,
@@ -508,10 +499,18 @@ pub(super) fn resolve_method_call(
                 return MethodCallOutcome::Method(ResolvedType::Failed);
             }
             if matches!(method_receiver, MethodReceiver::Instance { .. })
-                && let Some(field_call) =
-                    try_field_callable(struct_id, receiver, method, args, resolver, diagnostics)
+                && let Some(closure) =
+                    closure_field(struct_id, method, &receiver.resolution, resolver.registry)
             {
-                return field_call;
+                diagnostics.push(closure_field_call_diagnostic(
+                    receiver,
+                    name,
+                    struct_entry,
+                    closure.params.len(),
+                ));
+                let return_type =
+                    resolve_closure_call(closure, args, method, call_span, resolver, diagnostics);
+                return MethodCallOutcome::Method(return_type);
             }
             diagnostics.push(Diagnostic::error(
                 method_lookup_message(method_receiver, struct_entry, method),
@@ -676,56 +675,6 @@ pub(super) fn resolve_method_call(
     MethodCallOutcome::Method(substituted_return)
 }
 
-/// Field-as-callable fallback for instance dispatch. If `struct_id`
-/// has a field named `method` whose substituted type is
-/// `(Ps... -> R)`, validate args against `Ps...` and return the
-/// shape the caller stamps onto the AST. Any other field type (or
-/// no field) bails to `None` so the caller emits the existing
-/// "no method" diagnostic.
-fn try_field_callable(
-    struct_id: GlobalRegistryId,
-    receiver: &mut Expr,
-    method: &str,
-    args: &mut [Arg],
-    resolver: &mut Resolver<'_>,
-    diagnostics: &mut Vec<Diagnostic>,
-) -> Option<MethodCallOutcome> {
-    let entry = resolver.registry.get(struct_id)?;
-    let GlobalKind::Struct(Some(definition)) = &entry.kind else {
-        return None;
-    };
-    let (_, field) = definition.lookup_field(method)?;
-    let receiver_args = match &receiver.resolution {
-        ResolvedType::Named { type_args, .. } => type_args.clone(),
-        _ => return None,
-    };
-    let subst = Substitution::from_args(struct_id, &receiver_args);
-    let callee_ty = substitute(&field.ty, &subst, resolver.registry);
-    let ResolvedType::Anonymous(AnonymousKind::Function {
-        params: fn_params,
-        ret,
-    }) = &callee_ty
-    else {
-        return None;
-    };
-    let expected = synthesize_local_call_params(fn_params);
-    let callee_label = format!("{}.{method}", entry.identifier);
-    resolve_args(args, Some(&expected), resolver, diagnostics);
-    validate_call_signature(
-        args,
-        &expected,
-        &callee_label,
-        receiver.span,
-        resolver,
-        diagnostics,
-    );
-    let return_ty = (**ret).clone();
-    Some(MethodCallOutcome::FieldCall {
-        callee_ty,
-        return_ty,
-    })
-}
-
 /// Infer the type args of a generic callee through
 /// [`infer_expected_first`]. Returns the substituted params and
 /// return type.
@@ -874,8 +823,12 @@ pub(in crate::pipeline::resolve) fn closest_arity(arities: &[usize], requested: 
 }
 
 fn call_suggestion(callee: &str, arity: usize) -> String {
-    let args = vec!["_"; arity].join(", ");
-    format!("did you mean `{callee}({args})`?")
+    format!("did you mean `{}`?", call_shape(callee, arity))
+}
+
+/// `callee(_, _)`, with one `_` for each argument.
+fn call_shape(callee: &str, arity: usize) -> String {
+    format!("{callee}({})", vec!["_"; arity].join(", "))
 }
 
 /// Try to resolve `recv.method(args)` as a package-qualified
@@ -1249,8 +1202,9 @@ struct LocalCallee<'a> {
 
 /// Closure-typed local-call resolution: stamps the ident as
 /// [`Resolution::Local`], threads the function's params as expected
-/// arg types, and validates arity + per-position types. Non-function
-/// locals diagnose and return [`ResolvedType::Failed`].
+/// arg types, and validates arity + per-position types. A local that
+/// is not a closure, and a name that a function also answers to,
+/// diagnose and return [`ResolvedType::Failed`].
 fn resolve_local_call(
     local: LocalCallee<'_>,
     args: &mut [Arg],
@@ -1266,11 +1220,7 @@ fn resolve_local_call(
         ty,
         ty_slot,
     } = local;
-    let ResolvedType::Anonymous(AnonymousKind::Function {
-        params: fn_params,
-        ret,
-    }) = &ty
-    else {
+    let Some(closure) = ClosureType::of(&ty, resolver.registry) else {
         resolve_args(args, None, resolver, diagnostics);
         diagnostics.push(Diagnostic::error(
             format!(
@@ -1282,33 +1232,48 @@ fn resolve_local_call(
         return ResolvedType::Failed;
     };
     *ident_resolution = Resolution::Local(id);
-    *ty_slot = ty.clone();
-    let expected_params = synthesize_local_call_params(fn_params);
-    resolve_args(args, Some(&expected_params), resolver, diagnostics);
-    validate_call_signature(
-        args,
-        &expected_params,
-        name,
-        call_span,
-        resolver,
-        diagnostics,
-    );
-    (**ret).clone()
+    *ty_slot = ty;
+    if let Some(function) = function_sharing_call(name, &closure, args.len(), resolver) {
+        diagnostics.push(ambiguous_call_diagnostic(
+            name,
+            args,
+            function,
+            resolver.package,
+            span,
+        ));
+        resolve_args(
+            args,
+            Some(&closure.expected_params()),
+            resolver,
+            diagnostics,
+        );
+        return ResolvedType::Failed;
+    }
+    resolve_closure_call(closure, args, name, call_span, resolver, diagnostics)
 }
 
-/// Build per-position [`ResolvedParam`]s for a local closure call.
-/// Names are synthesized as `arg<index>` so arity / type
-/// diagnostics still surface a label without depending on a
-/// signature decl that does not exist.
-fn synthesize_local_call_params(fn_params: &[ResolvedType]) -> Vec<ResolvedParam> {
-    fn_params
-        .iter()
-        .enumerate()
-        .map(|(index, ty)| ResolvedParam {
-            name: format!("arg{index}"),
-            ty: ty.clone(),
-        })
-        .collect()
+/// The function that `name(...)` would call if the local `closure`
+/// did not have the name. `None` unless both take `arity` arguments.
+fn function_sharing_call<'a>(
+    name: &str,
+    closure: &ClosureType,
+    arity: usize,
+    resolver: &Resolver<'a>,
+) -> Option<&'a RegistryEntry> {
+    if closure.params.len() != arity {
+        return None;
+    }
+    let BareCalleeLookup::Found((_, entry)) = lookup_bare_callee(
+        name,
+        arity,
+        resolver.package,
+        resolver.enclosing_type,
+        resolver.file_aliases,
+        resolver.registry,
+    ) else {
+        return None;
+    };
+    entry.function_definition().is_some().then_some(entry)
 }
 
 #[cfg(test)]

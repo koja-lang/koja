@@ -901,9 +901,9 @@ spikes answered them.
 Smaller findings from the same spikes:
 
 - A `type` alias for a function type is only half supported. A struct
-  field of the alias type loses derived `Debug`, and a value of the
-  alias type cannot be called. The package spells the function type
-  out at every use.
+  field of the alias type loses derived `Debug`, so the struct does not
+  compile ([#234](https://github.com/koja-lang/koja/issues/234)). The
+  package spells the function type out at every use.
 - A block closure that starts a function body parses as a nested
   function declaration. Bind it to a name first.
 - A method's generic parameters are not in scope inside a block

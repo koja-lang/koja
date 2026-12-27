@@ -29,10 +29,9 @@ use crate::types::{ConstValue, IRType, ValueId};
 /// - Bare `Ident { Local(local_id) }`: indirect
 ///   [`IRInstruction::CallClosure`] through the local's
 ///   `IRType::Function` slot.
-/// - `FieldAccess` with an `AnonymousKind::Function` resolution
-///   (produced by the field-as-callable rewrite in typecheck):
-///   lower the callee expression to a fn-typed value, then emit
-///   [`IRInstruction::CallClosure`].
+/// - Any other expression of a function type, which comes from
+///   `value.apply(args)`. The callee lowers to a fn-typed value for
+///   an [`IRInstruction::CallClosure`].
 pub(super) fn lower_call(
     callee: &Expr,
     args: &[Arg],
@@ -40,15 +39,8 @@ pub(super) fn lower_call(
     ctx: &mut FnLowerCtx<'_>,
     block: IRBlockId,
 ) -> Result<(ValueId, IRBlockId), ()> {
-    if matches!(callee.kind, ExprKind::FieldAccess { .. }) {
-        return lower_closure_expr_call(callee, args, ctx, block);
-    }
     let ExprKind::Ident { resolution, name } = &callee.kind else {
-        panic!(
-            "IR lower: call callee must be a bare Ident or FieldAccess after typecheck seal \
-             (got {:?})",
-            callee.kind,
-        );
+        return lower_closure_expr_call(callee, args, ctx, block);
     };
     if let Resolution::Local(local_id) = resolution {
         return lower_local_closure_call(*local_id, &callee.resolution, args, ctx, block);
@@ -159,15 +151,8 @@ fn lower_local_closure_call(
     ctx: &mut FnLowerCtx<'_>,
     block: IRBlockId,
 ) -> Result<(ValueId, IRBlockId), ()> {
-    let ResolvedType::Anonymous(AnonymousKind::Function { ret, .. }) = callee_ty else {
-        panic!(
-            "IR lower: local closure call callee resolved to non-function type \
-             ({callee_ty:?}), typecheck seal violation",
-        );
-    };
     let callee_ir_type = resolved_type_to_ir_type(callee_ty, ctx.registry, ctx.output);
-    let param_types = closure_param_types(&callee_ir_type);
-    let return_ty = resolved_type_to_ir_type(ret, ctx.registry, ctx.output);
+    let (param_types, return_ty) = closure_signature(&callee_ir_type);
 
     let ir_local = IRLocalId::from_local_id(local_id);
     let callee_value = if let Some(capture_index) = ctx.closures().capture_index(local_id) {
@@ -221,34 +206,28 @@ fn lower_local_closure_call(
     Ok((dest, current))
 }
 
-/// Parameter types of a closure callee's [`IRType::Function`].
-fn closure_param_types(callee_ir_type: &IRType) -> Vec<IRType> {
-    let IRType::Function { params, .. } = callee_ir_type else {
+/// Parameter types and return type of a closure callee's
+/// [`IRType::Function`]. An alias of a function type lowers to the
+/// same `IRType` as the type it names.
+fn closure_signature(callee_ir_type: &IRType) -> (Vec<IRType>, IRType) {
+    let IRType::Function { params, ret } = callee_ir_type else {
         panic!("IR lower: closure callee lowered to non-function IRType ({callee_ir_type:?})");
     };
-    params.clone()
+    (params.clone(), (**ret).clone())
 }
 
-/// Lower a call whose callee is a non-Ident expression of fn type
-/// (today, a `FieldAccess` produced by the field-as-callable
-/// rewrite). Lowers the callee to a fn-typed value, lowers args in
-/// order, then emits [`IRInstruction::CallClosure`].
+/// Lower a call whose callee is a non-Ident expression of fn type,
+/// such as a field or the result of another call. Lowers the callee
+/// to a fn-typed value, lowers args in order, then emits
+/// [`IRInstruction::CallClosure`].
 fn lower_closure_expr_call(
     callee: &Expr,
     args: &[Arg],
     ctx: &mut FnLowerCtx<'_>,
     block: IRBlockId,
 ) -> Result<(ValueId, IRBlockId), ()> {
-    let ResolvedType::Anonymous(AnonymousKind::Function { ret, .. }) = &callee.resolution else {
-        panic!(
-            "IR lower: closure-expr call callee resolved to non-function type ({:?}), \
-             typecheck seal violation",
-            callee.resolution,
-        );
-    };
     let callee_ir_type = resolved_type_to_ir_type(&callee.resolution, ctx.registry, ctx.output);
-    let param_types = closure_param_types(&callee_ir_type);
-    let return_ty = resolved_type_to_ir_type(ret, ctx.registry, ctx.output);
+    let (param_types, return_ty) = closure_signature(&callee_ir_type);
 
     let (callee_value, mut current) = lower_expr(callee, ctx, block)?;
     let mut lowered_args = Vec::with_capacity(args.len());

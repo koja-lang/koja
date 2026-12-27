@@ -3,9 +3,10 @@
 //! `collect -> lift_signatures -> resolve -> seal` path on zero-arg,
 //! arg-taking, arity-mismatched, type-mismatched, unknown,
 //! non-identifier, and wrong-kind callees, plus return-type
-//! propagation through arithmetic.
+//! propagation through arithmetic. Also covers a closure in a field
+//! and a name that a local closure shares with a function.
 
-use koja_ast::ast::{ExprKind, Literal};
+use koja_ast::ast::{Diagnostic, ExprKind, Literal};
 use koja_ast::identifier::{Identifier, Resolution, ResolvedType};
 use koja_ast::util::dedent;
 use koja_typecheck::GlobalKind;
@@ -194,11 +195,187 @@ fn wrong_kind_callee_diagnoses() {
 }
 
 #[test]
-fn non_ident_callee_diagnoses() {
-    // `(42)()` parses as Call { callee: Group { Literal } }. The
-    // resolve_call arm pattern-matches on `ExprKind::Ident`. The
-    // Group falls through to the non-Ident diagnose path.
-    assert_script_fails_with("(42)()\n", &["only supports bare-identifier callees"]);
+fn a_callee_that_is_not_a_function_diagnoses() {
+    assert_script_fails_with(
+        "(42)()\n",
+        &["cannot call this value because it is `Int`, not a function"],
+    );
+}
+
+/// The one error that `source` reports.
+fn only_error(source: &str) -> Diagnostic {
+    let failure = typecheck_fail(&dedent(source));
+    let [diagnostic] = failure.diagnostics.as_slice() else {
+        panic!("expected one error, got {:?}", failure.diagnostics);
+    };
+    diagnostic.clone()
+}
+
+/// The text a fix inserts. The edit must not remove source text.
+fn inserted_text(diagnostic: &Diagnostic) -> &str {
+    let fix = diagnostic.fix.as_ref().expect("the error carries a fix");
+    let [edit] = fix.edits.as_slice() else {
+        panic!("expected one edit, got {:?}", fix.edits);
+    };
+    assert_eq!(edit.span.start, edit.span.end, "the edit only inserts");
+    &edit.replacement
+}
+
+#[test]
+fn a_second_argument_list_needs_apply() {
+    let diagnostic = only_error(
+        "
+        def add(a: Int) -> (Int -> Int)
+          fn b -> a + b end
+        end
+
+        add(1)(2)
+        ",
+    );
+    assert_eq!(diagnostic.message, "only a name can be called with `(...)`");
+    assert_eq!(
+        diagnostic.hint.as_deref(),
+        Some("call this closure with `.apply(...)`")
+    );
+    assert_eq!(inserted_text(&diagnostic), ".apply");
+}
+
+#[test]
+fn a_closure_in_a_field_is_not_a_method() {
+    let diagnostic = only_error(
+        "
+        struct Button
+          on_click: (Int -> Int)
+        end
+
+        button = Button{on_click: fn x -> x end}
+        button.on_click(5)
+        ",
+    );
+    assert_eq!(
+        diagnostic.message,
+        "`on_click` is a field of `TestApp.Button`, not a method"
+    );
+    assert_eq!(
+        diagnostic.hint.as_deref(),
+        Some("call the closure in it with `button.on_click.apply(_)`")
+    );
+    assert_eq!(inserted_text(&diagnostic), ".apply");
+}
+
+#[test]
+fn a_method_wins_over_a_closure_field_of_the_same_name() {
+    let source = "
+        struct Hooks
+          run: (Int -> String)
+
+          def run(self, x: Int) -> Int
+            x
+          end
+        end
+
+        hooks = Hooks{run: fn x -> \"#{x}\" end}
+        hooks.run(1)
+        ";
+
+    let checked = typecheck(&dedent(source));
+    let call = trailing_expr(&checked);
+    assert!(matches!(call.kind, ExprKind::MethodCall { .. }));
+    assert_eq!(call.resolution, global_leaf(&checked, "Int"));
+}
+
+/// `source` reports only the clash between a local closure and a
+/// function, with `message` and `hint`.
+fn assert_clash(source: &str, message: &str, hint: &str) {
+    let diagnostic = only_error(source);
+    assert_eq!(diagnostic.message, message);
+    assert_eq!(diagnostic.hint.as_deref(), Some(hint));
+    let related = diagnostic.related.expect("the error shows the function");
+    assert_eq!(related.message, "the function is declared here");
+}
+
+#[test]
+fn a_local_closure_and_a_package_function_clash() {
+    assert_clash(
+        "
+        def inc(x: Int) -> Int
+          x + 1
+        end
+
+        inc = fn (x: Int) -> x + 100 end
+        inc(1)
+        ",
+        "`inc(_)` can mean the local closure or the function `TestApp.inc`",
+        "call the local with `inc.apply(_)`, or the function with `TestApp.inc(_)`",
+    );
+}
+
+#[test]
+fn a_local_closure_and_a_method_of_the_type_clash() {
+    assert_clash(
+        "
+        struct Tracker
+          id: Int
+
+          def score(self) -> Int
+            self.id
+          end
+
+          def rank(self, score: (Tracker -> Int)) -> Int
+            score(self)
+          end
+        end
+        ",
+        "`score(_)` can mean the local closure or the function `TestApp.Tracker.score`",
+        "call the local with `score.apply(_)`, or the function with `self.score()`",
+    );
+}
+
+#[test]
+fn a_local_closure_clashes_with_a_function_that_fills_a_default() {
+    assert_clash(
+        "
+        def scale(x: Int, by: Int = 2) -> Int
+          x * by
+        end
+
+        scale = fn (x: Int) -> x end
+        scale(1)
+        ",
+        "`scale(_)` can mean the local closure or the function `TestApp.scale`",
+        "call the local with `scale.apply(_)`, or the function with `TestApp.scale(_)`",
+    );
+}
+
+#[test]
+fn a_shared_name_is_no_clash_when_the_call_has_one_meaning() {
+    let source = "
+        def inc(x: Int, y: Int) -> Int
+          x + y
+        end
+
+        def port(x: Int) -> Int
+          x
+        end
+
+        def same(x: Int) -> Int
+          x
+        end
+
+        def twice(f: (Int -> Int)) -> Int
+          f(f(1))
+        end
+
+        inc = fn (x: Int) -> x + 100 end
+        inc(1)
+        port = 3
+        port + 1
+        same = fn (x: Int) -> x end
+        twice(same)
+        same.apply(1)
+        ";
+
+    typecheck(&dedent(source));
 }
 
 #[test]

@@ -19,6 +19,7 @@ use crate::registry::{
     DisplayStyle, GlobalKind, GlobalRegistry, ResolvedStructField, display_type,
 };
 
+use super::calls::{APPLY, member_call_shape};
 use super::closures::closure_mismatch_diagnostic;
 use super::coercion::{check_compatible_stamping, mismatch_message};
 use super::ctx::{BoundContext, Callee, Resolver};
@@ -389,6 +390,22 @@ fn lookup_named_field<'a>(
         .map(|(index, field)| (index as u32, field))
 }
 
+/// The error for `receiver.field` on a function value. A bare
+/// `f.apply` gets a hint with the parentheses.
+fn function_field_diagnostic(
+    receiver: &Expr,
+    field: &Name,
+    arity: usize,
+    span: Span,
+) -> Diagnostic {
+    let message = format!("a function value has no field `{field}`");
+    if field.as_str() != APPLY {
+        return Diagnostic::error(message, span);
+    }
+    let call = member_call_shape(receiver, APPLY, arity);
+    Diagnostic::error_with_hint(message, format!("did you mean `{call}`?"), span)
+}
+
 pub(super) fn resolve_field_access(
     receiver: &mut Expr,
     field: &Name,
@@ -398,6 +415,15 @@ pub(super) fn resolve_field_access(
 ) -> ResolvedType {
     resolve_expr(receiver, resolver, diagnostics);
     match peel_alias(&receiver.resolution, resolver.registry) {
+        ResolvedType::Anonymous(AnonymousKind::Function { params, .. }) => {
+            diagnostics.push(function_field_diagnostic(
+                receiver,
+                field,
+                params.len(),
+                span,
+            ));
+            return ResolvedType::Failed;
+        }
         ResolvedType::Anonymous(AnonymousKind::Union { .. }) => {
             diagnostics.push(Diagnostic::error(
                 format!(
