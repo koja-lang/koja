@@ -205,7 +205,7 @@ fn allows_nested_closure_to_shadow_parameter_name() {
     typecheck_file(&dedent(
         r#"
         def apply(f: (Int -> Int), x: Int = 1) -> Int
-          f(x)
+          f.apply(x)
         end
 
         def wrapper(x: Int, f: (Int -> Int) = fn (x: Int) -> x end) -> Int
@@ -468,7 +468,7 @@ fn match_bindings_shadow_parameter_names_in_defaults() {
             end
           end
         ) -> Int
-          callback(value)
+          callback.apply(value)
         end
         "#,
     ));

@@ -381,7 +381,7 @@ fn assert_gives_a_closure_the_test_failure_channel() {
           positive = fn (n: Int) ->
             assert n > 0
           end
-          try positive(x)
+          try positive.apply(x)
         end
         ",
     ));
@@ -392,7 +392,7 @@ fn assert_in_a_closure_that_cannot_fail_is_rejected() {
     let failure = typecheck_file_fail(&dedent(
         "
         def each(f: (Int -> Int)) -> Int
-          f(1)
+          f.apply(1)
         end
 
         def check(x: Int) ! Test.Failure

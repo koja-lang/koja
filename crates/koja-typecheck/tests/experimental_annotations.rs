@@ -471,7 +471,7 @@ fn function_reference_to_experimental_function_warns() {
         end
 
         f = &trace/0
-        f()
+        f.apply()
         ",
     );
     assert_warns(&warnings, &["`trace` is experimental"]);

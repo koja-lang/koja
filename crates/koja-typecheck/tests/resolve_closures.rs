@@ -86,7 +86,7 @@ fn short_closure_with_unannotated_param_uses_context() {
 fn zero_param_short_closure_resolves_to_thunk_type() {
     let source = "
         def run(f: (-> Int)) -> Int
-          f()
+          f.apply()
         end
 
         def make -> Int
@@ -109,7 +109,7 @@ fn zero_param_short_closure_resolves_to_thunk_type() {
 fn zero_param_short_closure_against_unary_slot_reports_count() {
     let source = "
         def apply(f: (Int -> Int), value: Int) -> Int
-          f(value)
+          f.apply(value)
         end
 
         def make -> Int
@@ -131,7 +131,7 @@ fn zero_param_short_closure_against_unary_slot_reports_count() {
 fn two_param_short_closure_takes_each_type_from_context() {
     let source = "
         def fold(start: String, f: (String, Int -> String)) -> String
-          f(start, 1)
+          f.apply(start, 1)
         end
 
         def make -> String
@@ -158,7 +158,7 @@ fn two_param_short_closure_takes_each_type_from_context() {
 fn typed_short_closure_param_needs_no_context() {
     let source = "
         def apply<T>(f: (T -> T), value: T) -> T
-          f(value)
+          f.apply(value)
         end
 
         def make -> Int
@@ -181,7 +181,7 @@ fn typed_short_closure_param_needs_no_context() {
 fn three_param_short_closure_against_binary_slot_reports_count() {
     let source = "
         def fold(start: Int, f: (Int, Int -> Int)) -> Int
-          f(start, 1)
+          f.apply(start, 1)
         end
 
         def make -> Int
@@ -212,7 +212,7 @@ fn first_argument_of_make(checked: &CheckedProgram) -> &Expr {
 fn block_closure_with_a_bare_name_takes_its_type_from_the_slot() {
     let source = "
         def apply(f: (Int -> Int), value: Int) -> Int
-          f(value)
+          f.apply(value)
         end
 
         def make -> Int
@@ -238,7 +238,7 @@ fn block_closure_with_a_bare_name_takes_its_type_from_the_slot() {
 fn block_closure_with_no_parameters_resolves_to_thunk_type() {
     let source = "
         def run(f: (-> Int)) -> Int
-          f()
+          f.apply()
         end
 
         def make -> Int
@@ -256,7 +256,7 @@ fn block_closure_with_no_parameters_resolves_to_thunk_type() {
 fn block_closure_with_a_list_takes_each_type_from_the_slot() {
     let source = "
         def fold(f: (String, Int -> String), start: String) -> String
-          f(start, 1)
+          f.apply(start, 1)
         end
 
         def make -> String
@@ -299,7 +299,7 @@ fn block_closure_with_a_typed_list_needs_no_slot() {
 fn block_closure_with_a_bare_name_against_a_thunk_slot_reports_count() {
     let source = "
         def run(f: (-> Int)) -> Int
-          f()
+          f.apply()
         end
 
         def make -> Int
@@ -356,7 +356,7 @@ fn typed_wildcard_in_a_block_closure_needs_no_slot() {
 fn typed_wildcard_is_checked_against_its_slot() {
     let source = "
         def apply(f: (Int -> Int)) -> Int
-          f(1)
+          f.apply(1)
         end
 
         apply((_: String) -> 0)
@@ -615,7 +615,7 @@ fn block_closure_in_an_annotated_binding_can_end_with_a_call_that_never_returns(
 fn block_closure_with_an_early_return_can_end_with_a_call_that_never_returns() {
     let source = "
         def apply(n: Int, f: (Int -> Int)) -> Int
-          f(n)
+          f.apply(n)
         end
 
         apply(1, fn n ->
@@ -633,7 +633,7 @@ fn block_closure_with_an_early_return_can_end_with_a_call_that_never_returns() {
 fn short_closure_that_never_returns_takes_the_return_type_of_its_destination() {
     let source = "
         def apply(n: Int, f: (Int -> Int)) -> Int
-          f(n)
+          f.apply(n)
         end
 
         apply(1, n -> Kernel.panic(\"no\"))
@@ -833,7 +833,7 @@ fn closure_that_ends_with_an_assignment_rejects_a_return_value() {
 fn closure_that_ends_with_an_assignment_does_not_fit_a_value_return() {
     let source = "
         def apply(n: Int, f: (Int -> Int)) -> Int
-          f(n)
+          f.apply(n)
         end
 
         apply(5, fn (x: Int) -> copy = x end)
@@ -844,7 +844,7 @@ fn closure_that_ends_with_an_assignment_does_not_fit_a_value_return() {
 
 const UNIT_DESTINATION: &str = "
     def run(f: (Int -> ())) -> ()
-      f(1)
+      f.apply(1)
     end
     ";
 
@@ -966,7 +966,7 @@ fn return_in_a_nested_closure_is_not_checked_against_the_outer_closure() {
             return 0
           end
 
-          inner(n).length()
+          inner.apply(n).length()
         end
         ";
 
@@ -1013,7 +1013,7 @@ fn block_closure_in_an_annotated_binding_widens_its_last_expression() {
 fn block_closure_argument_widens_its_last_expression() {
     let source = "
         def adopt_with(f: (Cat -> Pet)) -> Pet
-          f(Cat{name: \"a\"})
+          f.apply(Cat{name: \"a\"})
         end
 
         def make -> Pet
@@ -1050,7 +1050,7 @@ fn block_closure_widens_a_return_and_its_last_expression() {
 fn block_closure_literal_widens_into_a_sized_return() {
     let source = "
         def pick32(f: (Int -> Int32)) -> Int32
-          f(1)
+          f.apply(1)
         end
 
         xs = [1, 2, 3]
@@ -1065,7 +1065,7 @@ fn block_closure_literal_widens_into_a_sized_return() {
 fn block_closure_does_not_narrow_into_the_expected_return() {
     let source = "
         def pick32(f: (Int -> Int32)) -> Int32
-          f(1)
+          f.apply(1)
         end
 
         a = pick32(fn x -> x end)
@@ -1148,7 +1148,7 @@ fn a_value_of_an_alias_for_a_function_type_can_be_called() {
         type Handler = (Int -> Int)
 
         def run(h: Handler) -> Int
-          h(1) + h.apply(2)
+          h.apply(1)
         end
 
         run((x: Int) -> x)

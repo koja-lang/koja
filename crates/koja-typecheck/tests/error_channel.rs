@@ -617,7 +617,7 @@ fn rescue_handler_return_in_closure_leaves_the_closure() {
             n = parse(s) rescue _ -> return 0 end
             n + 1
           end
-          \"read #{read(\"1\")}\"
+          \"read #{read.apply(\"1\")}\"
         end
 
           label()
@@ -772,7 +772,7 @@ fn try_in_closure_targets_the_closure_channel() {
             v = try parse(\"1\")
             n * 2 + v
           end
-          double(3) rescue _ -> 0 end
+          double.apply(3) rescue _ -> 0 end
         end
 
           run()
@@ -1089,15 +1089,15 @@ const CLOSURE_PRELUDE: &str = "
     end
 
     def run(f: (Int -> Int ! MyError)) -> Int
-      f(1) rescue _ -> 0 end
+      f.apply(1) rescue _ -> 0 end
     end
 
     def plain(f: (Int -> Int)) -> Int
-      f(1)
+      f.apply(1)
     end
 
     def attempt<T, E>(f: (Int -> T ! E)) -> T ! E
-      try f(1)
+      try f.apply(1)
     end
 ";
 
@@ -1591,16 +1591,16 @@ fn nested_closure_has_its_own_channel() {
           inner = fn (s: String) ->
             try parse(s)
           end
-          inner(\"1\") rescue _ -> n end
+          inner.apply(\"1\") rescue _ -> n end
         end
         both = fn (n: Int) ->
           inner = fn (m: Int) ->
             try fetch(m)
           end
           v = try parse(\"1\")
-          v + (inner(n) rescue _ -> 0 end)
+          v + (inner.apply(n) rescue _ -> 0 end)
         end
-        outer(1) + (both(1) rescue _ -> 0 end)
+        outer.apply(1) + (both.apply(1) rescue _ -> 0 end)
         ";
     let checked = typecheck(&with_closure_prelude(source));
     assert_eq!(trailing_resolution(&checked), int_type(&checked));

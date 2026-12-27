@@ -120,7 +120,7 @@ fn closure_capturing_maybe_assigned_local_diagnoses() {
         f = fn () ->
           greeting
         end
-        f().print()
+        f.apply().print()
         ",
         &[NEEDLE],
     );
@@ -317,7 +317,7 @@ fn closure_params_and_definite_captures_compile() {
         add = fn (x: Int) ->
           base + x
         end
-        add(1).print()
+        add.apply(1).print()
         ",
     ));
 }

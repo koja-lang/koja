@@ -31,7 +31,7 @@ enum Result<T, E>
   """
   def map<U>(self, f: (T -> U)) -> Result<U, E>
     match self
-      Result.Ok(val) -> Result.Ok(f(val))
+      Result.Ok(val) -> Result.Ok(f.apply(val))
       Result.Err(e) -> Result.Err(e)
     end
   end
@@ -42,7 +42,7 @@ enum Result<T, E>
   def map_err<F>(self, f: (E -> F)) -> Result<T, F>
     match self
       Result.Ok(val) -> Result.Ok(val)
-      Result.Err(e) -> Result.Err(f(e))
+      Result.Err(e) -> Result.Err(f.apply(e))
     end
   end
 

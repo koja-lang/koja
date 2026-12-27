@@ -183,7 +183,7 @@ priv def with_db<T>(
   lease = pool.checkout(CHECKOUT_MS)
     rescue _ -> fail Error.Unavailable("no database connection available") end
 
-  (db, outcome) = work(lease.resource)
+  (db, outcome) = work.apply(lease.resource)
   lease.resource = db
   pool.checkin(lease)
   outcome rescue message -> fail Error.Database(message) end

@@ -1,27 +1,27 @@
 # short_closures
 
 def apply(x: Int, f: (Int -> Int)) -> Int
-  f(x)
+  f.apply(x)
 end
 
 def apply_str(s: String, f: (String -> String)) -> String
-  f(s)
+  f.apply(s)
 end
 
 def run(f: (-> Int)) -> Int
-  f()
+  f.apply()
 end
 
 def apply3(a: Int, b: Int, c: Int, f: (Int, Int, Int -> Int)) -> Int
-  f(a, b, c)
+  f.apply(a, b, c)
 end
 
 def pick<T>(x: T, f: (T -> T)) -> T
-  f(x)
+  f.apply(x)
 end
 
 def fold(a: Int, b: Int, f: (Int, Int -> Int)) -> Int
-  f(a, b)
+  f.apply(a, b)
 end
 
 # basic short closure passed inline to a typed function
@@ -99,7 +99,7 @@ pick(9, ignore).print()
 # for-loop patterns, and assignments nested in if blocks.
 
 def run_it(body: (-> Int)) -> Int
-  body()
+  body.apply()
 end
 
 # match-arm payload binding inside a closure

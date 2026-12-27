@@ -339,7 +339,7 @@ fn nested_closure_assignment_does_not_promote_the_outer_capture() {
             x
           end
 
-          inner() + x
+          inner.apply() + x
         end
         0
         ";
@@ -409,7 +409,7 @@ fn closure_typed_local_call_lowers_to_call_closure() {
         f = fn (x: Int) ->
           x + 1
         end
-        f(5)
+        f.apply(5)
         ";
 
     let script = lower(source);
@@ -417,7 +417,7 @@ fn closure_typed_local_call_lowers_to_call_closure() {
     let calls: Vec<_> = all_instructions(&script.blocks)
         .filter(|i| matches!(i, IRInstruction::CallClosure { .. }))
         .collect();
-    assert_eq!(calls.len(), 1, "exactly one CallClosure for `f(5)`");
+    assert_eq!(calls.len(), 1, "exactly one CallClosure for `f.apply(5)`");
     let IRInstruction::CallClosure {
         args, result_ty, ..
     } = calls[0]
@@ -448,7 +448,7 @@ fn fn_as_value_synthesizes_captureless_wrapper_and_emits_make_closure() {
         end
 
         def apply(f: (Int, Int -> Int), x: Int, y: Int) -> Int
-          f(x, y)
+          f.apply(x, y)
         end
 
         apply(&add/2, 1, 2)
@@ -507,7 +507,7 @@ fn fn_as_value_wrapper_is_cached_across_repeated_references() {
         end
 
         def apply(f: (Int, Int -> Int), x: Int, y: Int) -> Int
-          f(x, y)
+          f.apply(x, y)
         end
 
         apply(&add/2, 1, 2) + apply(&add/2, 3, 4)

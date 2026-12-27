@@ -205,7 +205,7 @@ mod tests {
         let help = help_at_cursor(
             "
             label = fn (count: Int, name: String) -> \"#{count} #{name}\" end
-            label(1, |\"open\")
+            label.apply(1, |\"open\")
             ",
         )
         .expect("a closure call has help");

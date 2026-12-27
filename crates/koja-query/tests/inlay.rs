@@ -124,11 +124,11 @@ fn untyped_closure_params_get_types() {
     let found = all_hints(
         "
         def apply(f: (Int, Int -> Int)) -> Int
-          f(1, 2)
+          f.apply(1, 2)
         end
 
         def typed(f: (Int -> Int)) -> Int
-          f(1)
+          f.apply(1)
         end
 
         def main
@@ -160,7 +160,7 @@ fn short_closure_params_get_types() {
     let found = all_hints(
         "
         def apply(f: (Int -> Int)) -> Int
-          f(1)
+          f.apply(1)
         end
 
         def main
@@ -176,7 +176,7 @@ fn short_closure_param_list_hints_an_untyped_list_and_not_a_typed_list() {
     let found = all_hints(
         "
         def fold(f: (Int, String, Int -> Int)) -> Int
-          f(1, \"\", 2)
+          f.apply(1, \"\", 2)
         end
 
         def main

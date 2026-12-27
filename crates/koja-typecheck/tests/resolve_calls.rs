@@ -3,8 +3,8 @@
 //! `collect -> lift_signatures -> resolve -> seal` path on zero-arg,
 //! arg-taking, arity-mismatched, type-mismatched, unknown,
 //! non-identifier, and wrong-kind callees, plus return-type
-//! propagation through arithmetic. Also covers a closure in a field
-//! and a name that a local closure shares with a function.
+//! propagation through arithmetic. Also covers a call that names a
+//! local closure or a closure in a field, which has to use `apply`.
 
 use koja_ast::ast::{Diagnostic, ExprKind, Literal};
 use koja_ast::identifier::{Identifier, Resolution, ResolvedType};
@@ -232,7 +232,10 @@ fn a_second_argument_list_needs_apply() {
         add(1)(2)
         ",
     );
-    assert_eq!(diagnostic.message, "only a name can be called with `(...)`");
+    assert_eq!(
+        diagnostic.message,
+        "only a function can be called with `(...)`"
+    );
     assert_eq!(
         diagnostic.hint.as_deref(),
         Some("call this closure with `.apply(...)`")
@@ -284,19 +287,79 @@ fn a_method_wins_over_a_closure_field_of_the_same_name() {
     assert_eq!(call.resolution, global_leaf(&checked, "Int"));
 }
 
-/// `source` reports only the clash between a local closure and a
-/// function, with `message` and `hint`.
-fn assert_clash(source: &str, message: &str, hint: &str) {
+/// `source` reports only `message` with `hint`, and the fix adds
+/// `.apply`.
+fn assert_needs_apply(source: &str, message: &str, hint: &str) {
     let diagnostic = only_error(source);
     assert_eq!(diagnostic.message, message);
     assert_eq!(diagnostic.hint.as_deref(), Some(hint));
+    assert!(diagnostic.related.is_none(), "no function takes the call");
+    assert_eq!(inserted_text(&diagnostic), ".apply");
+}
+
+/// `source` reports only `message` with `hint`. The error shows the
+/// function that the local hides, and it has no fix.
+fn assert_hides_function(source: &str, message: &str, hint: &str) {
+    let diagnostic = only_error(source);
+    assert_eq!(diagnostic.message, message);
+    assert_eq!(diagnostic.hint.as_deref(), Some(hint));
+    assert!(diagnostic.fix.is_none(), "the call has two repairs");
     let related = diagnostic.related.expect("the error shows the function");
     assert_eq!(related.message, "the function is declared here");
 }
 
 #[test]
-fn a_local_closure_and_a_package_function_clash() {
-    assert_clash(
+fn a_local_closure_needs_apply() {
+    assert_needs_apply(
+        "
+        inc = fn (x: Int) -> x + 1 end
+        inc(1)
+        ",
+        "`inc` is a closure, not a function",
+        "call it with `inc.apply(_)`",
+    );
+}
+
+#[test]
+fn a_local_closure_with_no_parameters_needs_apply() {
+    assert_needs_apply(
+        "
+        answer = fn -> 42 end
+        answer()
+        ",
+        "`answer` is a closure, not a function",
+        "call it with `answer.apply()`",
+    );
+}
+
+#[test]
+fn a_direct_call_of_a_closure_keeps_the_type_the_closure_returns() {
+    assert_needs_apply(
+        "
+        inc = fn (x: Int) -> x + 1 end
+        total: Int = inc(1) + 1
+        total.print()
+        ",
+        "`inc` is a closure, not a function",
+        "call it with `inc.apply(_)`",
+    );
+}
+
+#[test]
+fn a_direct_call_with_a_wrong_number_of_arguments_gives_one_error() {
+    assert_needs_apply(
+        "
+        inc = fn (x: Int) -> x + 1 end
+        inc(1, 2)
+        ",
+        "`inc` is a closure, not a function",
+        "call it with `inc.apply(_)`",
+    );
+}
+
+#[test]
+fn a_local_closure_hides_a_package_function() {
+    assert_hides_function(
         "
         def inc(x: Int) -> Int
           x + 1
@@ -305,14 +368,46 @@ fn a_local_closure_and_a_package_function_clash() {
         inc = fn (x: Int) -> x + 100 end
         inc(1)
         ",
-        "`inc(_)` can mean the local closure or the function `TestApp.inc`",
-        "call the local with `inc.apply(_)`, or the function with `TestApp.inc(_)`",
+        "`inc` is a closure, not a function",
+        "call the closure with `inc.apply(_)`, or the function with `TestApp.inc(_)`",
     );
 }
 
 #[test]
-fn a_local_closure_and_a_method_of_the_type_clash() {
-    assert_clash(
+fn a_local_closure_hides_a_function_of_another_arity() {
+    assert_hides_function(
+        "
+        def inc(x: Int, by: Int) -> Int
+          x + by
+        end
+
+        inc = fn (x: Int) -> x + 100 end
+        inc(1, 2)
+        ",
+        "`inc` is a closure, not a function",
+        "call the function with `TestApp.inc(_, _)`",
+    );
+}
+
+#[test]
+fn a_local_that_is_not_a_closure_hides_a_package_function() {
+    assert_hides_function(
+        "
+        def count(x: Int) -> Int
+          x
+        end
+
+        count = 3
+        count(1)
+        ",
+        "cannot call `count` because it is `Int`, not a function",
+        "call the function with `TestApp.count(_)`",
+    );
+}
+
+#[test]
+fn a_local_closure_hides_a_method_of_the_type() {
+    assert_hides_function(
         "
         struct Tracker
           id: Int
@@ -326,14 +421,14 @@ fn a_local_closure_and_a_method_of_the_type_clash() {
           end
         end
         ",
-        "`score(_)` can mean the local closure or the function `TestApp.Tracker.score`",
-        "call the local with `score.apply(_)`, or the function with `self.score()`",
+        "`score` is a closure, not a function",
+        "call the closure with `score.apply(_)`, or the function with `self.score()`",
     );
 }
 
 #[test]
-fn a_local_closure_clashes_with_a_function_that_fills_a_default() {
-    assert_clash(
+fn a_local_closure_hides_a_function_that_fills_a_default() {
+    assert_hides_function(
         "
         def scale(x: Int, by: Int = 2) -> Int
           x * by
@@ -342,18 +437,36 @@ fn a_local_closure_clashes_with_a_function_that_fills_a_default() {
         scale = fn (x: Int) -> x end
         scale(1)
         ",
-        "`scale(_)` can mean the local closure or the function `TestApp.scale`",
-        "call the local with `scale.apply(_)`, or the function with `TestApp.scale(_)`",
+        "`scale` is a closure, not a function",
+        "call the closure with `scale.apply(_)`, or the function with `TestApp.scale(_)`",
     );
 }
 
 #[test]
-fn a_shared_name_is_no_clash_when_the_call_has_one_meaning() {
-    let source = "
-        def inc(x: Int, y: Int) -> Int
-          x + y
+fn a_new_function_does_not_change_a_call_of_a_local_closure() {
+    let call = "
+        show = fn (x: Int) -> \"#{x}\" end
+        show.apply(1)
+        ";
+    let function = "
+        def show(x: Int) -> Int
+          x
         end
+        ";
 
+    for source in [dedent(call), dedent(&format!("{function}{call}"))] {
+        let checked = typecheck(&source);
+        assert_eq!(
+            trailing_expr(&checked).resolution,
+            global_leaf(&checked, "String"),
+            "the closure returns `String` and the function returns `Int`",
+        );
+    }
+}
+
+#[test]
+fn a_local_can_share_a_name_with_a_function() {
+    let source = "
         def port(x: Int) -> Int
           x
         end
@@ -363,16 +476,14 @@ fn a_shared_name_is_no_clash_when_the_call_has_one_meaning() {
         end
 
         def twice(f: (Int -> Int)) -> Int
-          f(f(1))
+          f.apply(f.apply(1))
         end
 
-        inc = fn (x: Int) -> x + 100 end
-        inc(1)
         port = 3
         port + 1
         same = fn (x: Int) -> x end
         twice(same)
-        same.apply(1)
+        TestApp.same(1)
         ";
 
     typecheck(&dedent(source));

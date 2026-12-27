@@ -688,7 +688,7 @@ struct URI
 
         i += 3
       else
-        if not allowed(b)
+        if not allowed.apply(b)
           fail URIError.InvalidURI(URI.text(bytes, i, i))
         end
 

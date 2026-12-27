@@ -484,15 +484,40 @@ fn apply_calls_the_local_that_shares_a_name_with_a_function_alias() {
     );
 }
 
+/// `source` reports one error with `message` and `hint`.
+fn assert_with_lib_hints(source: &str, message: &str, hint: &str) {
+    let failure = check_with_lib(source).expect_err("expected typecheck to fail");
+    let [diagnostic] = failure.diagnostics.as_slice() else {
+        panic!("expected one error, got {:?}", failure.diagnostics);
+    };
+    assert_eq!(diagnostic.message, message);
+    assert_eq!(diagnostic.hint.as_deref(), Some(hint));
+}
+
 #[test]
-fn local_closure_and_function_alias_of_the_same_name_clash() {
-    assert_with_lib_fails(
+fn a_local_closure_that_hides_a_function_alias_needs_apply() {
+    assert_with_lib_hints(
         "
         alias Lib.greet
         def run(greet: (String -> String)) -> String
           greet(\"a\")
         end
         ",
-        &["`greet(_)` can mean the local closure or the function `Lib.greet`"],
+        "`greet` is a closure, not a function",
+        "call the closure with `greet.apply(_)`, or the function with `Lib.greet(_)`",
+    );
+}
+
+#[test]
+fn the_hint_for_a_renamed_function_alias_shows_the_real_name() {
+    assert_with_lib_hints(
+        "
+        alias Lib.greet as hello
+        def run(hello: (String -> String)) -> String
+          hello(\"a\")
+        end
+        ",
+        "`hello` is a closure, not a function",
+        "call the closure with `hello.apply(_)`, or the function with `Lib.greet(_)`",
     );
 }

@@ -329,7 +329,7 @@ fn plain_arguments_do_not_hint_each_other() {
 fn closure_arguments_do_not_hint_each_other() {
     let source = "
         def both<T>(f: (-> T), g: (-> Option<T>)) -> T
-          f()
+          f.apply()
         end
 
         n = both(fn -> 1 end, fn -> Option.None end)

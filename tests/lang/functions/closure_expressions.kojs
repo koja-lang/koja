@@ -1,9 +1,9 @@
 def apply(x: Int, f: (Int -> Int)) -> Int
-  f(x)
+  f.apply(x)
 end
 
 def apply_str(x: String, f: (String -> String)) -> String
-  f(x)
+  f.apply(x)
 end
 
 struct Cat
@@ -48,7 +48,7 @@ small: Int32 = 7
 
 widen: (Int32 -> Int) = fn n -> n end
 
-apply(widen(small), inc).print()
+apply(widen.apply(small), inc).print()
 
 # closure that ends with a return
 clamp =
@@ -73,8 +73,8 @@ size =
     "small"
   end
 
-size(9).print()
-size(3).print()
+size.apply(9).print()
+size.apply(3).print()
 
 # closure with no return annotation that ends with a return
 pick =
@@ -103,7 +103,7 @@ first_over =
     end
   end
 
-first_over(10).print()
+first_over.apply(10).print()
 
 # unit closure with a bare return
 report =
@@ -115,8 +115,8 @@ report =
     IO.puts("small")
   end
 
-report(9)
-report(3)
+report.apply(9)
+report.apply(3)
 
 # closure with no last expression returns unit
 note =
@@ -125,7 +125,7 @@ note =
     _ = n + 1
   end
 
-note(4)
+note.apply(4)
 
 # closure argument with an early return
 [1, 7, 3].map(fn (x: Int) ->
@@ -139,7 +139,7 @@ note(4)
 # block closure whose last expression widens into the return type
 # of its destination
 def adopt(cat: Cat, f: (Cat -> Pet)) -> Pet
-  f(cat)
+  f.apply(cat)
 end
 
 adopt(Cat{name: "Sam"}, fn cat ->
@@ -149,7 +149,7 @@ adopt(Cat{name: "Sam"}, fn cat ->
 
 as_pet: (Cat -> Pet) = fn cat -> cat end
 
-as_pet(Cat{name: "Max"}).print()
+as_pet.apply(Cat{name: "Max"}).print()
 
 # block closure that widens a return and its last expression
 choose: (Int -> Pet) =
@@ -161,10 +161,10 @@ choose: (Int -> Pet) =
     Cat{name: "Tom"}
   end
 
-choose(9).print()
-choose(3).print()
+choose.apply(9).print()
+choose.apply(3).print()
 
 # block closure that widens a sized number
 grow: (Int32 -> Int) = fn n -> n end
 
-apply(grow(small), inc).print()
+apply(grow.apply(small), inc).print()

@@ -21,7 +21,7 @@ fn method_with_own_type_param_monomorphizes_with_receiver_and_method_args() {
           value: T
 
           def map<U>(self, f: (T -> U)) -> Box<U>
-            Box{value: f(self.value)}
+            Box{value: f.apply(self.value)}
           end
         end
 
@@ -57,7 +57,7 @@ fn distinct_method_args_mint_distinct_specializations() {
           value: T
 
           def map<U>(self, f: (T -> U)) -> Box<U>
-            Box{value: f(self.value)}
+            Box{value: f.apply(self.value)}
           end
         end
 

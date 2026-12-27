@@ -1,4 +1,4 @@
-# `.apply(...)` calls any closure. A name can also be called directly.
+# `.apply(...)` calls a closure, wherever the closure comes from.
 
 type Handler = (Int -> Int)
 
@@ -32,18 +32,16 @@ def make_button(label: String) -> Button
 end
 
 def run_handler(handler: Handler) -> Int
-  handler(1) + handler.apply(2)
+  handler.apply(1) + handler.apply(2)
 end
 
-# A local takes both forms.
+# A local, with one parameter and with none.
 inc = fn (x: Int) -> x + 1 end
 
-inc(1).print()
 inc.apply(1).print()
 
 answer = fn -> 42 end
 
-answer().print()
 answer.apply().print()
 
 # A closure in a field takes `.apply`.
@@ -77,11 +75,11 @@ end
 
 total.print()
 
-# A local that shares its name with a function of another arity.
-add_all = fn (x: Int) -> x + 100 end
+# A local that shares its name with a function.
+shift = fn (x: Int) -> x + 100 end
 
-def add_all(x: Int, y: Int) -> Int
-  x + y
+def shift(x: Int) -> Int
+  x - 100
 end
 
-add_all(1).print()
+shift.apply(1).print()

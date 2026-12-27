@@ -1,5 +1,5 @@
 def apply(x: Int, f: (Int -> String)) -> String
-  f(x)
+  f.apply(x)
 end
 
 apply(5, x -> x + 1).print()

@@ -115,7 +115,7 @@ fn entry_start_with_closure_lowers_without_duplicate_registration() {
               41 + 1
             end
 
-            Result.Ok(ClosureEntry{value: make()})
+            Result.Ok(ClosureEntry{value: make.apply()})
           end
 
           def handle(self, msg: (), from: Option<ReplyTo<()>>) -> Step<Self>

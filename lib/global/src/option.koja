@@ -11,7 +11,7 @@ enum Option<T>
   """
   def map<U>(self, f: (T -> U)) -> Option<U>
     match self
-      Option.Some(val) -> Option.Some(f(val))
+      Option.Some(val) -> Option.Some(f.apply(val))
       Option.None -> Option.None
     end
   end
@@ -62,7 +62,7 @@ enum Option<T>
   """
   def then<U>(self, f: (T -> Option<U>)) -> Option<U>
     match self
-      Option.Some(val) -> f(val)
+      Option.Some(val) -> f.apply(val)
       Option.None -> Option.None
     end
   end

@@ -101,7 +101,7 @@ def total(flag: Bool, n: Int) -> Int
       items.length() + more.length() + items.get(2).unwrap() + extra
     end
 
-  add(100)
+  add.apply(100)
 end
 
 total(true, 4).print()

@@ -414,7 +414,7 @@ fn local_closure_values_and_calls_are_unchanged() {
         def use -> Int
           callback = fn (value: Int) -> value * 2 end
           copied = callback
-          copied(3)
+          copied.apply(3)
         end
         "#,
     ));

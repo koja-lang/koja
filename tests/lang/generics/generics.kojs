@@ -153,7 +153,7 @@ enum NetError
 end
 
 def run<T>(n: Int, f: (Int -> Result<T, NetError>)) -> Result<T, NetError>
-  f(n)
+  f.apply(n)
 end
 
 def wrap<T>(r: Result<T, String>) -> Result<T, String>

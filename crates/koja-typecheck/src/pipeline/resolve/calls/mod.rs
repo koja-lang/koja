@@ -12,9 +12,9 @@
 //!   protocol-method lookup against the type-param's bounds list,
 //!   ambiguity and not-found diagnostics, and arg validation against
 //!   the protocol's signature.
-//! - [`closure_calls`] checks `f(args)` and `value.apply(args)`
-//!   against the function type of a closure value. It has the
-//!   diagnostics for a call that has to use `apply`.
+//! - [`closure_calls`] checks `value.apply(args)` against the
+//!   function type of a closure value. It has the diagnostics for a
+//!   call that has to use `apply`.
 //! - [`structural`]: `recv.m(args)` against a tuple, function, or
 //!   union receiver, where only the universal protocol functions
 //!   resolve.
@@ -38,8 +38,9 @@ use koja_ast::span::Span;
 use bounded::{BoundedCall, resolve_bounded_method_call};
 pub(super) use closure_calls::{APPLY, member_call_shape};
 use closure_calls::{
-    ClosureType, ambiguous_call_diagnostic, closure_field, closure_field_call_diagnostic,
-    resolve_closure_call, resolve_unnamed_callee, value_path,
+    ClosureType, HiddenFunction, closure_field, closure_field_call_diagnostic,
+    direct_call_diagnostic, resolve_closure_call, resolve_unnamed_callee,
+    uncallable_local_diagnostic, value_path,
 };
 use methods::{
     MethodInferenceOutputs, MethodInferenceTarget, MethodReceiver, classify_receiver,
@@ -1200,11 +1201,10 @@ struct LocalCallee<'a> {
     ty_slot: &'a mut ResolvedType,
 }
 
-/// Closure-typed local-call resolution: stamps the ident as
-/// [`Resolution::Local`], threads the function's params as expected
-/// arg types, and validates arity + per-position types. A local that
-/// is not a closure, and a name that a function also answers to,
-/// diagnose and return [`ResolvedType::Failed`].
+/// Resolve `name(args)` where `name` is a local. This is always an
+/// error, because a closure takes `apply`. When only the closure
+/// takes the call, the call keeps the type the closure returns, so
+/// one mistake gives one error.
 fn resolve_local_call(
     local: LocalCallee<'_>,
     args: &mut [Arg],
@@ -1220,52 +1220,48 @@ fn resolve_local_call(
         ty,
         ty_slot,
     } = local;
+    let function = hidden_function(name, args, resolver);
     let Some(closure) = ClosureType::of(&ty, resolver.registry) else {
-        resolve_args(args, None, resolver, diagnostics);
-        diagnostics.push(Diagnostic::error(
-            format!(
-                "cannot call `{name}` because it is `{}`, not a function",
-                display_type(&ty, resolver.registry, DisplayStyle::Source),
-            ),
+        diagnostics.push(uncallable_local_diagnostic(
+            name,
+            &ty,
+            function.as_ref(),
             span,
+            resolver.registry,
         ));
+        resolve_args(args, None, resolver, diagnostics);
         return ResolvedType::Failed;
     };
     *ident_resolution = Resolution::Local(id);
     *ty_slot = ty;
-    if let Some(function) = function_sharing_call(name, &closure, args.len(), resolver) {
-        diagnostics.push(ambiguous_call_diagnostic(
-            name,
-            args,
-            function,
-            resolver.package,
-            span,
-        ));
-        resolve_args(
-            args,
-            Some(&closure.expected_params()),
-            resolver,
-            diagnostics,
-        );
-        return ResolvedType::Failed;
+    diagnostics.push(direct_call_diagnostic(
+        name,
+        args.len(),
+        &closure,
+        function.as_ref(),
+        span,
+    ));
+    let fits_closure = closure.params.len() == args.len();
+    if fits_closure && function.is_none() {
+        let label = format!("{name}.{APPLY}");
+        return resolve_closure_call(closure, args, &label, call_span, resolver, diagnostics);
     }
-    resolve_closure_call(closure, args, name, call_span, resolver, diagnostics)
+    let expected = closure.expected_params();
+    let expected = fits_closure.then_some(expected.as_slice());
+    resolve_args(args, expected, resolver, diagnostics);
+    ResolvedType::Failed
 }
 
-/// The function that `name(...)` would call if the local `closure`
-/// did not have the name. `None` unless both take `arity` arguments.
-fn function_sharing_call<'a>(
+/// The function that `name(args)` would call if no local had the
+/// name.
+fn hidden_function<'a>(
     name: &str,
-    closure: &ClosureType,
-    arity: usize,
+    args: &[Arg],
     resolver: &Resolver<'a>,
-) -> Option<&'a RegistryEntry> {
-    if closure.params.len() != arity {
-        return None;
-    }
+) -> Option<HiddenFunction<'a>> {
     let BareCalleeLookup::Found((_, entry)) = lookup_bare_callee(
         name,
-        arity,
+        args.len(),
         resolver.package,
         resolver.enclosing_type,
         resolver.file_aliases,
@@ -1273,7 +1269,8 @@ fn function_sharing_call<'a>(
     ) else {
         return None;
     };
-    entry.function_definition().is_some().then_some(entry)
+    entry.function_definition()?;
+    Some(HiddenFunction::new(name, args, entry, resolver.package))
 }
 
 #[cfg(test)]
