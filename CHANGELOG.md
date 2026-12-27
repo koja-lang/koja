@@ -18,11 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `rescue` handler can be a block. A handler that starts on the line after the arrow holds statements and runs to `end`, so it can release a resource before it fails.
 - A `rescue` handler can leave with `return` or `break`, as in `rescue _ -> return false end`. A `return` or a `fail` leaves the function that holds the handler.
 - An arm of an `if`, `cond`, `match`, or `receive` that gives a value can end in `break`. The other arms set the type.
-- `.apply(...)` calls any closure, as in `inc.apply(1)`, or `answer.apply()` for a closure with no parameters. A closure that a call returns can be called in place, as in `add(1).apply(2)`. Signature help shows the function type inside the parentheses of a closure call.
 
 ### Changed
 
-- **Breaking change.** The `def` keyword declares a function. `fn greet(name: String) -> String` becomes `def greet(name: String) -> String`, and a private function is `priv def`. The keyword applies to a package function, a method in a type body or in an `impl`, `extend`, or `builtin` block, a protocol method, and an `@extern` function. A declaration that starts with `fn` is a compile error that names `def`, and the editor offers a quick fix for it. A diagnostic, a hover, signature help, and `koja doc` show `def`.
+- **Breaking change.** The `def` keyword declares a function. `fn greet(name: String) -> String` becomes `def greet(name: String) -> String`, and a private function is `priv def`. The keyword applies to a package function, a method in a type body or in an `impl`, `extend`, or `builtin` block, a protocol method, and an `@extern` function. A declaration that starts with `fn` is a compile error that names `def`. A diagnostic, a hover, signature help, and `koja doc` show `def`.
 - A function type puts the parameter types before the arrow, inside one pair of parentheses. `fn (Int, String) -> Bool` becomes `(Int, String -> Bool)` and `fn () -> Int` becomes `(-> Int)`. A tuple parameter keeps its own parentheses, as in `((Int, Bool) -> Int)`. A diagnostic, a hover, and `koja doc` show a function type in the new spelling.
 - **Breaking change.** A closure that uses `try` or `fail` and ends in `Result.Ok(...)` is a compile error. End the body in the plain value, or add `try` to forward a `Result`.
 - `koja format` prints a block closure in a call argument as a short closure when the body is one expression. `issues.map(fn issue -> issue.title end)` becomes `issues.map(issue -> issue.title)`.
@@ -32,14 +31,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The editor outline shows a function by its parameters and return type, as in `(self, item: T) -> Stack<T>`, with no keyword.
 - The hint for a `return` that does not fit the type of a closure body names the two ways to state the type, which are an annotation on the binding and a named function with `&name/arity`.
 - The `cannot infer type parameter` error has a hint that names an annotation on the binding.
-- **Breaking change.** A `rescue` handler closes with `end`. `port = parse_port(raw) rescue _ -> 8080` becomes `port = parse_port(raw) rescue _ -> 8080 end`. A handler with no `end` is a compile error that shows the new form, and the editor offers a quick fix.
-- **Breaking change.** A closure is called only with `.apply(...)`. `f(x)` becomes `f.apply(x)`, and `button.on_click(5)` becomes `button.on_click.apply(5)`. `name(...)` always calls a function and `value.name(...)` always calls a method. The editor offers a quick fix. When a local shares its name with a function, write the full name to call the function, as in `App.inc(1)` for the package `App`.
+- **Breaking change.** A `rescue` handler closes with `end`. `port = parse_port(raw) rescue _ -> 8080` becomes `port = parse_port(raw) rescue _ -> 8080 end`. A handler with no `end` is a compile error that shows the new form.
+- **Breaking change.** Direct calls like `f(x)` for a closure are no longer valid. Use `f.apply(x)` to apply a closure.
 
 ### Removed
 
-- **Breaking change.** A closure head with no arrow is a compile error. `fn (x) x + 1 end` becomes `fn x -> x + 1 end`. The editor offers a quick fix.
-- **Breaking change.** A closure states no return type. `fn (x: Int) -> Int x + 1 end` becomes `fn (x: Int) -> x + 1 end`. To state the type, annotate the binding or pass a named function with `&name/arity`. The editor offers a quick fix that removes the type.
-- **Breaking change.** The `fn (...)` spelling of a function type is a compile error. `fn (Int, String) -> Bool` becomes `(Int, String -> Bool)`. The editor offers a quick fix.
+- **Breaking change.** A closure head with no arrow is a compile error. `fn (x) x + 1 end` becomes `fn x -> x + 1 end`.
+- **Breaking change.** A closure states no return type. `fn (x: Int) -> Int x + 1 end` becomes `fn (x: Int) -> x + 1 end`. To state the type, annotate the binding or pass a named function with `&name/arity`.
+- **Breaking change.** The `fn (...)` spelling of a function type is a compile error. `fn (Int, String) -> Bool` becomes `(Int, String -> Bool)`.
 
 ### Fixed
 
