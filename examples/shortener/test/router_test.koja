@@ -10,14 +10,10 @@ alias Trail.Router
 # A router over a stopped pool. Every checkout reports PoolDown, so a
 # test that passes against it never touched the database.
 priv def offline_router -> Router
-  create =
-    fn ->
-      failed: Result<Connection, String> = Result.Err("no database in test")
-      failed
-    end
+  create: (-> Connection ! String) = fn -> fail "no database in test" end
 
   pool = Pool.start(PoolConfig{create: create, size: 1}).unwrap()
-  _ = pool.stop()
+  pool.stop()
   build_router(pool)
 end
 

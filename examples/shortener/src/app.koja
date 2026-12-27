@@ -15,14 +15,14 @@ alias Process.Step
 alias Process.StopReason
 alias Trail.Router
 
-const POOL_SIZE: Int = 10
+const POOL_SIZE = 10
 
 # Bytes pulled per socket read, how many requests one connection may
 # issue before the worker closes it, and the largest request body the
 # worker accepts.
-const READ_CHUNK: Int = 8192
-const MAX_REQUESTS_PER_CONNECTION: Int = 1000
-const MAX_BODY_BYTES: Int = 1_048_576
+const READ_CHUNK = 8192
+const MAX_REQUESTS_PER_CONNECTION = 1000
+const MAX_BODY_BYTES = 1_048_576
 
 @doc """
 The URL-shortener entry process. `start` loads config from the
@@ -58,18 +58,14 @@ struct App: Process<List<String>, TCPEvent, String>
       valid: Option.Some(fn (conn: Connection) -> conn.idle?() end),
     }
 
-    pool =
-      match Pool.start(pool_config)
-        Result.Ok(started) ->
-          started
+    pool = Pool.start(pool_config) rescue e ->
+      IO.puts("invalid pool config: #{e}")
+      fail StopReason.Shutdown
+    end
 
-        Result.Err(e) ->
-          IO.puts("invalid pool config: #{e}")
-          fail StopReason.Shutdown
-      end
-
-    me: Ref<TCPEvent, String> = Ref.self_ref()
-    _ = spawn TCPServer.start(TCPServerConfig{port: settings.port, owner: me})
+    spawn TCPServer.start(
+      TCPServerConfig{port: settings.port, owner: Ref.self_ref()},
+    )
 
     IO.puts("koja-shortener listening on http://127.0.0.1:#{settings.port}")
     IO.puts("  POST /links {\"url\": \"...\"}  -> create")
@@ -81,7 +77,7 @@ struct App: Process<List<String>, TCPEvent, String>
   def handle(self, msg: TCPEvent, from: Option<ReplyTo<String>>) -> Step<Self>
     match msg
       TCPEvent.Connected(client) ->
-        _ = spawn Worker.start(Worker{client: client, router: self.router})
+        spawn Worker.start(Worker{client: client, router: self.router})
         Step.Continue(self)
 
       TCPEvent.Error(e) ->
@@ -139,7 +135,7 @@ struct Worker: Process<Worker, (), ()>
           break
 
         Read.Rejected(status, message) ->
-          _ = self.send(error_response(status, message), false)
+          self.send(error_response(status, message), false)
           break
 
         Read.Request(request) ->
@@ -163,7 +159,7 @@ struct Worker: Process<Worker, (), ()>
   end
 
   priv def close(self)
-    _ = self.client.close()
+    self.client.close()
   end
 
   # The answer for a request that is not valid HTTP.
@@ -176,7 +172,7 @@ struct Worker: Process<Worker, (), ()>
   # request, and what the read gave. The parser holds no body, so the
   # worker counts the body bytes and enforces `MAX_BODY_BYTES`.
   priv def read_request(self, parser: Request.Parser) -> (Request.Parser, Read)
-    body: Binary = <<>>
+    body = <<>>
     request: Option<Request> = Option.None
 
     loop
@@ -228,10 +224,7 @@ struct Worker: Process<Worker, (), ()>
   priv def send(self, response: Response, keep: Bool) -> Bool
     response = with_connection(response, keep ? "keep-alive" : "close")
 
-    match self.client.write_all(response.serialize())
-      Result.Ok(_) -> true
-      Result.Err(_) -> false
-    end
+    self.client.write_all(response.serialize()).ok?()
   end
 end
 

@@ -5,14 +5,14 @@ alias JSON.Value
 alias Net.Socket.Error as SocketError
 alias Net.TLSError
 
-const API_ROOT: String = "https://api.github.com"
+const API_ROOT = "https://api.github.com"
 
 @doc """
 A minimal GitHub REST API client over the stdlib HTTPS stack:
 `HTTP.request` rides `TCPSocket.connect_tls`, which verifies the
 api.github.com certificate against the system trust store.
 
-Requests are unauthenticated by default (60 requests/hour); set
+Requests are unauthenticated by default (60 requests/hour). Set
 `GITHUB_TOKEN` to send an `Authorization` header and raise the limit.
 """
 struct Client

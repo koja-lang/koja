@@ -8,7 +8,8 @@ instead of forcing callers to unwrap.
 """
 struct Fields
   @doc """
-  Reads a boolean field; `false` when absent, null, or not a boolean.
+  Reads a boolean field. Returns `false` when the field is absent,
+  null, or not a boolean.
   """
   def flag(value: Value, key: String) -> Bool
     match JSON.get(value, key)
@@ -29,7 +30,8 @@ struct Fields
   end
 
   @doc """
-  Reads a string field; `""` when absent, null, or not a string.
+  Reads a string field. Returns `""` when the field is absent, null,
+  or not a string.
   """
   def text(value: Value, key: String) -> String
     match JSON.get(value, key)

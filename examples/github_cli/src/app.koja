@@ -2,10 +2,10 @@ alias Process.Step
 alias Process.StopReason
 
 @doc """
-The entry process for a one-shot CLI: `start` captures argv, and the
-overridden `run` skips the receive loop entirely -- it dispatches the
-command, prints the result, and returns a `StopReason` whose
-`ExitStatus` becomes the process exit code (0 on success, 1 on error).
+The entry process for a one-shot CLI. `start` captures argv. The
+overridden `run` skips the receive loop. It dispatches the command,
+prints the result, and returns a `StopReason` whose `ExitStatus`
+becomes the process exit code (0 on success, 1 on error).
 """
 struct App: Process<List<String>, (), String>
   args: List<String>

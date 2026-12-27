@@ -7,9 +7,9 @@ alias Trail.Conn
 alias Trail.Rejection
 alias Trail.Router
 
-const DEFAULT_LIMIT: Int = 100
-const MAX_LIMIT: Int = 1000
-const CHECKOUT_MS: Int = 5000
+const DEFAULT_LIMIT = 100
+const MAX_LIMIT = 1000
+const CHECKOUT_MS = 5000
 
 @doc """
 Why a handler could not answer. Each variant renders as one status,
