@@ -22,7 +22,7 @@ koja --version
 To install the newest release in a minor line, or one exact version, pass the version:
 
 ```sh
-curl -fsSL https://get.kojalang.org | sh -s -- 0.21
+curl -fsSL https://get.kojalang.org | sh -s -- 0.22
 ```
 
 To keep the script away from your shell profile, set `KOJA_NO_MODIFY_PATH`. The script then prints the line to add:
@@ -44,7 +44,7 @@ The full name adds the [koja-lang tap](https://github.com/koja-lang/homebrew-tap
 `brew upgrade` moves `koja` to the newest release, which can be a new minor line. To stay on one minor line, install the formula for that line:
 
 ```sh
-brew install koja-lang/tap/koja@0.21
+brew install koja-lang/tap/koja@0.22
 ```
 
 If no other Koja formula is installed, Homebrew links the line formula and `koja` is on your `PATH`. If another Koja formula is installed, Homebrew does not link the line formula and prints the `PATH` line to add.
@@ -93,7 +93,7 @@ steps:
   - run: koja test
 ```
 
-`koja-version-file` reads the version from `koja.toml` or `.tool-versions`, and `koja-version` pins one directly: an exact version, or a line like `0.21` that installs the newest matching release. The action also registers a problem matcher, so compile diagnostics annotate pull requests. See the [action README](https://github.com/koja-lang/setup-koja#readme) for all inputs.
+`koja-version-file` reads the version from `koja.toml` or `.tool-versions`, and `koja-version` pins one directly: an exact version, or a line like `0.22` that installs the newest matching release. The action also registers a problem matcher, so compile diagnostics annotate pull requests. See the [action README](https://github.com/koja-lang/setup-koja#readme) for all inputs.
 
 ### Docker
 

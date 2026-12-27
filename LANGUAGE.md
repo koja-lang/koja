@@ -1963,7 +1963,7 @@ Every project and dependency package declares two constants from its `koja.toml`
 ```koja
 IO.puts("#{PACKAGE_NAME} #{PACKAGE_VERSION}")  # my_app 1.2.0
 IO.puts(Mathx.PACKAGE_VERSION)                 # 0.4.0
-IO.puts(Koja.version())                        # 0.21.4
+IO.puts(Koja.version())                        # 0.22.0
 ```
 
 ### Visibility
