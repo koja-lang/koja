@@ -80,35 +80,10 @@ struct System.Command
   """
   def run(self) -> CommandOutput ! CommandError
     handle = try self.start()
-    notify = IO.Descriptor{raw: koja_command_notify_fd(handle)}
+    timed_out = try wait(handle)
+    output = try collect(handle)
 
-    signal = notify.read(1) rescue error ->
-      koja_command_abandon(handle)
-      fail wait_error(error)
-    end
-
-    if signal.byte_size() == 0
-      koja_command_abandon(handle)
-      fail CommandError.Unknown(0)
-    end
-
-    outputs: CPtr<CPtr<UInt8>> = CPtr.alloc(2)
-    exit_code = koja_command_finish(handle, outputs)
-
-    if exit_code < 0
-      outputs.free()
-      fail error_from(exit_code)
-    end
-
-    output = CommandOutput{
-      exit_code: exit_code,
-      stderr: RuntimeBlock.adopt_binary(outputs.offset(1).read()),
-      stdout: RuntimeBlock.adopt_binary(outputs.read()),
-    }
-
-    outputs.free()
-
-    if signal.at(0) == Option.Some(NOTIFY_TIMED_OUT)
+    if timed_out
       fail CommandError.TimedOut(output)
     end
 
@@ -127,6 +102,46 @@ struct System.Command
     bytes
   end
 
+  # Returns the bytes of `cwd`, which must name a directory.
+  priv def checked_cwd(self) -> Option<Binary> ! CommandError
+    match self.cwd
+      Option.None ->
+        Option.None
+
+      Option.Some(path) ->
+        bytes = try checked(path)
+
+        # The runtime reports a missing working directory as a
+        # missing program, so the check is here.
+        if not File.dir?(path)
+          fail CommandError.InvalidDirectory
+        end
+
+        Option.Some(bytes)
+    end
+  end
+
+  # Takes the result of `handle` from the runtime, which then frees the
+  # handle.
+  priv def collect(handle: Int) -> CommandOutput ! CommandError
+    outputs: CPtr<CPtr<UInt8>> = CPtr.alloc(2)
+    exit_code = koja_command_finish(handle, outputs)
+
+    if exit_code < 0
+      outputs.free()
+      fail error_from(exit_code)
+    end
+
+    output = CommandOutput{
+      exit_code: exit_code,
+      stderr: RuntimeBlock.adopt_binary(outputs.offset(1).read()),
+      stdout: RuntimeBlock.adopt_binary(outputs.read()),
+    }
+
+    outputs.free()
+    output
+  end
+
   priv def error_from(result: Int) -> CommandError
     # `cwd` is a directory by the time the runtime starts the child, so
     # `NotDirectory` means the path of the program runs through a file.
@@ -140,20 +155,35 @@ struct System.Command
     end
   end
 
-  # Packs each variable as its name, a NUL byte, its value, and a NUL
-  # byte.
-  priv def packed_env(variables: Map<String, String>) -> Binary ! CommandError
-    packed: Binary = <<>>
-
-    for (name, value) in variables
-      if name.empty?() or name.contains?("=")
-        fail CommandError.InvalidArgument
-      end
-
-      packed = packed <> try terminated(name) <> try terminated(value)
+  # Returns the bytes and their size for the runtime. A size of -1 tells
+  # the runtime to inherit the setting.
+  priv def or_inherit(setting: Option<Binary>) -> (Binary, Int)
+    match setting
+      Option.None -> (<<>>, -1)
+      Option.Some(bytes) -> (bytes, bytes.byte_size())
     end
+  end
 
-    packed
+  # Packs each variable of `env` as its name, a NUL byte, its value,
+  # and a NUL byte.
+  priv def packed_env(self) -> Option<Binary> ! CommandError
+    match self.env
+      Option.None ->
+        Option.None
+
+      Option.Some(variables) ->
+        packed: Binary = <<>>
+
+        for (name, value) in variables
+          if name.empty?() or name.contains?("=")
+            fail CommandError.InvalidArgument
+          end
+
+          packed = packed <> try terminated(name) <> try terminated(value)
+        end
+
+        Option.Some(packed)
+    end
   end
 
   # Starts the child and returns its handle.
@@ -164,34 +194,8 @@ struct System.Command
       argv = argv <> try terminated(arg)
     end
 
-    # A size of -1 tells the runtime to inherit the setting.
-
-    (cwd, cwd_size) =
-      match self.cwd
-        Option.None ->
-          (<<>>, -1)
-
-        Option.Some(path) ->
-          bytes = try checked(path)
-
-          # The runtime reports a missing working directory as a
-          # missing program, so the check is here.
-          if not File.dir?(path)
-            fail CommandError.InvalidDirectory
-          end
-
-          (bytes, bytes.byte_size())
-      end
-
-    (env, env_size) =
-      match self.env
-        Option.None ->
-          (<<>>, -1)
-
-        Option.Some(variables) ->
-          packed = try packed_env(variables)
-          (packed, packed.byte_size())
-      end
+    (cwd, cwd_size) = or_inherit(try self.checked_cwd())
+    (env, env_size) = or_inherit(try self.packed_env())
 
     handle = koja_command_start(
       CPtr.borrow(argv),
@@ -225,6 +229,24 @@ struct System.Command
         milliseconds = limit.to_milliseconds()
         milliseconds < 0 ? 0 : milliseconds
     end
+  end
+
+  # Waits for the notify byte of `handle`. Returns `true` when the
+  # timeout ended the child. A wait that fails gives the command up.
+  priv def wait(handle: Int) -> Bool ! CommandError
+    notify = IO.Descriptor{raw: koja_command_notify_fd(handle)}
+
+    signal = notify.read(1) rescue error ->
+      koja_command_abandon(handle)
+      fail wait_error(error)
+    end
+
+    if signal.byte_size() == 0
+      koja_command_abandon(handle)
+      fail CommandError.Unknown(0)
+    end
+
+    signal.at(0) == Option.Some(NOTIFY_TIMED_OUT)
   end
 
   priv def wait_error(error: IO.Error) -> CommandError
