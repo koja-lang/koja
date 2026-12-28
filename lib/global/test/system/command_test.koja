@@ -1,0 +1,241 @@
+alias Duration.Unit as TimeUnit
+alias System.Command
+alias System.Command.Error as CommandError
+alias Test.require
+
+test "run returns the output of a child that exits with 0"
+  output = try require(Command{program: "echo", args: ["hello"]}.run())
+
+  assert output.success?()
+  assert output.exit_code == 0
+  assert output.stdout == "hello\n".to_binary()
+  assert output.stderr == <<>>
+end
+
+test "a non-zero exit is a value, not an error"
+  command = Command{program: "sh", args: ["-c", "exit 3"]}
+  output = try require(command.run())
+
+  assert not output.success?()
+  assert output.exit_code == 3
+end
+
+test "run captures stderr apart from stdout"
+  command = Command{program: "sh", args: ["-c", "echo out; echo err >&2"]}
+  output = try require(command.run())
+
+  assert output.stdout == "out\n".to_binary()
+  assert output.stderr == "err\n".to_binary()
+end
+
+test "run captures output larger than a pipe holds"
+  command = Command{program: "head", args: ["-c", "200000", "/dev/zero"]}
+  output = try require(command.run())
+
+  assert output.stdout.byte_size() == 200000
+end
+
+test "args reach the child as written, with no shell"
+  command = Command{program: "echo", args: ["$HOME", "a b", ""]}
+  output = try require(command.run())
+
+  assert output.stdout == "$HOME a b \n".to_binary()
+end
+
+test "a child that a signal kills reports 128 plus the signal number"
+  command = Command{program: "sh", args: ["-c", "kill -9 $$"]}
+  output = try require(command.run())
+
+  assert output.exit_code == 137
+end
+
+test "cwd sets the working directory of the child"
+  command = Command{cwd: Option.Some("/"), program: "pwd"}
+  output = try require(command.run())
+
+  assert output.stdout == "/\n".to_binary()
+end
+
+test "a missing cwd fails with InvalidDirectory"
+  command = Command{
+    cwd: Option.Some("/koja-command-test-no-such-directory"),
+    program: "pwd",
+  }
+
+  match command.run()
+    Result.Ok(_) -> fail "expected the run to fail"
+    Result.Err(CommandError.InvalidDirectory) -> ()
+    Result.Err(e) -> fail "expected InvalidDirectory, got: #{e.message()}"
+  end
+end
+
+test "a cwd that is a file fails with InvalidDirectory"
+  command = Command{cwd: Option.Some("/dev/null"), program: "pwd"}
+
+  match command.run()
+    Result.Ok(_) -> fail "expected the run to fail"
+    Result.Err(CommandError.InvalidDirectory) -> ()
+    Result.Err(e) -> fail "expected InvalidDirectory, got: #{e.message()}"
+  end
+end
+
+test "the child inherits the environment when env is None"
+  System.set_env("KOJA_COMMAND_TEST_INHERIT", "inherited")
+  command = Command{
+    args: ["-c", "echo $KOJA_COMMAND_TEST_INHERIT"],
+    program: "sh",
+  }
+  output = try require(command.run())
+
+  assert output.stdout == "inherited\n".to_binary()
+end
+
+test "an env map replaces the environment of the child"
+  System.set_env("KOJA_COMMAND_TEST_REPLACED", "inherited")
+  command = Command{
+    args: [
+      "-c",
+      "echo $KOJA_COMMAND_TEST_GIVEN ${KOJA_COMMAND_TEST_REPLACED-unset}"
+    ],
+    env: Option.Some([
+      "KOJA_COMMAND_TEST_GIVEN": "given",
+      "PATH": "/bin:/usr/bin"
+    ]),
+    program: "sh",
+  }
+  output = try require(command.run())
+
+  assert output.stdout == "given unset\n".to_binary()
+end
+
+test "an edited copy of System.env changes one variable"
+  System.set_env("KOJA_COMMAND_TEST_KEPT", "kept")
+  System.set_env("KOJA_COMMAND_TEST_REMOVED", "removed")
+  env =
+    System.env()
+    .put("KOJA_COMMAND_TEST_ADDED", "added")
+    .remove("KOJA_COMMAND_TEST_REMOVED")
+  script = "echo $KOJA_COMMAND_TEST_ADDED $KOJA_COMMAND_TEST_KEPT ${KOJA_COMMAND_TEST_REMOVED-unset}"
+  command = Command{args: ["-c", script], env: Option.Some(env), program: "sh"}
+  output = try require(command.run())
+
+  assert output.stdout == "added kept unset\n".to_binary()
+end
+
+test "an empty env map is an empty environment"
+  command = Command{env: Option.Some([:]), program: "/usr/bin/env"}
+  output = try require(command.run())
+
+  assert output.stdout == <<>>
+end
+
+test "the program is found through the PATH of the child"
+  command = Command{
+    env: Option.Some(["PATH": "/koja-command-test-no-such-directory"]),
+    program: "sh",
+  }
+
+  match command.run()
+    Result.Ok(_) -> fail "expected the run to fail"
+    Result.Err(CommandError.NotFound) -> ()
+    Result.Err(e) -> fail "expected NotFound, got: #{e.message()}"
+  end
+end
+
+test "a missing program fails with NotFound"
+  match Command{program: "koja-command-test-no-such-program"}.run()
+    Result.Ok(_) -> fail "expected the run to fail"
+    Result.Err(CommandError.NotFound) -> ()
+    Result.Err(e) -> fail "expected NotFound, got: #{e.message()}"
+  end
+end
+
+test "a program path through a file fails with NotFound"
+  match Command{program: "/dev/null/program"}.run()
+    Result.Ok(_) -> fail "expected the run to fail"
+    Result.Err(CommandError.NotFound) -> ()
+    Result.Err(e) -> fail "expected NotFound, got: #{e.message()}"
+  end
+end
+
+test "a timeout kills the child and fails with the partial output"
+  command = Command{
+    args: ["-c", "echo partial; sleep 30"],
+    program: "sh",
+    timeout: Option.Some(Duration.new(300, TimeUnit.Milliseconds)),
+  }
+
+  started = Instant.now()
+  result = command.run()
+  assert started.elapsed().to_seconds() < 10
+
+  match result
+    Result.Ok(_) ->
+      fail "expected the run to fail"
+
+    Result.Err(CommandError.TimedOut(output)) ->
+      assert output.stdout == "partial\n".to_binary()
+      assert output.exit_code == 137
+
+    Result.Err(e) ->
+      fail "expected TimedOut, got: #{e.message()}"
+  end
+end
+
+test "a child that exits before its timeout succeeds"
+  command = Command{
+    program: "true",
+    timeout: Option.Some(Duration.new(30, TimeUnit.Seconds)),
+  }
+  output = try require(command.run())
+
+  assert output.success?()
+end
+
+test "a negative timeout behaves as zero"
+  command = Command{
+    args: ["30"],
+    program: "sleep",
+    timeout: Option.Some(Duration.new(-1, TimeUnit.Seconds)),
+  }
+
+  started = Instant.now()
+  result = command.run()
+  assert started.elapsed().to_seconds() < 10
+
+  match result
+    Result.Ok(_) -> fail "expected the run to fail"
+    Result.Err(CommandError.TimedOut(output)) -> assert output.exit_code == 137
+    Result.Err(e) -> fail "expected TimedOut, got: #{e.message()}"
+  end
+end
+
+test "an argument with a NUL byte fails with InvalidArgument"
+  with_nul = try require(<<97, 0, 98>>.to_string())
+
+  match Command{program: "echo", args: [with_nul]}.run()
+    Result.Ok(_) -> fail "expected the run to fail"
+    Result.Err(CommandError.InvalidArgument) -> ()
+    Result.Err(e) -> fail "expected InvalidArgument, got: #{e.message()}"
+  end
+end
+
+test "an env name with an equals sign fails with InvalidArgument"
+  command = Command{env: Option.Some(["A=B": "value"]), program: "true"}
+
+  match command.run()
+    Result.Ok(_) -> fail "expected the run to fail"
+    Result.Err(CommandError.InvalidArgument) -> ()
+    Result.Err(e) -> fail "expected InvalidArgument, got: #{e.message()}"
+  end
+end
+
+test "an empty env name fails with InvalidArgument"
+  command = Command{env: Option.Some(["": "value"]), program: "true"}
+
+  match command.run()
+    Result.Ok(_) -> fail "expected the run to fail"
+    Result.Err(CommandError.InvalidArgument) -> ()
+    Result.Err(e) -> fail "expected InvalidArgument, got: #{e.message()}"
+  end
+end

@@ -9,6 +9,23 @@ test "get_env returns None for unset variable"
   assert System.get_env("KOJA_DEFINITELY_UNSET_VAR_999").none?()
 end
 
+test "env holds a variable that set_env wrote"
+  System.set_env("KOJA_SYSTEM_TEST_ENV", "from env")
+  assert System.env().get("KOJA_SYSTEM_TEST_ENV") == Option.Some("from env")
+end
+
+test "env keeps a variable with an empty value"
+  System.set_env("KOJA_SYSTEM_TEST_EMPTY", "")
+  assert System.env().get("KOJA_SYSTEM_TEST_EMPTY") == Option.Some("")
+end
+
+test "a change to the env map does not change the environment"
+  changed = System.env().put("KOJA_SYSTEM_TEST_COPY", "copy")
+
+  assert changed.has?("KOJA_SYSTEM_TEST_COPY")
+  assert System.get_env("KOJA_SYSTEM_TEST_COPY").none?()
+end
+
 test "cwd returns a non-empty string"
   dir = try require(System.cwd())
   assert dir.length() > 0

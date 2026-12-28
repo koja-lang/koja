@@ -130,7 +130,7 @@ plus `Process.context` as 0.20 and finish `Log` and the exporter in 0.21.
 
 The deferred standard library items stay in [GAPS.md](GAPS.md) and can ship
 in any patch release: `UUID.v4()`, `Binary.compare` and endian helpers,
-`List.sort`, `System.cmd`, and `File.ls`. `IO.Descriptor` random access,
+`List.sort`, and `File.ls`. `IO.Descriptor` random access,
 durability, and locking also stay there, as do the compiler fixes with a
 known cause, such as the
 [function reference default](GAPS.md#function-references-cannot-be-default-field-values).

@@ -3268,11 +3268,68 @@ try log.close()
 
 ### Environment
 
+- `System.env() -> Map<String, String>`: returns a copy of every environment variable. A variable whose name or value is not valid UTF-8 is left out.
 - `System.get_env(key: String) -> Option<String>`: returns a UTF-8 host value or `Option.None` when absent.
 - `System.set_env(key: String, value: String)`: sets a UTF-8 environment value.
 
-Both functions panic when a key or value contains U+0000.
+`System.get_env` and `System.set_env` panic when a key or value contains U+0000.
 `System.get_env` also panics if the host value is not valid UTF-8.
+
+### Commands
+
+`System.Command` is a program to run as a child of this program. `run` starts the child, suspends the calling process until the child exits, and returns a `System.Command.Output`. Other processes keep running during the wait.
+
+```koja
+struct System.Command
+  args: List<String> = []
+  cwd: Option<String> = Option.None
+  env: Option<Map<String, String>> = Option.None
+  program: String
+  timeout: Option<Duration> = Option.None
+end
+
+struct System.Command.Output
+  exit_code: Int
+  stderr: Binary
+  stdout: Binary
+end
+```
+
+```koja
+output = try System.Command{program: "git", args: ["status", "--short"]}.run()
+output.exit_code.print() # 0
+```
+
+`program` is a path, or a name that the child finds through its `PATH`. `args` reach the program as written. No shell reads them, so a space or a `$` in an argument needs no quoting. The child reads end of input from stdin, and `run` captures stdout and stderr apart.
+
+A non-zero exit is a value, not an error. `exit_code` holds it, and `success?()` is `true` for 0. A child that a signal killed has an `exit_code` of 128 plus the signal number.
+
+`cwd` and `env` default to the values of this program. An `env` map is the whole environment of the child, and an empty map is an empty environment. Start from `System.env()` to change one variable.
+
+```koja
+clone = System.Command{
+  args: ["clone", url, directory],
+  env: Option.Some(System.env().remove("DATABASE_URL")),
+  program: "git",
+  timeout: Option.Some(Duration.new(5, Duration.Unit.Minutes)),
+}
+
+output = try clone.run()
+```
+
+`timeout` bounds the run, and `Option.None` sets no bound. A negative `timeout` behaves as zero. When it passes, the runtime kills the child and every program in its process group, and `run` fails with `TimedOut`. That variant carries the output the child wrote before the kill.
+
+`run` fails with `System.Command.Error`.
+
+- `Interrupted` means a system message arrived during the wait. The runtime kills the child.
+- `InvalidArgument` means `program`, an argument, `cwd`, or an `env` entry holds a NUL byte, or an `env` name is empty or holds `=`.
+- `InvalidDirectory` means `cwd` is missing or is not a directory.
+- `NotFound` means no program has that path or name.
+- `PermissionDenied` means the operating system refused to run the program.
+- `TimedOut(System.Command.Output)` means the timeout passed.
+- `Unknown(Int)` carries the raw OS errno of a cause outside the mapped set.
+
+A child that starts its own children and then exits can leave them with its stdout or stderr open. With no `timeout`, `run` then waits until they exit too.
 
 ### Runtime
 

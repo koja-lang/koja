@@ -6,6 +6,7 @@
 //! from LLVM-emitted IR (`Kernel.panic`, the `Bits` pack/concat
 //! helpers).
 
+mod command;
 mod fault;
 mod ffi;
 mod format;

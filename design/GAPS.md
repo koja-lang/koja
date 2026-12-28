@@ -251,23 +251,51 @@ small `Global` type.
 
 ---
 
-## No subprocess execution and no directory listing
+## No directory listing
 
 Found 2026-08-28 while building `git_hygiene`, a CLI that shells out
-to `git`. The runtime has no intrinsic to start a child process and
-none to read a directory. `koja_file_*` covers read, write, mkdir,
-rename, delete, and existence checks, but not readdir. `System`
-covers env and hostname only. Consequence: a tool that orchestrates
-other programs or walks a file tree is inexpressible in pure Koja.
-The workaround is `@extern "C"` bindings to `popen`, `fread`, and
-`pclose`, with directory walking pushed into `find` through the
-shell. That works, but it makes libc the real stdlib for CLI work.
+to `git`. The runtime has no intrinsic to read a directory.
+`koja_file_*` covers read, write, mkdir, rename, delete, and
+existence checks, but not readdir. A tool that walks a file tree
+pushes the walk into `find` through `System.Command`.
 
-**Fix path:** two intrinsic families. `System.cmd(program, args)`
-returns captured output plus exit status and must park the calling
-process rather than block a scheduler thread. `File.ls(path)` returns
-directory entries. Per-entry metadata can ride the `IO.Descriptor`
-random-access pass tracked above, which already owns `stat`.
+**Fix path:** `File.ls(path)` returns directory entries. Per-entry
+metadata can ride the `IO.Descriptor` random-access pass tracked
+above, which already owns `stat`.
+
+---
+
+## A child program can outlive its wait
+
+Found 2026-12-27 while building `System.Command`. A helper thread in
+the runtime owns each child and kills it at the `timeout`. Four
+limits remain.
+
+A child keeps running when the program ends, by a return from the
+main process, by `Kernel.exit`, or by a signal. The helper thread ends
+with the program, so the `timeout` no longer applies. The child has
+its own process group, so an interrupt from the terminal does not
+reach it.
+
+A Koja process that is killed while it waits in `run` never collects
+the result, so the result stays in the handle table of the runtime
+for the life of the program. With no `timeout`, the child also keeps
+running.
+
+The helper thread reads stdout and stderr to end of input before it
+looks for the exit. A grandchild that holds a pipe open therefore
+keeps `run` waiting after the child exits, until the `timeout`
+passes.
+
+The runtime marks a socket close-on-exec in a second call after it
+creates the socket. A child that another scheduler thread starts
+between the two calls inherits the socket.
+
+**Fix path:** the runtime kills each running command when the program
+exits, which does not cover a program that a signal kills. It abandons
+the commands of a process when the process dies, and it watches the
+exit of the child in place of the pipes. Linux can create a socket with the flag already set. macOS has
+no such call.
 
 ---
 

@@ -22,6 +22,26 @@ struct System
   end
 
   @doc """
+  Returns every environment variable as a map from name to value. The
+  map is a copy, so a change to it does not change the environment. A
+  variable whose name or value is not valid UTF-8 is left out.
+  """
+  def env -> Map<String, String>
+    packed = RuntimeBlock.adopt_binary(koja_env())
+    variables: Map<String, String> = [:]
+    cursor = 0
+
+    while cursor < packed.byte_size()
+      (name, after_name) = packed_field(packed, cursor)
+      (value, after_value) = packed_field(packed, after_name)
+      variables = variables.put(name, value)
+      cursor = after_value
+    end
+
+    variables
+  end
+
+  @doc """
   Returns the value of the environment variable `key`, or `Option.None`
   if the variable is not set. Panics when the key contains U+0000 or
   the host value is not valid UTF-8.
@@ -77,8 +97,19 @@ struct System
     end
   end
 
+  # Reads the field of `packed` that starts at `from` and runs to the
+  # next NUL byte. Returns the field and the offset after that byte.
+  priv def packed_field(packed: Binary, from: Int) -> (String, Int)
+    stop = packed.find(<<0>>, from).or(packed.byte_size())
+    field = packed.slice(Range{start: from, stop: stop - 1})
+    (field.to_string().unwrap(), stop + 1)
+  end
+
   @extern "C"
   priv def koja_cwd -> CPtr<UInt8>
+
+  @extern "C"
+  priv def koja_env -> CPtr<UInt8>
 
   @extern "C"
   priv def koja_get_env(key: CPtr<UInt8>) -> CPtr<UInt8>

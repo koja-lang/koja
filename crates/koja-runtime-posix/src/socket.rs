@@ -17,7 +17,7 @@ use crate::ffi::{
     SO_REUSEADDR, SOL_SOCKET, SockaddrIn, TCP_NODELAY, get_errno, last_os_error, libc_accept,
     libc_bind, libc_connect, libc_freeaddrinfo, libc_getaddrinfo, libc_getpeername,
     libc_getsockopt, libc_listen, libc_recvfrom, libc_sendto, libc_setsockopt, libc_socket,
-    set_nonblocking,
+    set_cloexec, set_nonblocking,
 };
 use crate::memory;
 use crate::reactor::{Interest, block_until_ready, io_block};
@@ -26,7 +26,8 @@ use crate::util::{FAILURE_NAME_NOT_FOUND, FAILURE_NO_ERRNO, alloc_binary, failur
 /// Accepts a connection on a listening socket. If no connection is
 /// pending, suspends the process until one arrives or `timeout_ms`
 /// passes (negative for no limit). Returns the new client fd (also set
-/// to non-blocking), or the [`failure`] value of the error.
+/// to non-blocking and close-on-exec), or the [`failure`] value of the
+/// error.
 #[unsafe(no_mangle)]
 pub extern "C" fn koja_socket_accept(fd: i32, timeout_ms: i64) -> i32 {
     let deadline = deadline_from_user_millis(timeout_ms);
@@ -35,6 +36,7 @@ pub extern "C" fn koja_socket_accept(fd: i32, timeout_ms: i64) -> i32 {
     }) {
         Ok(client) => {
             let client = client as i32;
+            set_cloexec(client);
             set_nonblocking(client);
             client
         }
@@ -170,7 +172,8 @@ pub fn connect_finish(fd: i32) -> io::Result<ConnectProgress> {
     Ok(ConnectProgress::InProgress)
 }
 
-/// Creates a new socket in non-blocking mode. `sock_type` is the POSIX
+/// Creates a new socket in non-blocking mode, marked close-on-exec so
+/// a child program does not inherit it. `sock_type` is the POSIX
 /// socket type constant (e.g. `SOCK_STREAM`, `SOCK_DGRAM`), resolved by
 /// the codegen from the Koja `SocketKind` enum.
 /// Returns the fd, or the [`failure`] value of the error.
@@ -180,6 +183,7 @@ pub extern "C" fn koja_socket_create(sock_type: i64) -> i32 {
     if fd < 0 {
         return failure(&last_os_error()) as i32;
     }
+    set_cloexec(fd);
     set_nonblocking(fd);
     fd
 }
@@ -402,5 +406,43 @@ fn build_sockaddr_from_ip(
             Ok((addr, mem::size_of::<SockaddrIn>() as u32))
         }
         _ => Err(io::Error::other("unsupported address length")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::{Ipv4Addr, TcpListener, TcpStream};
+    use std::os::fd::AsRawFd;
+
+    use super::*;
+    use crate::ffi::{F_GETFD, FD_CLOEXEC, libc_close, libc_fcntl};
+
+    fn close_on_exec(fd: i32) -> bool {
+        let flags = unsafe { libc_fcntl(fd, F_GETFD) };
+        assert!(flags >= 0, "fcntl(F_GETFD)");
+        flags & FD_CLOEXEC != 0
+    }
+
+    #[test]
+    fn created_socket_is_close_on_exec() {
+        let fd = koja_socket_create(i64::from(libc::SOCK_STREAM));
+        assert!(fd >= 0, "socket(2)");
+
+        assert!(close_on_exec(fd));
+        unsafe { libc_close(fd) };
+    }
+
+    #[test]
+    fn accepted_socket_is_close_on_exec() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("bind loopback");
+        let _client = TcpStream::connect(listener.local_addr().expect("addr")).expect("connect");
+
+        // The std listener blocks, so the accept never reports `EAGAIN`
+        // and the call does not need a scheduler to park on.
+        let accepted = koja_socket_accept(listener.as_raw_fd(), -1);
+        assert!(accepted >= 0, "accept(2)");
+
+        assert!(close_on_exec(accepted));
+        unsafe { libc_close(accepted) };
     }
 }
