@@ -39,10 +39,17 @@ mod platform {
 
 pub use platform::*;
 
+/// Get the flags of the descriptor itself, such as `FD_CLOEXEC`.
+pub const F_GETFD: i32 = 1;
+/// Set the flags of the descriptor itself.
+pub const F_SETFD: i32 = 2;
 /// Get file descriptor flags.
 pub const F_GETFL: i32 = 3;
 /// Set file descriptor flags.
 pub const F_SETFL: i32 = 4;
+/// Descriptor flag that closes the descriptor in a child program at
+/// `exec`.
+pub const FD_CLOEXEC: i32 = 1;
 
 /// BSD `sockaddr_in` (macOS: includes `sin_len` field).
 #[cfg(target_os = "macos")]
@@ -207,6 +214,20 @@ pub fn get_errno() -> i32 {
 /// the hazard that [`get_errno`] describes.
 pub fn last_os_error() -> std::io::Error {
     std::io::Error::from_raw_os_error(get_errno())
+}
+
+/// Marks a file descriptor close-on-exec via `fcntl`, so a child
+/// program that `System.Command` starts does not inherit it.
+///
+/// The flag is set after the descriptor exists. A child that another
+/// thread starts between the two calls still inherits the descriptor.
+pub fn set_cloexec(fd: i32) {
+    unsafe {
+        let flags = libc_fcntl(fd, F_GETFD);
+        if flags >= 0 {
+            libc_fcntl(fd, F_SETFD, flags | FD_CLOEXEC);
+        }
+    }
 }
 
 /// Sets a file descriptor to non-blocking mode via `fcntl`.

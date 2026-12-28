@@ -49,7 +49,8 @@ enum File.Error
   end
 
   # Builds the error from the negative value a failed runtime call
-  # returns. Public only because `File` calls it. Not for callers to use.
+  # returns. Public only because `File` and `System.Command` call it.
+  # Not for callers to use.
   @doc false
   def from_failure(result: Int) -> FileError
     FileError.from_code_or_unknown(-result)

@@ -1,0 +1,280 @@
+alias System.Command.Error as CommandError
+alias System.Command.Output as CommandOutput
+
+# The byte on the notify descriptor for a child that the timeout
+# ended. Mirrors `NOTIFY_TIMED_OUT` in
+# `crates/koja-runtime-posix/src/command.rs`.
+priv const NOTIFY_TIMED_OUT: Int = 1
+
+@doc """
+Why `System.Command.run` failed. A child that exits with a non-zero
+code is not an error.
+
+`InvalidArgument` means a field holds a NUL byte, or a name in `env`
+is empty or holds `=`. `InvalidDirectory` means `cwd` is missing or is
+not a directory. `TimedOut` carries the output the child wrote before
+the timeout ended it. `Interrupted` means a system message arrived
+during the wait, and the child is killed.
+"""
+enum System.Command.Error
+  Interrupted
+  InvalidArgument
+  InvalidDirectory
+  NotFound
+  PermissionDenied
+  TimedOut(CommandOutput)
+  Unknown(Int)
+
+  @doc """
+  Returns a human-readable description of the error.
+  """
+  def message(self) -> String
+    match self
+      CommandError.Interrupted -> "interrupted by a system message"
+      CommandError.InvalidArgument -> "argument is not valid"
+      CommandError.InvalidDirectory -> "working directory is not a directory"
+      CommandError.NotFound -> "program not found"
+      CommandError.PermissionDenied -> "permission denied"
+      CommandError.TimedOut(_) -> "command timed out"
+      CommandError.Unknown(errno) -> "command error (errno #{errno})"
+    end
+  end
+end
+
+@doc """
+What a child left when it ended. A child that a signal killed has an
+`exit_code` of 128 plus the signal number.
+"""
+struct System.Command.Output
+  exit_code: Int
+  stderr: Binary
+  stdout: Binary
+
+  @doc """
+  Returns `true` if the exit code is 0.
+  """
+  def success?(self) -> Bool
+    self.exit_code == 0
+  end
+end
+
+@doc """
+A program to run as a child of this program. `program` is a path, or a
+name to find through `PATH`, and `args` reach it as written, with no
+shell.
+
+`cwd` and `env` default to the values of this program. An `env` map is
+the whole environment of the child, so start from `System.env()` to
+change one variable. `timeout` bounds the run.
+"""
+struct System.Command
+  args: List<String> = []
+  cwd: Option<String> = Option.None
+  env: Option<Map<String, String>> = Option.None
+  program: String
+  timeout: Option<Duration> = Option.None
+
+  @doc """
+  Runs the child and returns its output after it exits. The wait
+  suspends only the calling process.
+  """
+  def run(self) -> CommandOutput ! CommandError
+    handle = try self.start()
+    timed_out = try wait(handle)
+    output = try collect(handle)
+
+    if timed_out
+      fail CommandError.TimedOut(output)
+    end
+
+    output
+  end
+
+  # Returns the bytes of `value`. A value with a NUL byte cannot cross
+  # to the runtime, which ends each field with one.
+  priv def checked(value: String) -> Binary ! CommandError
+    bytes = value.to_binary()
+
+    if bytes.find(<<0>>, 0).some?()
+      fail CommandError.InvalidArgument
+    end
+
+    bytes
+  end
+
+  # Returns the bytes of `cwd`, which must name a directory.
+  priv def checked_cwd(self) -> Option<Binary> ! CommandError
+    match self.cwd
+      Option.None ->
+        Option.None
+
+      Option.Some(path) ->
+        bytes = try checked(path)
+
+        # The runtime reports a missing working directory as a
+        # missing program, so the check is here.
+        if not File.dir?(path)
+          fail CommandError.InvalidDirectory
+        end
+
+        Option.Some(bytes)
+    end
+  end
+
+  # Takes the result of `handle` from the runtime, which then frees the
+  # handle.
+  priv def collect(handle: Int) -> CommandOutput ! CommandError
+    outputs: CPtr<CPtr<UInt8>> = CPtr.alloc(2)
+    exit_code = koja_command_finish(handle, outputs)
+
+    if exit_code < 0
+      outputs.free()
+      fail error_from(exit_code)
+    end
+
+    output = CommandOutput{
+      exit_code: exit_code,
+      stderr: RuntimeBlock.adopt_binary(outputs.offset(1).read()),
+      stdout: RuntimeBlock.adopt_binary(outputs.read()),
+    }
+
+    outputs.free()
+    output
+  end
+
+  priv def error_from(result: Int) -> CommandError
+    # `cwd` is a directory by the time the runtime starts the child, so
+    # `NotDirectory` means the path of the program runs through a file.
+
+    match File.Error.from_failure(result)
+      File.Error.NotDirectory -> CommandError.NotFound
+      File.Error.NotFound -> CommandError.NotFound
+      File.Error.PermissionDenied -> CommandError.PermissionDenied
+      File.Error.Unknown(errno) -> CommandError.Unknown(errno)
+      _ -> CommandError.Unknown(0)
+    end
+  end
+
+  # Returns the bytes and their size for the runtime. A size of -1 tells
+  # the runtime to inherit the setting.
+  priv def or_inherit(setting: Option<Binary>) -> (Binary, Int)
+    match setting
+      Option.None -> (<<>>, -1)
+      Option.Some(bytes) -> (bytes, bytes.byte_size())
+    end
+  end
+
+  # Packs each variable of `env` as its name, a NUL byte, its value,
+  # and a NUL byte.
+  priv def packed_env(self) -> Option<Binary> ! CommandError
+    match self.env
+      Option.None ->
+        Option.None
+
+      Option.Some(variables) ->
+        packed: Binary = <<>>
+
+        for (name, value) in variables
+          if name.empty?() or name.contains?("=")
+            fail CommandError.InvalidArgument
+          end
+
+          packed = packed <> try terminated(name) <> try terminated(value)
+        end
+
+        Option.Some(packed)
+    end
+  end
+
+  # Starts the child and returns its handle.
+  priv def start(self) -> Int ! CommandError
+    argv = try terminated(self.program)
+
+    for arg in self.args
+      argv = argv <> try terminated(arg)
+    end
+
+    (cwd, cwd_size) = or_inherit(try self.checked_cwd())
+    (env, env_size) = or_inherit(try self.packed_env())
+
+    handle = koja_command_start(
+      CPtr.borrow(argv),
+      argv.byte_size(),
+      CPtr.borrow(cwd),
+      cwd_size,
+      CPtr.borrow(env),
+      env_size,
+      self.timeout_ms(),
+    )
+
+    if handle < 0
+      fail error_from(handle)
+    end
+
+    handle
+  end
+
+  priv def terminated(value: String) -> Binary ! CommandError
+    try checked(value) <> <<0>>
+  end
+
+  # The runtime reads a negative value as no timeout, so a negative
+  # duration is a timeout of zero.
+  priv def timeout_ms(self) -> Int
+    match self.timeout
+      Option.None ->
+        -1
+
+      Option.Some(limit) ->
+        milliseconds = limit.to_milliseconds()
+        milliseconds < 0 ? 0 : milliseconds
+    end
+  end
+
+  # Waits for the notify byte of `handle`. Returns `true` when the
+  # timeout ended the child. A wait that fails gives the command up.
+  priv def wait(handle: Int) -> Bool ! CommandError
+    notify = IO.Descriptor{raw: koja_command_notify_fd(handle)}
+
+    signal = notify.read(1) rescue error ->
+      koja_command_abandon(handle)
+      fail wait_error(error)
+    end
+
+    if signal.byte_size() == 0
+      koja_command_abandon(handle)
+      fail CommandError.Unknown(0)
+    end
+
+    signal.at(0) == Option.Some(NOTIFY_TIMED_OUT)
+  end
+
+  priv def wait_error(error: IO.Error) -> CommandError
+    match error
+      IO.Error.Interrupted -> CommandError.Interrupted
+      IO.Error.Unknown(errno) -> CommandError.Unknown(errno)
+      _ -> CommandError.Unknown(0)
+    end
+  end
+
+  @extern "C"
+  priv def koja_command_abandon(handle: Int64)
+
+  @extern "C"
+  priv def koja_command_finish(handle: Int64, outputs: CPtr<CPtr<UInt8>>)
+    -> Int64
+
+  @extern "C"
+  priv def koja_command_notify_fd(handle: Int64) -> Int32
+
+  @extern "C"
+  priv def koja_command_start(
+    argv: CPtr<UInt8>,
+    argv_len: Int64,
+    cwd: CPtr<UInt8>,
+    cwd_len: Int64,
+    env: CPtr<UInt8>,
+    env_len: Int64,
+    timeout_ms: Int64,
+  ) -> Int64
+end

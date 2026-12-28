@@ -155,10 +155,13 @@ const SURFACE: &[(&str, &[&str])] = &[
     (
         "System",
         &[
+            "Command",
             "cwd",
+            "env",
             "get_env",
             "hostname",
             "koja_cwd",
+            "koja_env",
             "koja_get_env",
             "koja_hostname",
             "koja_set_env",

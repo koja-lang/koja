@@ -10,6 +10,7 @@ POSIX (threads + asm) implementation of the `koja-runtime-core` scheduler protoc
 - `fs.rs` -- `koja_fd_*` and `koja_file_*` file I/O helpers with reactor integration
 - `string.rs` -- Parse/format helpers for strings and binaries at runtime
 - `system.rs` -- `koja_cwd`, env vars, time, hostname
+- `command.rs` -- `koja_command_*` child programs for `System.Command`, with one helper thread per child
 - `panic.rs` -- Panic handler with DWARF backtraces and Elixir-style formatting
 - `ffi.rs` -- libc/socket constants and platform FFI declarations
 - `util.rs` -- Allocation helpers, `STRING_HEADER_SIZE`, thread-local last I/O error

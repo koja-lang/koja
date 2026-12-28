@@ -31,6 +31,25 @@ pub extern "C" fn koja_cwd() -> *const u8 {
     }
 }
 
+/// Returns every environment variable as one Binary. Each variable is
+/// its name, a NUL byte, its value, and a NUL byte. A variable whose
+/// name or value is not valid UTF-8 is left out, so the whole Binary
+/// decodes as one `String` on the Koja side.
+#[unsafe(no_mangle)]
+pub extern "C" fn koja_env() -> *mut u8 {
+    let mut packed = Vec::new();
+    for (name, value) in env::vars_os() {
+        let (Ok(name), Ok(value)) = (name.into_string(), value.into_string()) else {
+            continue;
+        };
+        packed.extend_from_slice(name.as_bytes());
+        packed.push(0);
+        packed.extend_from_slice(value.as_bytes());
+        packed.push(0);
+    }
+    alloc_binary(&packed)
+}
+
 /// Returns the value of environment variable `key`, or null if not set.
 /// The value bytes cross verbatim. The Koja caller owns the policy for
 /// values that are not valid UTF-8.

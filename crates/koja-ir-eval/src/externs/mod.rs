@@ -18,6 +18,7 @@
 use crate::error::RuntimeError;
 use crate::value::Value;
 
+mod command;
 mod cptr;
 mod crypto;
 mod fd;
@@ -119,7 +120,12 @@ extern_table! {
         "X509_STORE_add_cert" => tls::x509_store_add_cert(args),
         "X509_free" => tls::x509_free(args),
         "X509_verify_cert_error_string" => tls::x509_verify_cert_error_string(args),
+        "koja_command_abandon" => command::abandon(args),
+        "koja_command_finish" => command::finish(args),
+        "koja_command_notify_fd" => command::notify_fd(args),
+        "koja_command_start" => command::start(args),
         "koja_cwd" => system::cwd(args),
+        "koja_env" => system::env(args),
         "koja_errno_failure" => net::errno_failure(args),
         "koja_fd_close" => fd::fd_close(args),
         "koja_fd_read" => fd::fd_read(args).await,

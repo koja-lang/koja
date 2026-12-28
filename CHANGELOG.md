@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `System.Command` runs a child program and returns its exit code, stdout, and stderr, as in `System.Command{program: "git", args: ["status"]}.run()`.
+- `System.env()` returns every environment variable as a `Map<String, String>`. Edit the map and pass it as the `env` of a `System.Command` to change the environment of a child.
+
 ## [0.22.0] - 2026-12-27
 
 ### Added
