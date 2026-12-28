@@ -268,13 +268,19 @@ fn missing_program_fails_with_not_found() {
     assert_eq!(start(&missing), -NOT_FOUND);
 }
 
+/// `posix_spawnp` in older macOS releases reports a path through a
+/// file as a missing program, so either cause is correct.
 #[test]
-fn program_path_through_a_file_fails_with_not_a_directory() {
+fn program_path_through_a_file_fails_to_start() {
     let through_a_file = Request {
         argv: &["/dev/null/program"],
         ..Request::default()
     };
-    assert_eq!(start(&through_a_file), -NOT_A_DIRECTORY);
+    let failure = start(&through_a_file);
+    assert!(
+        failure == -NOT_A_DIRECTORY || failure == -NOT_FOUND,
+        "unexpected failure {failure}"
+    );
 }
 
 #[test]
