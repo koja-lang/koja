@@ -101,8 +101,10 @@ pub(crate) fn emit_exit_code_global(ctx: &EmitContext<'_>) {
 /// Every reachable `Return`-terminated block of `__koja_user_main`
 /// (the fallthrough exit plus any explicit early `return` in the
 /// script) is capped with `ret void`. The script body's trailing
-/// value is computed (for its side effects) and discarded. Empty
-/// bodies are illegal (sealed IR guarantees at least one block).
+/// value is computed (for its side effects) and discarded. A script
+/// that never returns has no such block, and each of its exits ends
+/// in `unreachable`. Empty bodies are illegal (sealed IR guarantees
+/// at least one block).
 pub(crate) fn emit_script_main<'ctx>(
     ctx: &EmitContext<'ctx>,
     blocks: &[IRBasicBlock],
@@ -359,22 +361,16 @@ fn emit_user_main_return<'ctx>(ctx: &EmitContext<'ctx>) -> Result<(), LlvmError>
 /// capped with `ret void` by [`emit_user_main_return`]. Divergent
 /// if/else's may synthesize an unreachable merge whose `Return`
 /// reads an unmaterialized `BlockParam`. Those do not count and are
-/// filtered out via `reachable`. No reachable `Return` at all is a
-/// lowering bug and panics.
+/// filtered out via `reachable`. The set is empty for a script that
+/// never returns, such as one that always ends in `Kernel.exit`.
 fn find_return_blocks(
     blocks: &[IRBasicBlock],
     reachable: &HashSet<IRBlockId>,
 ) -> HashSet<IRBlockId> {
-    let return_blocks: HashSet<IRBlockId> = blocks
+    blocks
         .iter()
         .filter(|block| reachable.contains(&block.id))
         .filter(|block| matches!(block.terminator, IRTerminator::Return { .. }))
         .map(|block| block.id)
-        .collect();
-    assert!(
-        !return_blocks.is_empty(),
-        "LLVM expects at least one reachable Return-terminated block in `main` (seal invariant \
-         violation)"
-    );
-    return_blocks
+        .collect()
 }
