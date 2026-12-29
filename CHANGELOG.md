@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A recursion through `try` in the last position of an `if`, `cond`, `match`, `receive`, `rescue`, or `?:` arm of a `! E` function runs in constant stack, as in `n == 0 ? 0 : try down(n - 1)`.
+- A script that never reaches its end compiles under `--backend=llvm`, as in a top-level `Kernel.exit(0)` or `Kernel.panic("stop")`, or a `loop` that stops only through `Kernel.exit`.
 
 ## [0.22.0] - 2026-12-27
 

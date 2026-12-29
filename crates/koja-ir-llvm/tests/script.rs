@@ -223,3 +223,53 @@ fn call_to_helper_emits_call_in_user_main_body() {
         "expected a checked `%call + 1` add in `__koja_user_main`:\n{user_body}",
     );
 }
+
+/// Emits `source` as a script and asserts that `__koja_user_main` holds
+/// `unreachable` and no `ret void`.
+fn assert_user_main_never_returns(source: &str) {
+    let script = lower_as_script(source);
+    let ir_text =
+        emit_script_llvm_ir(&script, APP_NAME).expect("emit_script_llvm_ir should succeed");
+
+    assert_main_shape(&ir_text);
+    let user_body = extract_function_body(&ir_text, "__koja_user_main");
+    assert!(
+        user_body.contains("unreachable"),
+        "expected `__koja_user_main` to end with `unreachable`, got:\n{user_body}",
+    );
+    assert!(
+        !user_body.contains("ret void"),
+        "expected no `ret void` in `__koja_user_main`, got:\n{user_body}",
+    );
+}
+
+#[test]
+fn script_that_never_returns_ends_in_unreachable() {
+    // `Kernel.exit` never returns, so the body has no `Return` block
+    // for the wrapper to cap with `ret void`.
+    assert_user_main_never_returns("Kernel.exit(0)\n");
+}
+
+#[test]
+fn script_that_panics_ends_in_unreachable() {
+    assert_user_main_never_returns("Kernel.panic(\"stop\")\n");
+}
+
+#[test]
+fn script_loop_with_no_break_ends_in_unreachable() {
+    // `Kernel.exit` is the only way out of the loop, so no block
+    // returns.
+    let source = "
+        n = 0
+
+        loop
+          n = n + 1
+
+          if n == 3
+            Kernel.exit(0)
+          end
+        end
+        ";
+
+    assert_user_main_never_returns(&dedent(source));
+}

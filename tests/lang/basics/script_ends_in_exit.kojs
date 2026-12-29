@@ -1,0 +1,5 @@
+# A top-level `Kernel.exit` ends the script. No later statement runs.
+
+IO.puts("before exit")
+Kernel.exit(0)
+IO.puts("unreachable")
