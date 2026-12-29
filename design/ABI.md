@@ -438,6 +438,13 @@ i64 target_pid)` takes the callee's PID so the runtime returns `-1` as
 soon as the callee dies with no reply slotted, instead of waiting out
 the timeout.
 
+`koja_rt_sleep(i64 nanoseconds)` (`void(i64)`) backs `Process.sleep` and
+returns no status. It parks the calling process as `Blocked` for at least
+`nanoseconds`, and a zero or negative value returns at once. No delivery
+wakes the process, so only the deadline or a kill ends the wait. The
+argument is in nanoseconds, where the receive and call timeouts take
+milliseconds. The extern is declared in `lib/global/src/process.koja`.
+
 ## Crash unwind ABI
 
 Native user panic containment depends on these contracts.

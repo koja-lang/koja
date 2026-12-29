@@ -1,0 +1,145 @@
+alias Duration.Unit as TimeUnit
+alias Test.require
+
+priv enum NapperMsg
+  Depth
+  Nap(Int)
+  Noop
+  Signals
+  Slept
+end
+
+# Sleeps inside its handler and records what it saw after the sleep.
+priv struct Napper: Process<Int, NapperMsg, Int>
+  depth: Int
+  signals: Int
+  slept: Int
+
+  def start(config: Int) -> Self ! Process.StopReason
+    Napper{depth: 0, signals: 0, slept: 0}
+  end
+
+  def handle(self, msg: NapperMsg, from: Option<ReplyTo<Int>>)
+    -> Process.Step<Self>
+
+    match msg
+      NapperMsg.Depth ->
+        ReplyTo.reply(from, self.depth)
+        Process.Step.Continue(self)
+
+      NapperMsg.Nap(milliseconds) ->
+        # The reply goes first, so the caller can act during the sleep.
+        ReplyTo.reply(from, 0)
+        me: Ref<NapperMsg, Int> = Ref.self_ref()
+
+        for _ in Range{start: 1, stop: 3}
+          me.cast(NapperMsg.Noop)
+        end
+
+        started = Instant.now()
+        Process.sleep(Duration.new(milliseconds, TimeUnit.Milliseconds))
+
+        Process.Step.Continue(Napper{
+          depth: Runtime.mailbox_depth(),
+          signals: self.signals,
+          slept: started.elapsed().to_milliseconds(),
+        })
+
+      NapperMsg.Noop ->
+        Process.Step.Continue(self)
+
+      NapperMsg.Signals ->
+        ReplyTo.reply(from, self.signals)
+        Process.Step.Continue(self)
+
+      NapperMsg.Slept ->
+        ReplyTo.reply(from, self.slept)
+        Process.Step.Continue(self)
+    end
+  end
+
+  def handle_signal(self, event: Process.Lifecycle) -> Process.Step<Self>
+    Process.Step.Continue(Napper{
+      depth: self.depth,
+      signals: self.signals + 1,
+      slept: self.slept,
+    })
+  end
+end
+
+# True once `pid` reports `Blocked`. Sleeps between reads, up to
+# `attempts` times.
+priv def wait_until_parked(pid: Pid, attempts: Int) -> Bool
+  remaining = attempts
+  parked = pid.state() == Option.Some(Process.State.Blocked)
+
+  while remaining > 0 and not parked
+    remaining -= 1
+    Process.sleep(Duration.new(1, TimeUnit.Milliseconds))
+    parked = pid.state() == Option.Some(Process.State.Blocked)
+  end
+
+  parked
+end
+
+test "sleep lasts at least its duration"
+  started = Instant.now()
+  Process.sleep(Duration.new(20, TimeUnit.Milliseconds))
+
+  assert started.elapsed().to_milliseconds() >= 20
+end
+
+test "sleep keeps a duration under one millisecond"
+  started = Instant.now()
+  Process.sleep(Duration.new(500, TimeUnit.Microseconds))
+
+  assert started.elapsed().to_microseconds() >= 500
+end
+
+test "a zero or negative duration returns at once"
+  started = Instant.now()
+  Process.sleep(Duration.ZERO)
+  Process.sleep(Duration.new(-30, TimeUnit.Seconds))
+
+  assert started.elapsed().to_seconds() < 10
+end
+
+test "queued messages wait for a sleeping process"
+  napper = spawn Napper.start(0)
+  sync = napper.call(NapperMsg.Nap(50), 5000)
+  slept = napper.call(NapperMsg.Slept, 5000)
+  depth = napper.call(NapperMsg.Depth, 5000)
+  napper.kill()
+
+  try require(sync)
+  milliseconds = try require(slept)
+  queued = try require(depth)
+  assert milliseconds >= 50
+  assert queued >= 3
+end
+
+test "a lifecycle signal waits for a sleeping process"
+  napper = spawn Napper.start(0)
+  sync = napper.call(NapperMsg.Nap(50), 5000)
+  napper.signal(Process.Lifecycle.Shutdown)
+  slept = napper.call(NapperMsg.Slept, 5000)
+  signals = napper.call(NapperMsg.Signals, 5000)
+  napper.kill()
+
+  try require(sync)
+  milliseconds = try require(slept)
+  handled = try require(signals)
+  assert milliseconds >= 50
+  assert handled == 1
+end
+
+test "a kill ends a sleeping process"
+  napper = spawn Napper.start(0)
+  sync = napper.call(NapperMsg.Nap(30_000), 5000)
+  parked = sync.ok?() and wait_until_parked(napper.pid(), 5000)
+  napper.kill()
+
+  try require(sync)
+  assert parked
+  assert not napper.alive?()
+end

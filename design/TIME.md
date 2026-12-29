@@ -448,10 +448,7 @@ first step.
    compiler change and its own MR. The three time types declare
    `Comparable` when it exists. Arithmetic operators on user types are
    a separate question, and `plus` and `minus` stay as the names.
-2. **`Process.sleep(Duration)`.** There is no sleep today. Whether the
-   first one takes a `Duration` or an `Int` depends on whether
-   migration step 2 has landed. It should take a `Duration`.
-3. **`Instant` on the LLVM backend across process boundaries.** Each
+2. **`Instant` on the LLVM backend across process boundaries.** Each
    spawned process runs in the same OS process, so one clock is shared.
    If `koja test` ever isolates tests in OS processes, an `Instant` from
    one is meaningless in another. The type's lack of a storable

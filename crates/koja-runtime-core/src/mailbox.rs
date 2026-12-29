@@ -25,11 +25,14 @@ use std::collections::VecDeque;
 
 use crate::protocol::{Message, Tag};
 
-/// Which part of the mailbox a blocked process is waiting on. Stored on
-/// the process when it parks so delivery only wakes it for traffic that
-/// can actually satisfy the wait.
+/// What a delivery can satisfy for a blocked process. Stored on the
+/// process when it parks so delivery only wakes it for traffic that can
+/// actually satisfy the wait.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum WaitTarget {
+    /// No part of the mailbox. No delivery wakes the process, so only
+    /// its deadline or a kill ends the wait.
+    Nothing,
     /// The receive queues, woken by system or business traffic.
     Receive,
     /// The reply slot, woken only by a reply delivery.
@@ -61,7 +64,8 @@ impl<M> Default for Mailbox<M> {
 }
 
 impl<M: Message> Mailbox<M> {
-    /// Which wait target `message` will satisfy when pushed.
+    /// Which wait target `message` will satisfy when pushed. Never
+    /// [`WaitTarget::Nothing`].
     pub fn target_of(message: &M) -> WaitTarget {
         if message.tag() == Tag::Reply {
             WaitTarget::Reply

@@ -1,0 +1,43 @@
+alias Process.Step
+alias Process.StopReason
+
+# `Process.sleep` suspends only the calling process. The main process
+# runs while the sleeper sleeps, and a message sent to the sleeper waits
+# until the sleep ends.
+
+enum SleeperMsg
+  Done
+  Nap
+end
+
+struct Sleeper
+end
+
+impl Process<(), SleeperMsg, Int> for Sleeper
+  def start(config: ()) -> Result<Self, StopReason>
+    Result.Ok(Sleeper{})
+  end
+
+  def handle(self, msg: SleeperMsg, from: Option<ReplyTo<Int>>) -> Step<Self>
+    match msg
+      SleeperMsg.Done ->
+        IO.puts("sleeper: done")
+        ReplyTo.reply(from, 0)
+        Step.Continue(self)
+
+      SleeperMsg.Nap ->
+        Process.sleep(Duration.new(500, Duration.Unit.Milliseconds))
+        IO.puts("sleeper: awake")
+        Step.Continue(self)
+    end
+  end
+end
+
+sleeper = spawn Sleeper.start(())
+sleeper.cast(SleeperMsg.Nap)
+IO.puts("main: runs during the sleep")
+
+match sleeper.call(SleeperMsg.Done, 5000)
+  Result.Ok(_) -> IO.puts("main: done")
+  Result.Err(_) -> IO.puts("main: call failed")
+end
