@@ -29,6 +29,7 @@ use super::ctx::Resolver;
 use super::expr::{resolve_expr, resolve_expr_with_expected};
 use super::match_expr::resolve_match_arms;
 use super::return_type::body_can_fall_off;
+use super::tails::{forward_try, wrap_tails};
 use super::types::{canonical_union, is_primitive, peel_alias, types_equivalent};
 use crate::registry::{DisplayStyle, FunctionSignature, GlobalRegistry, display_type};
 
@@ -174,35 +175,6 @@ pub(super) fn resolve_try(
     desugar_try(expr, subject, resolver, diagnostics)
 }
 
-/// Resolve `try X` at a return site of a `!`-spelled function. When
-/// `X` already produces the function's declared `Result<T, E>`, the
-/// unwrap-then-rewrap is the identity, so the node becomes `X` itself
-/// and the caller must not Ok-wrap it. Returns `true` in that case.
-/// Otherwise the ordinary [`resolve_try`] desugar applies and the
-/// caller checks and wraps the site as usual.
-///
-/// Forwarding matters because a forwarded `try self.f(...)` lowers to
-/// a plain call-then-return, which the IR tail-call pass loopifies.
-/// Wrapped in the `match` desugar it is not a tail call, and every
-/// accumulator recursion in a `! E` function grows the stack per step.
-pub(super) fn resolve_return_try(
-    expr: &mut Expr,
-    resolver: &mut Resolver<'_>,
-    diagnostics: &mut Vec<Diagnostic>,
-) -> bool {
-    let subject = take_resolved_try_subject(expr, resolver, diagnostics);
-    let forwards = resolver.error_channel.as_ref().is_some_and(|channel| {
-        channel.ok_wraps
-            && types_equivalent(&subject.resolution, &channel.result, resolver.registry)
-    });
-    if forwards {
-        *expr = *subject;
-        return true;
-    }
-    expr.resolution = desugar_try(expr, subject, resolver, diagnostics);
-    false
-}
-
 /// Pull the subject out of a `Try` node and resolve it, leaving a
 /// placeholder kind behind for the desugar to overwrite.
 fn take_resolved_try_subject(
@@ -281,6 +253,22 @@ fn desugar_try(
     );
     expr.kind = ExprKind::Match { subject, arms };
     ty
+}
+
+/// The subject of a `try`, when `expr` is the `match` that
+/// [`desugar_try`] builds. That `match` binds [`TRY_OK_BINDER`] with a
+/// synthetic span in its first arm, and no source can write that.
+pub(super) fn try_subject(expr: &Expr) -> Option<&Expr> {
+    let ExprKind::Match { subject, arms } = &expr.kind else {
+        return None;
+    };
+    let Pattern::EnumTuple { elements, .. } = &arms.first()?.pattern else {
+        return None;
+    };
+    let [Pattern::Binding { name, .. }] = elements.as_slice() else {
+        return None;
+    };
+    (*name == TRY_OK_BINDER && name.span.synthetic).then_some(subject.as_ref())
 }
 
 /// Resolve `subject rescue binder -> handler end`, rewriting the
@@ -607,9 +595,18 @@ pub(super) fn return_site_expected(
     default.cloned()
 }
 
+/// Replace the value of a `return` in a `!`-spelled function with the
+/// subject of its `try`, when that subject already has the `Result`
+/// of the function. The caller then skips the check and the wrap.
+pub(super) fn forward_return_try(value: &mut Expr, resolver: &Resolver<'_>) -> bool {
+    resolver.error_channel.as_ref().is_some_and(|channel| {
+        channel.ok_wraps && forward_try(value, &channel.result, resolver.registry)
+    })
+}
+
 /// After a `return` site in a `!`-spelled function checks its value
-/// against the unwrapped success type, wrap it in `Result.Ok`. A
-/// bare `return` becomes `return Result.Ok(())`.
+/// against the unwrapped success type, wrap each of its tails in
+/// `Result.Ok`. A bare `return` becomes `return Result.Ok(())`.
 pub(super) fn ok_wrap_return(value: &mut Option<Expr>, span: Span, resolver: &Resolver<'_>) {
     let Some(channel) = &resolver.error_channel else {
         return;
@@ -622,7 +619,7 @@ pub(super) fn ok_wrap_return(value: &mut Option<Expr>, span: Span, resolver: &Re
         // [`hand_wrapped_result`] error path. Its diagnostic is in
         // flight, so do not stack a second wrapper on top.
         Some(inner) if types_equivalent(&inner.resolution, &channel.result, resolver.registry) => {}
-        Some(inner) => ok_wrap_expr(inner, &channel.result),
+        Some(inner) => wrap_tails(inner, &channel.result, resolver.registry),
         None => {
             *value = Some(ok_unit_construction(
                 &channel.result,
@@ -722,7 +719,7 @@ pub(super) fn close_open_channel(
         Some(Statement::Return { .. }) => {}
         Some(Statement::Expr(tail)) => {
             if !is_primitive(&tail.resolution, registry, "Never") {
-                ok_wrap_expr(tail, &result);
+                wrap_tails(tail, &result, registry);
             }
         }
         _ => body.push(Statement::Expr(ok_unit_construction(
@@ -753,7 +750,7 @@ impl VisitorMut for OpenChannelExits<'_> {
                 };
                 *pending = result_construction("Err", *payload, self.result, *span);
             }
-            Some(returned) => ok_wrap_expr(returned, self.result),
+            Some(returned) => wrap_tails(returned, self.result, self.registry),
             None => *value = Some(ok_unit_construction(self.result, *span, self.registry)),
         }
     }

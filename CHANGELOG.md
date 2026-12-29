@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `System.Command` runs a child program and returns its exit code, stdout, and stderr, as in `System.Command{program: "git", args: ["status"]}.run()`.
 - `System.env()` returns every environment variable as a `Map<String, String>`. Edit the map and pass it as the `env` of a `System.Command` to change the environment of a child.
 
+### Fixed
+
+- A recursion through `try` in the last position of an `if`, `cond`, `match`, `receive`, `rescue`, or `?:` arm of a `! E` function runs in constant stack, as in `n == 0 ? 0 : try down(n - 1)`.
+
 ## [0.22.0] - 2026-12-27
 
 ### Added

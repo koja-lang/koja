@@ -22,6 +22,7 @@
 //!   with no `!` is an error.
 
 use koja_ast::ast::{EnumConstructionData, Expr, ExprKind, Literal, Statement};
+use koja_ast::coercion::Coercion;
 use koja_ast::identifier::{AnonymousKind, ResolvedType};
 use koja_ast::util::dedent;
 use koja_typecheck::CheckedProgram;
@@ -81,6 +82,15 @@ fn assert_ok_construction(expr: &Expr) {
         "expected a `Result.Ok` construction, got {:?}",
         expr.kind,
     );
+}
+
+/// The last expression of the package function `name`, which must
+/// have the `Result` that the function returns.
+fn result_tail<'a>(checked: &'a CheckedProgram, name: &str) -> &'a Expr {
+    let tail = last_expr(function_body(checked, name));
+    let signature = function_signature(checked, PACKAGE, &[name]);
+    assert_eq!(tail.resolution, signature.return_type);
+    tail
 }
 
 // Lift
@@ -259,13 +269,18 @@ fn function_type_error_mismatch_is_diagnosed() {
 #[test]
 fn trailing_expr_wraps_in_ok() {
     let checked = typecheck(&with_prelude("  parse(\"1\")"));
-    let body = function_body(&checked, "parse");
-    // The trailing `if` is the return value, so the whole
-    // expression wraps once (its `fail` arm already diverges).
-    let Some(Statement::Expr(trailing)) = body.last() else {
-        panic!("expected a trailing expression");
+    // The trailing `if` is the return value. The arm that gives a
+    // value wraps, and the `fail` arm stays a `return`.
+    let ExprKind::If {
+        then_body,
+        else_body: Some(else_body),
+        ..
+    } = &result_tail(&checked, "parse").kind
+    else {
+        panic!("expected a trailing `if` with an `else`");
     };
-    assert_ok_construction(trailing);
+    assert_ok_construction(last_expr(then_body));
+    assert_err_return(else_body.last());
 }
 
 #[test]
@@ -782,19 +797,13 @@ fn try_in_closure_targets_the_closure_channel() {
 
 // Try forwarding
 
-/// The forwarded shape: a trailing `return` whose value is the bare
-/// subject call, with no `match` desugar and no `Result.Ok` wrap.
-fn assert_forwarded_call(statement: Option<&Statement>) {
-    let Some(Statement::Return {
-        value: Some(value), ..
-    }) = statement
-    else {
-        panic!("expected a trailing `return`, got {statement:?}");
-    };
+/// The forwarded shape: the bare subject call, with no `match`
+/// desugar and no `Result.Ok` wrap.
+fn assert_forwarded_call(expr: &Expr) {
     assert!(
-        matches!(value.kind, ExprKind::Call { .. }),
+        matches!(expr.kind, ExprKind::Call { .. }),
         "expected the forwarded subject call, got {:?}",
-        value.kind,
+        expr.kind,
     );
 }
 
@@ -808,16 +817,7 @@ fn trailing_try_of_same_result_type_forwards() {
           twice(\"1\")
         ";
     let checked = typecheck(&with_prelude(source));
-    let body = function_body(&checked, "twice");
-    assert_forwarded_call(body.last());
-    let signature = function_signature(&checked, PACKAGE, &["twice"]);
-    let Some(Statement::Return {
-        value: Some(value), ..
-    }) = body.last()
-    else {
-        unreachable!("asserted above");
-    };
-    assert_eq!(value.resolution, signature.return_type);
+    assert_forwarded_call(result_tail(&checked, "twice"));
 }
 
 #[test]
@@ -842,7 +842,13 @@ fn explicit_return_try_of_same_result_type_forwards() {
     else {
         panic!("expected a leading `if`, got {:?}", body.first());
     };
-    assert_forwarded_call(then_body.last());
+    let Some(Statement::Return {
+        value: Some(value), ..
+    }) = then_body.last()
+    else {
+        panic!("expected a `return`, got {:?}", then_body.last());
+    };
+    assert_forwarded_call(value);
 }
 
 #[test]
@@ -863,7 +869,7 @@ fn trailing_try_of_unit_success_forwards_without_ok_unit() {
     let checked = typecheck(&with_prelude(source));
     let body = function_body(&checked, "check");
     assert_eq!(body.len(), 1, "no `Result.Ok(())` may be appended");
-    assert_forwarded_call(body.last());
+    assert_forwarded_call(result_tail(&checked, "check"));
 }
 
 #[test]
@@ -903,6 +909,340 @@ fn non_trailing_try_is_not_forwarded() {
         panic!("expected the try binding");
     };
     assert!(matches!(value.kind, ExprKind::Match { .. }));
+}
+
+// Tails
+
+/// Typecheck the function `down(n: Int) -> Int ! MyError` with the
+/// body `body`.
+fn check_down(body: &str) -> CheckedProgram {
+    let source = format!(
+        "def down(n: Int) -> Int ! MyError\n{}\nend\n\ndown(3)\n",
+        dedent(body),
+    );
+    typecheck(&with_prelude(&source))
+}
+
+/// The two arms of a tail. The first one wraps its value, and the
+/// second one forwards the `Result` of its `try`.
+fn assert_wraps_then_forwards(wraps: &Expr, forwards: &Expr) {
+    assert_ok_construction(wraps);
+    assert_forwarded_call(forwards);
+}
+
+#[test]
+fn try_at_the_tail_of_an_if_arm_forwards() {
+    let body = "
+        if n == 0
+          0
+        else
+          try down(n - 1)
+        end
+        ";
+    let checked = check_down(body);
+    let ExprKind::If {
+        then_body,
+        else_body: Some(else_body),
+        ..
+    } = &result_tail(&checked, "down").kind
+    else {
+        panic!("expected an `if` with an `else`");
+    };
+    assert_wraps_then_forwards(last_expr(then_body), last_expr(else_body));
+}
+
+#[test]
+fn try_at_the_tail_of_a_cond_arm_forwards() {
+    let body = "
+        cond
+          n == 0 -> 0
+          else -> try down(n - 1)
+        end
+        ";
+    let checked = check_down(body);
+    let ExprKind::Cond {
+        arms,
+        else_body: Some(else_body),
+    } = &result_tail(&checked, "down").kind
+    else {
+        panic!("expected a `cond` with an `else`");
+    };
+    assert_wraps_then_forwards(last_expr(&arms[0].body), last_expr(else_body));
+}
+
+#[test]
+fn try_at_the_tail_of_a_match_arm_forwards() {
+    let body = "
+        match n
+          0 -> 0
+          _ -> try down(n - 1)
+        end
+        ";
+    let checked = check_down(body);
+    let ExprKind::Match { arms, .. } = &result_tail(&checked, "down").kind else {
+        panic!("expected a `match`");
+    };
+    assert_wraps_then_forwards(last_expr(&arms[0].body), last_expr(&arms[1].body));
+}
+
+#[test]
+fn try_at_the_tail_of_a_receive_arm_forwards() {
+    let body = "
+        receive
+          envelope: (Int, Option<ReplyTo<Int>>) -> 0
+        after 10
+          try down(n - 1)
+        end
+        ";
+    let checked = check_down(body);
+    let ExprKind::Receive {
+        arms, after_body, ..
+    } = &result_tail(&checked, "down").kind
+    else {
+        panic!("expected a `receive`");
+    };
+    assert_wraps_then_forwards(last_expr(&arms[0].body), last_expr(after_body));
+}
+
+#[test]
+fn try_in_a_ternary_arm_forwards() {
+    let checked = check_down("n == 0 ? 0 : try down(n - 1)");
+    let ExprKind::Ternary {
+        then_expr,
+        else_expr,
+        ..
+    } = &result_tail(&checked, "down").kind
+    else {
+        panic!("expected a ternary");
+    };
+    assert_wraps_then_forwards(then_expr, else_expr);
+}
+
+#[test]
+fn try_at_a_tail_in_parentheses_forwards() {
+    let checked = check_down("(n == 0 ? 0 : try down(n - 1))");
+    let tail = result_tail(&checked, "down");
+    let ExprKind::Group { expr: inner } = &tail.kind else {
+        panic!("expected parentheses");
+    };
+    assert_eq!(inner.resolution, tail.resolution);
+    let ExprKind::Ternary {
+        then_expr,
+        else_expr,
+        ..
+    } = &inner.kind
+    else {
+        panic!("expected a ternary");
+    };
+    assert_wraps_then_forwards(then_expr, else_expr);
+}
+
+#[test]
+fn try_at_the_tail_of_a_nested_arm_forwards() {
+    let body = "
+        if n == 0
+          0
+        else
+          match n
+            1 -> 1
+            _ -> try down(n - 1)
+          end
+        end
+        ";
+    let checked = check_down(body);
+    let tail = result_tail(&checked, "down");
+    let ExprKind::If {
+        else_body: Some(else_body),
+        ..
+    } = &tail.kind
+    else {
+        panic!("expected an `if` with an `else`");
+    };
+    let nested = last_expr(else_body);
+    assert_eq!(nested.resolution, tail.resolution);
+    let ExprKind::Match { arms, .. } = &nested.kind else {
+        panic!("expected a nested `match`");
+    };
+    assert_wraps_then_forwards(last_expr(&arms[0].body), last_expr(&arms[1].body));
+}
+
+#[test]
+fn try_at_the_tail_of_a_rescue_handler_forwards() {
+    let checked = check_down("parse(\"x\") rescue _ -> try down(n - 1) end");
+    let ExprKind::Match { arms, .. } = &result_tail(&checked, "down").kind else {
+        panic!("expected the `match` of a `rescue`");
+    };
+    assert_wraps_then_forwards(last_expr(&arms[0].body), last_expr(&arms[1].body));
+}
+
+#[test]
+fn try_at_the_tail_of_a_returned_match_forwards() {
+    let body = "
+        return match n
+          0 -> 0
+          _ -> try down(n - 1)
+        end
+        ";
+    let checked = check_down(body);
+    let Some(Statement::Return {
+        value: Some(value), ..
+    }) = function_body(&checked, "down").last()
+    else {
+        panic!("expected a `return` with a value");
+    };
+    let signature = function_signature(&checked, PACKAGE, &["down"]);
+    assert_eq!(value.resolution, signature.return_type);
+    let ExprKind::Match { arms, .. } = &value.kind else {
+        panic!("expected a `match`");
+    };
+    assert_wraps_then_forwards(last_expr(&arms[0].body), last_expr(&arms[1].body));
+}
+
+#[test]
+fn try_with_narrower_error_type_at_a_tail_keeps_the_match() {
+    let source = "
+        enum NetError
+          Timeout
+        end
+
+        def combined(n: Int) -> Int ! MyError | NetError
+          n == 0 ? 0 : try parse(\"1\")
+        end
+
+          combined(1)
+        ";
+    let checked = typecheck(&with_prelude(source));
+    let ExprKind::Ternary { else_expr, .. } = &result_tail(&checked, "combined").kind else {
+        panic!("expected a ternary");
+    };
+    assert_ok_construction(else_expr);
+    let ExprKind::EnumConstruction {
+        data: EnumConstructionData::Tuple(payload),
+        ..
+    } = &else_expr.kind
+    else {
+        panic!("expected a tuple payload");
+    };
+    assert!(matches!(payload[0].kind, ExprKind::Match { .. }));
+}
+
+#[test]
+fn widening_of_a_tail_with_arms_moves_to_each_arm() {
+    let source = "
+        def wide(flag: Bool, a: Int8, b: Int8) -> Int ! MyError
+          flag ? a : b
+        end
+
+          wide(true, 1, 2)
+        ";
+    let checked = typecheck(&with_prelude(source));
+    let tail = result_tail(&checked, "wide");
+    assert_eq!(tail.coercion, None);
+    let ExprKind::Ternary {
+        then_expr,
+        else_expr,
+        ..
+    } = &tail.kind
+    else {
+        panic!("expected a ternary");
+    };
+    let widen_to_int = Some(Coercion::NumericWiden(int_type(&checked)));
+    for arm in [then_expr, else_expr] {
+        let ExprKind::EnumConstruction {
+            data: EnumConstructionData::Tuple(payload),
+            ..
+        } = &arm.kind
+        else {
+            panic!("expected a `Result.Ok` construction, got {:?}", arm.kind);
+        };
+        assert_eq!(payload[0].coercion, widen_to_int);
+    }
+}
+
+/// Typecheck the function `drain(n: Int) ! MyError` with the body
+/// `body`.
+fn check_drain(body: &str) -> CheckedProgram {
+    let source = format!(
+        "def drain(n: Int) ! MyError\n{}\nend\n\ndrain(3)\n",
+        dedent(body),
+    );
+    typecheck(&with_prelude(&source))
+}
+
+fn assert_ok_unit(expr: &Expr) {
+    let ExprKind::EnumConstruction {
+        variant,
+        data: EnumConstructionData::Tuple(payload),
+        ..
+    } = &expr.kind
+    else {
+        panic!("expected a `Result.Ok` construction, got {:?}", expr.kind);
+    };
+    assert_eq!(*variant, "Ok");
+    assert!(matches!(
+        payload[0].kind,
+        ExprKind::Literal {
+            value: Literal::Unit
+        }
+    ));
+}
+
+#[test]
+fn unit_success_gets_ok_unit_at_the_end_of_each_arm_body() {
+    let body = "
+        if n == 0
+          IO.puts(\"done\")
+        else
+          try drain(n - 1)
+        end
+        ";
+    let checked = check_drain(body);
+    assert_eq!(function_body(&checked, "drain").len(), 1);
+    let ExprKind::If {
+        then_body,
+        else_body: Some(else_body),
+        ..
+    } = &result_tail(&checked, "drain").kind
+    else {
+        panic!("expected an `if` with an `else`");
+    };
+    assert_eq!(then_body.len(), 2, "expected an appended `Result.Ok(())`");
+    assert_ok_unit(last_expr(then_body));
+    assert_eq!(else_body.len(), 1, "no `Result.Ok(())` may be appended");
+    assert_forwarded_call(last_expr(else_body));
+}
+
+#[test]
+fn unit_success_wraps_each_arm_of_a_unit_ternary() {
+    let checked = check_drain("n == 0 ? () : try drain(n - 1)");
+    assert_eq!(function_body(&checked, "drain").len(), 1);
+    let ExprKind::Ternary {
+        then_expr,
+        else_expr,
+        ..
+    } = &result_tail(&checked, "drain").kind
+    else {
+        panic!("expected a ternary");
+    };
+    assert_ok_unit(then_expr);
+    assert_forwarded_call(else_expr);
+}
+
+#[test]
+fn unit_success_keeps_a_last_value_that_is_not_unit() {
+    // The function discards the value of the ternary, so the ternary
+    // stays as it is and `Result.Ok(())` goes after it.
+    let checked = check_drain("n == 0 ? 1 : 2");
+    let body = function_body(&checked, "drain");
+    assert_eq!(body.len(), 2, "expected an appended `Result.Ok(())`");
+    assert!(matches!(
+        body[0],
+        Statement::Expr(Expr {
+            kind: ExprKind::Ternary { .. },
+            ..
+        })
+    ));
+    assert_ok_unit(last_expr(body));
 }
 
 // Diagnostics
@@ -1251,7 +1591,10 @@ fn block_closure_argument_takes_its_channel_from_the_parameter() {
     assert_ok_construction(value);
     // The last `try` has the `Result` of the destination, so it
     // forwards as in a `!` function.
-    assert_forwarded_call(Some(forwarded));
+    let Statement::Expr(forwarded) = forwarded else {
+        panic!("expected a last expression, got {forwarded:?}");
+    };
+    assert_forwarded_call(forwarded);
 }
 
 #[test]
@@ -1511,6 +1854,33 @@ fn closure_takes_its_error_type_from_its_first_fail() {
     };
     assert_ok_construction(value);
     assert_ok_construction(last);
+}
+
+#[test]
+fn closure_with_a_channel_from_its_body_forwards_a_try_at_a_tail() {
+    let source = "
+        f = fn (n: Int) ->
+          if n == 0
+            0
+          else
+            try parse(\"1\")
+          end
+        end
+        f
+        ";
+    let checked = typecheck(&with_closure_prelude(source));
+    let result = result_of(&checked, int_type(&checked), "MyError");
+    let tail = last_expr(bound_closure_body(&checked, 0));
+    assert_eq!(tail.resolution, result);
+    let ExprKind::If {
+        then_body,
+        else_body: Some(else_body),
+        ..
+    } = &tail.kind
+    else {
+        panic!("expected an `if` with an `else`");
+    };
+    assert_wraps_then_forwards(last_expr(then_body), last_expr(else_body));
 }
 
 #[test]

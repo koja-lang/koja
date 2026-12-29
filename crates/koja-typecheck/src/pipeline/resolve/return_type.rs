@@ -20,9 +20,8 @@ use crate::registry::{DisplayStyle, GlobalRegistry, display_type};
 
 use super::coercion::{Mismatch, check_compatible_stamping};
 use super::ctx::Resolver;
-use super::error_channel::{
-    CLOSURE_WRAP_HINT, ChannelKind, ErrorChannel, ok_unit_construction, ok_wrap_expr,
-};
+use super::error_channel::{CLOSURE_WRAP_HINT, ChannelKind, ErrorChannel};
+use super::tails::{wrap_tails, wrap_unit_tails};
 use super::types::{is_primitive, types_equivalent};
 
 /// Diagnose any mismatch between the declared return type of a
@@ -70,12 +69,7 @@ pub(super) fn check_return_type(
         if let Some(channel) = channel
             && body_can_fall_off(body, registry)
         {
-            let span = body.last().map_or(span, statement_span);
-            body.push(Statement::Expr(ok_unit_construction(
-                &channel.result,
-                span,
-                registry,
-            )));
+            wrap_unit_tails(body, &channel.result, span, registry);
         }
         return;
     }
@@ -136,7 +130,7 @@ pub(super) fn check_return_expr(
 }
 
 /// Check the value that a body ends in against `expected`, and wrap
-/// it in `Result.Ok` when `channel` wraps.
+/// each of its tails in `Result.Ok` when `channel` wraps.
 fn check_trailing_value(
     trailing: &mut Expr,
     expected: &ResolvedType,
@@ -165,7 +159,7 @@ fn check_trailing_value(
         return;
     }
     if let Some(channel) = channel {
-        ok_wrap_expr(trailing, &channel.result);
+        wrap_tails(trailing, &channel.result, registry);
     }
 }
 
@@ -418,7 +412,7 @@ fn mismatch_diagnostic(message: String, hint: Option<String>, span: Span) -> Dia
     }
 }
 
-fn statement_span(statement: &Statement) -> Span {
+pub(super) fn statement_span(statement: &Statement) -> Span {
     match statement {
         Statement::Assignment { span, .. }
         | Statement::Break { span }
