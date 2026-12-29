@@ -71,7 +71,8 @@ extern_table! {
     /// `async` because the cooperative I/O externs suspend: `koja_io_block`
     /// and the fd / socket read-write wrappers park the process (or, in
     /// function mode, block the thread) on fd readiness via the reactor before
-    /// the syscall. Every other extern resolves synchronously.
+    /// the syscall. `koja_rt_sleep` parks the process until its deadline.
+    /// Every other extern resolves synchronously.
     async fn dispatch(link_name, args) {
         "BIO_free" => tls::bio_free(args),
         "BIO_new_mem_buf" => tls::bio_new_mem_buf(args),
@@ -154,6 +155,7 @@ extern_table! {
         "koja_rt_sched_violations" => runtime::sched_violations(args),
         "koja_rt_scheduler_count" => runtime::scheduler_count(args),
         "koja_rt_self_mailbox_depth" => runtime::self_mailbox_depth(args),
+        "koja_rt_sleep" => runtime::sleep(args).await,
         "koja_rt_unwatch_fd" => fd::rt_unwatch_fd(args),
         "koja_rt_watch_fd" => fd::rt_watch_fd(args),
         "koja_set_env" => system::set_env(args),

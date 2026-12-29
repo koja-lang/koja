@@ -386,6 +386,19 @@ extend Process
   """
   @intrinsic
   def parent -> Option<Pid>
+
+  @doc """
+  Suspends the calling process for at least `duration`, and returns at
+  once for a zero or negative one. Messages and lifecycle signals wait
+  in the mailbox until the sleep ends, so inside a `handle` prefer
+  `send_after` or `Process.monitor`.
+  """
+  def sleep(duration: Duration)
+    koja_rt_sleep(duration.to_nanoseconds())
+  end
+
+  @extern "C"
+  priv def koja_rt_sleep(nanoseconds: Int64)
 end
 
 @doc """

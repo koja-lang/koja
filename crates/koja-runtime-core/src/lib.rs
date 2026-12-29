@@ -45,5 +45,5 @@ pub use ready_queue::ReadyQueue;
 pub use scheduler_trace::{TraceEntry, TraceEvent};
 pub use timer_service::TimerService;
 pub use timer_wheel::Due;
-pub use timing::{deadline_from_user_millis, duration_from_user_millis};
+pub use timing::{deadline_from_user_millis, duration_from_user_millis, duration_from_user_nanos};
 pub use wire::{Envelope, OwnedPayload};

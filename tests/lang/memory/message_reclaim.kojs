@@ -12,11 +12,6 @@ struct Rt
   def koja_rt_live_blocks -> Int64
 end
 
-struct Libc
-  @extern "C"
-  def usleep(usec: UInt32) -> Int32
-end
-
 struct Sink
   seen: Int
 end
@@ -86,7 +81,7 @@ loop
   end
 
   attempts += 1
-  _ = Libc.usleep(1000)
+  Process.sleep(Duration.new(1, Duration.Unit.Milliseconds))
   finish = Rt.koja_rt_live_blocks()
 end
 

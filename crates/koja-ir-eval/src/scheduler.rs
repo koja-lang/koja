@@ -221,6 +221,15 @@ pub(crate) fn park_receive(pid: Pid, deadline: Option<Instant>) {
     park(pid, WaitTarget::Receive, deadline);
 }
 
+/// Parks `pid` until `deadline` with no wait target (`Process.sleep`),
+/// arming the wake deadline on a park. No delivery wakes the process.
+pub(crate) fn park_until(pid: Pid, deadline: Instant) {
+    let parked = with_table(|table| table.park_until(pid, deadline));
+    if parked {
+        with_timers(|timers| timers.arm_deadline(pid, deadline));
+    }
+}
+
 /// Takes the reply for the in-flight call `token`, or parks `pid` on its
 /// one-shot reply slot, arming the wake deadline on a park (`Ref.call`).
 /// Calls are atomic, so only a reply delivery (not queued business or

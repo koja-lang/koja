@@ -22,7 +22,7 @@ use koja_runtime_core::context::CONTEXT_SIZE;
 use koja_runtime_core::{
     Clock, Context, CrashInfo, Driver, Due, Executor, ExitNotice, ExitReason, Lifecycle, MailPark,
     Pid, Priority, ProcessState, ProcessTable, Reclaim, SignalSource, SwitchOutcome, TimerService,
-    Wake, duration_from_user_millis, slot_index,
+    Wake, duration_from_user_millis, duration_from_user_nanos, slot_index,
 };
 
 use crate::fault;
@@ -1678,6 +1678,30 @@ pub unsafe extern "C" fn koja_rt_send_after(
     TIMERS.with(|timers| timers.schedule_deliver(fire_at, pid, envelope));
     // Wake a parked worker so it re-sizes its idle park to the new timer.
     notify_workers(1);
+}
+
+/// Suspends the calling process for at least `nanoseconds`. No delivery
+/// wakes it, so queued messages and lifecycle signals wait until it
+/// returns. A zero or negative value returns at once. A kill ends the
+/// sleep, and the frame never resumes.
+#[unsafe(no_mangle)]
+pub extern "C" fn koja_rt_sleep(nanoseconds: i64) {
+    let pid = current_pid();
+    let deadline = Instant::now() + duration_from_user_nanos(nanoseconds);
+
+    // The loop parks again after a resume that came before the deadline.
+    while Instant::now() < deadline {
+        // Arm outside the slot hold (see `koja_rt_receive_timeout` for
+        // the ordering argument). A refused park (killed mid-run) arms
+        // nothing but still yields, and the owner reclaims at switch-out.
+        if TABLE.park_until(pid, deadline) {
+            TIMERS.with(|timers| timers.arm_deadline(pid, deadline));
+        }
+        yield_to_scheduler();
+    }
+
+    TABLE.clear_deadline(pid);
+    TIMERS.with(|timers| timers.cancel_deadline(pid));
 }
 
 /// Returns 1 if the process with the given PID is still alive (not `Dead`),

@@ -329,8 +329,9 @@ pub enum ProcessState {
     Runnable,
     /// Currently executing on a worker.
     Running,
-    /// Waiting for a message (via `receive`). Becomes `Runnable` when a
-    /// message arrives or its deadline expires.
+    /// Waiting for a message (`receive`), a reply (`Ref.call`), or only a
+    /// deadline (`Process.sleep`). Becomes `Runnable` when a delivery
+    /// satisfies the wait or its deadline expires.
     Blocked,
     /// Waiting for I/O readiness on a file descriptor. The reactor promotes
     /// this to `Runnable` when the fd is ready.
@@ -996,6 +997,15 @@ impl<X, M: Message> ProcessTable<X, M> {
             self.note_refused_park(pid);
             false
         })
+    }
+
+    /// Parks `pid` as `Blocked` until `deadline`, with no part of its
+    /// mailbox as the wait target, so no delivery wakes it. The only
+    /// setter of [`WaitTarget::Nothing`], and the deadline is required so
+    /// the wait always has an end. A refused park and the timer entry
+    /// follow the rules of [`try_park`](Self::try_park).
+    pub fn park_until(&self, pid: Pid, deadline: Instant) -> bool {
+        self.try_park(pid, WaitTarget::Nothing, Some(deadline))
     }
 
     /// Parks `pid` as `WaitingIO`, with the same kill-tombstone refusal as
@@ -2400,6 +2410,54 @@ mod tests {
 
         assert!(table.promote_expired(pid, deadline).is_none());
         assert_eq!(table.counters().stale_deadlines_skipped, 1);
+        assert_eq!(table.counters().violations, 0);
+    }
+
+    #[test]
+    fn no_delivery_wakes_a_park_until_waiter() {
+        let table = TestTable::new();
+        let pid = spawn_running(&table);
+        let deadline = Instant::now() + Duration::from_millis(10);
+        assert!(table.park_until(pid, deadline));
+        assert!(matches!(table.after_switch(pid), SwitchOutcome::Parked));
+
+        assert!(table.deliver(pid, fake_envelope()).wake.is_none());
+        assert!(table.deliver(pid, fake_lifecycle()).wake.is_none());
+        assert!(table.deliver(pid, fake_reply(1)).wake.is_none());
+        let reply = table.deliver_reply(pid, 1, fake_reply(1));
+        assert!(!reply.delivered, "no call is in flight");
+        assert!(reply.wake.is_none());
+
+        // The queued traffic waits for the process.
+        assert_eq!(table.mailbox_depth(pid), Some(2));
+        assert_eq!(table.counters().violations, 0);
+    }
+
+    #[test]
+    fn promote_expired_wakes_a_park_until_waiter() {
+        let table = TestTable::new();
+        let pid = spawn_running(&table);
+        let deadline = Instant::now() + Duration::from_millis(5);
+        assert!(table.park_until(pid, deadline));
+        assert!(matches!(table.after_switch(pid), SwitchOutcome::Parked));
+
+        let wake = table.promote_expired(pid, deadline);
+        assert_eq!(wake.map(|wake| wake.pid), Some(pid));
+        assert_eq!(table.counters().stale_deadlines_skipped, 0);
+        assert!(table.try_claim(pid), "the woken process claims");
+    }
+
+    #[test]
+    fn kill_reclaims_a_park_until_waiter() {
+        let table = TestTable::new();
+        let pid = spawn_running(&table);
+        let deadline = Instant::now() + Duration::from_millis(10);
+        assert!(table.park_until(pid, deadline));
+        assert!(matches!(table.after_switch(pid), SwitchOutcome::Parked));
+
+        assert!(table.kill(pid).is_some(), "off-cpu target frees here");
+        assert!(!table.is_alive(pid), "slot reclaimed");
+        assert!(table.promote_expired(pid, deadline).is_none());
         assert_eq!(table.counters().violations, 0);
     }
 
