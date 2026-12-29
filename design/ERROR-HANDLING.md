@@ -220,6 +220,12 @@ page. It read fine in every worked example. If the implicitness
 bothers reviewers, this is the dial to revisit first (options: wrap
 only the trailing expression, or require explicit `Ok` on `return`).
 
+The wrap goes on each value at the point where it leaves the function,
+so an `if`, `cond`, `match`, `receive`, `rescue`, or `?:` in a return
+position wraps the last expression of each arm. A `try` in such a
+position whose subject already has the `Result` of the function gives
+that `Result` as it is, so a recursive call there is a tail call.
+
 ### `rescue`
 
 ```koja

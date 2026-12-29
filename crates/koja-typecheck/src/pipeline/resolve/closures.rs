@@ -45,7 +45,7 @@ use super::coercion::check_compatible_stamping;
 use super::ctx::Resolver;
 use super::error_channel::{
     ErrorChannel, channel_for_destination, close_open_channel, is_hand_written_ok, resolve_open_ok,
-    resolve_return_try, return_site_expected, unfit_errors_diagnostic, unit_literal,
+    return_site_expected, unfit_errors_diagnostic, unit_literal,
 };
 use super::expr::resolve_expr_with_expected;
 use super::return_type::{check_inferred_returns, check_return_expr};
@@ -197,22 +197,14 @@ fn resolve_destination_body(
     result
 }
 
-/// The short closure form of [`resolve_destination_body`]. A body
-/// that is a `try` forwards the `Result` of its subject when the
-/// types match.
+/// The short closure form of [`resolve_destination_body`].
 fn resolve_returning_expr(
     body: &mut Expr,
     resolver: &mut Resolver<'_>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    if matches!(body.kind, ExprKind::Try { .. }) {
-        if resolve_return_try(body, resolver, diagnostics) {
-            return;
-        }
-    } else {
-        let expected = return_site_expected(body, resolver.current_return_type.as_ref(), resolver);
-        resolve_expr_with_expected(body, expected.as_ref(), resolver, diagnostics);
-    }
+    let expected = return_site_expected(body, resolver.current_return_type.as_ref(), resolver);
+    resolve_expr_with_expected(body, expected.as_ref(), resolver, diagnostics);
     check_return_expr(body, resolver, diagnostics);
 }
 

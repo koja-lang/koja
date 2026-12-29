@@ -1,0 +1,94 @@
+# Each function recurses 100_000 times through a `try` at the tail of
+# an arm of a `!` function. The `try` forwards the `Result` of the
+# call, so the call is a tail call. Without that the stack overflows
+# long before the last step, so each printed line is a regression pin.
+
+def via_ternary(n: Int) -> Int ! String
+  n == 0 ? 0 : try via_ternary(n - 1)
+end
+
+def via_if(n: Int) -> Int ! String
+  if n == 0
+    0
+  else
+    try via_if(n - 1)
+  end
+end
+
+def via_cond(n: Int) -> Int ! String
+  cond
+    n == 0 -> 0
+    else -> try via_cond(n - 1)
+  end
+end
+
+def via_match(n: Int) -> Int ! String
+  match n
+    0 -> 0
+    _ -> try via_match(n - 1)
+  end
+end
+
+def via_nested(n: Int) -> Int ! String
+  if n == 0
+    0
+  else
+    match n % 2
+      0 -> try via_nested(n - 1)
+      _ -> n > 10 ? try via_nested(n - 2) : try via_nested(n - 1)
+    end
+  end
+end
+
+def via_group(n: Int) -> Int ! String
+  (n == 0 ? 0 : try via_group(n - 1))
+end
+
+def via_return(n: Int) -> Int ! String
+  return match n
+    0 -> 0
+    _ -> try via_return(n - 1)
+  end
+end
+
+def refuse(n: Int) -> Int ! String
+  if n > 0
+    fail "no"
+  end
+
+  n
+end
+
+def via_rescue(n: Int) -> Int ! String
+  refuse(n) rescue _ -> try via_rescue(n - 1) end
+end
+
+# The `String` local is live across the call, so the tail call has
+# to release it first.
+def via_heap(n: Int, last: String) -> String ! String
+  label = "step #{n}"
+
+  match n
+    0 -> "#{last} then #{label}"
+    _ -> try via_heap(n - 1, label)
+  end
+end
+
+def via_unit(n: Int) ! String
+  if n == 0
+    IO.puts("unit: done")
+  else
+    try via_unit(n - 1)
+  end
+end
+
+IO.puts("ternary: #{via_ternary(100_000) rescue _ -> -1 end}")
+IO.puts("if: #{via_if(100_000) rescue _ -> -1 end}")
+IO.puts("cond: #{via_cond(100_000) rescue _ -> -1 end}")
+IO.puts("match: #{via_match(100_000) rescue _ -> -1 end}")
+IO.puts("nested: #{via_nested(100_001) rescue _ -> -1 end}")
+IO.puts("group: #{via_group(100_000) rescue _ -> -1 end}")
+IO.puts("return: #{via_return(100_000) rescue _ -> -1 end}")
+IO.puts("rescue: #{via_rescue(100_000) rescue _ -> -1 end}")
+IO.puts("heap: #{via_heap(100_000, "start") rescue error -> error end}")
+via_unit(100_000) rescue _ -> () end

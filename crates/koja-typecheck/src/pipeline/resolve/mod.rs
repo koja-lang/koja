@@ -30,6 +30,8 @@
 //! - [`return_type`]: trailing-expression-vs-declared-return checking.
 //! - [`speculation`]: trial resolution with rollback, so sibling
 //!   expressions (`match` arms, `==` operands) can hint each other.
+//! - [`tails`]: the `Result.Ok` wrap at each tail of a `! E` function,
+//!   and the `try` that forwards its subject there.
 //! - [`types`]: registry-backed [`ResolvedType`] predicates and
 //!   diagnostic rendering.
 //! - [`ctx`]: `Resolver`, the package + registry + scope bundle
@@ -63,6 +65,7 @@ mod speculation;
 mod statements;
 mod strings;
 mod structs;
+mod tails;
 pub(crate) mod types;
 mod walker;
 
