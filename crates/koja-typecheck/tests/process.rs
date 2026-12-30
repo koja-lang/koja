@@ -261,6 +261,62 @@ fn receive_lifecycle_arm_resolves() {
 }
 
 #[test]
+fn receive_typed_binding_discard_arms_resolve() {
+    // `_: T` picks the envelope by its type, and resolve stamps a
+    // slot that no name can reach.
+    let source = "
+        def main -> StopReason
+          receive
+            _: (Int, Option<ReplyTo<String>>) -> StopReason.Normal
+            _: Lifecycle -> StopReason.Shutdown
+          end
+        end
+        ";
+    let checked = typecheck(&dedent(source));
+    let body = main_fn(&checked).body.as_deref().expect("main body");
+    let Some(Statement::Expr(expr)) = body.last() else {
+        panic!("expected a trailing expression");
+    };
+    let ExprKind::Receive { arms, .. } = &expr.kind else {
+        panic!("expected receive, got {:?}", expr.kind);
+    };
+    assert_eq!(arms.len(), 2);
+    for arm in arms {
+        let Pattern::TypedBinding {
+            discard: true,
+            local_id,
+            resolved_type,
+            ..
+        } = &arm.pattern
+        else {
+            panic!("expected a discard, got {:?}", arm.pattern);
+        };
+        assert!(local_id.is_some(), "discard should carry a stamped LocalId");
+        assert!(resolved_type.is_some());
+    }
+}
+
+#[test]
+fn receive_typed_binding_discard_with_unsupported_envelope_diagnoses() {
+    let source = "
+        def main -> StopReason
+          receive
+            _: Int ->
+              StopReason.Normal
+          end
+        end
+        ";
+    let failure = typecheck_fail(&dedent(source));
+    let messages = diagnostic_messages(&failure);
+    assert!(
+        messages
+            .iter()
+            .any(|m| m.contains("only supports business")),
+        "expected an unsupported-envelope diagnostic, got {messages:?}",
+    );
+}
+
+#[test]
 fn receive_arm_without_typed_binding_diagnoses() {
     // A regular `match`-style binding is not allowed in a receive
     // arm. The arm needs the type annotation to discriminate.

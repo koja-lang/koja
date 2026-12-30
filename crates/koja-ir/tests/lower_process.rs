@@ -612,6 +612,45 @@ fn receive_arm_payload_local_is_declared_with_resolved_type() {
 }
 
 #[test]
+fn receive_arm_discard_payload_local_is_declared() {
+    // `_: Lifecycle` has a slot with no name, and the arm still gets
+    // its payload local.
+    let program = lower(
+        "
+        def drain -> StopReason
+          receive
+            _: Lifecycle ->
+              StopReason.Shutdown
+          end
+        end
+
+        def main
+          drain()
+        end
+        ",
+    );
+    let loop_fn = function(&program, "drain");
+
+    let receive_arm = all_instructions(&loop_fn.blocks)
+        .find_map(|inst| match inst {
+            IRInstruction::Receive { arms, .. } => arms.first().cloned(),
+            _ => None,
+        })
+        .expect("missing Receive arm");
+    let payload_local = receive_arm.payload_local;
+
+    let entry = block_labeled(&loop_fn.blocks, "entry");
+    let payload_decl = entry.instructions.iter().any(|inst| match inst {
+        IRInstruction::LocalDecl { local, .. } => *local == payload_local,
+        _ => false,
+    });
+    assert!(
+        payload_decl,
+        "receive arm payload local {payload_local} should be declared in the entry block",
+    );
+}
+
+#[test]
 fn process_entry_lowers_to_process_entry_wrapper() {
     let program = lower_process_entry(
         "

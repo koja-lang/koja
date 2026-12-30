@@ -47,6 +47,14 @@ def classify(value: Bool | Int | String) -> String
   end
 end
 
+# A `_` in place of the name selects the members and binds no name.
+def kind(value: Bool | Int | String) -> String
+  match value
+    _: Int -> "an int"
+    _: Bool | String -> "not an int"
+  end
+end
+
 post = Post{title: "Hello World"}
 comment = Comment{body: "Great post!"}
 ad = Ad{url: "https://example.com"}
@@ -62,6 +70,8 @@ summarize(Comment{body: "Nice"}).print()
 IO.puts(classify(8))
 IO.puts(classify(true))
 IO.puts(classify("su" <> "b"))
+IO.puts(kind(9))
+IO.puts(kind("su" <> "b"))
 
 # Subjects that are not unions
 struct Point

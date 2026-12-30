@@ -1544,6 +1544,9 @@ pub enum Pattern {
     /// name through the same `LocalRead` vocabulary as body-declared
     /// locals.
     TypedBinding {
+        /// True for `_: Post`. A discard puts no name in the scope,
+        /// and `name` holds the `_` that the source has.
+        discard: bool,
         local_id: Option<LocalId>,
         name: Name,
         /// Resolved type of the bound value, stamped by typecheck-

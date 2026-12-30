@@ -9,7 +9,18 @@ impl Parser {
         match self.peek().clone() {
             TokenKind::Ident(name) if name == "_" => {
                 let start = self.current_span();
-                self.advance();
+                let name = self.expect_name();
+                // `_: Type` is a typed binding that discards the value.
+                if let Some(type_expr) = self.parse_pattern_type() {
+                    return Pattern::TypedBinding {
+                        discard: true,
+                        local_id: None,
+                        name,
+                        resolved_type: None,
+                        type_expr,
+                        span: self.span_from(start),
+                    };
+                }
                 Pattern::Wildcard {
                     span: self.span_from(start),
                 }
@@ -35,17 +46,10 @@ impl Parser {
                     return self.finish_enum_pattern(type_path, variant, start);
                 }
                 // A typed binding such as `name: Type` matches a union
-                // member by type. A `(` after the colon starts a tuple
-                // type such as `t: (Int, String)`.
-                if self.at(&TokenKind::Colon)
-                    && matches!(
-                        self.peek_nth(1),
-                        TokenKind::TypeIdent(_) | TokenKind::LParen
-                    )
-                {
-                    self.advance(); // :
-                    let type_expr = self.parse_type_expr();
+                // member by type.
+                if let Some(type_expr) = self.parse_pattern_type() {
                     return Pattern::TypedBinding {
+                        discard: false,
                         local_id: None,
                         name,
                         resolved_type: None,
@@ -132,6 +136,21 @@ impl Parser {
                 Pattern::Wildcard { span }
             }
         }
+    }
+
+    /// The type after a binding name or `_` in a pattern, when one is
+    /// there. A `(` after the colon starts a tuple type such as
+    /// `t: (Int, String)`.
+    fn parse_pattern_type(&mut self) -> Option<TypeExpr> {
+        let typed = self.at(&TokenKind::Colon)
+            && matches!(
+                self.peek_nth(1),
+                TokenKind::TypeIdent(_) | TokenKind::LParen
+            );
+        typed.then(|| {
+            self.advance(); // :
+            self.parse_type_expr()
+        })
     }
 
     /// Parse a quoted or triple-quoted string literal in pattern

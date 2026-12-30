@@ -1297,6 +1297,43 @@ fn match_typed_binding_of_a_sub_union_tests_the_other_tags_and_narrows() {
 }
 
 #[test]
+fn match_typed_binding_discard_lowers_the_same_as_a_name() {
+    // `_: Int` has a slot with no name. The arm keeps the tag test
+    // and the slot write that `n: Int` has.
+    let shape = |int_binder: &str, string_binder: &str| {
+        let source = format!(
+            "
+        def kind(value: Int | String) -> Int
+          match value
+            {int_binder}: Int -> 1
+            {string_binder}: String -> 2
+          end
+        end
+
+        kind(1)
+        "
+        );
+        let script = lower(&source);
+        let kind = script_function(&script, "kind");
+        let count = |wanted: fn(&IRInstruction) -> bool| {
+            all_instructions(&kind.blocks).filter(|i| wanted(i)).count()
+        };
+        (
+            count(|i| matches!(i, IRInstruction::UnionTagGet { .. })),
+            count(|i| matches!(i, IRInstruction::LocalDecl { .. })),
+            count(|i| matches!(i, IRInstruction::LocalWrite { .. })),
+        )
+    };
+
+    let named = shape("n", "s");
+    assert!(
+        named.0 > 0 && named.2 > 0,
+        "the named arms should test the tag and write a slot, got {named:?}",
+    );
+    assert_eq!(shape("_", "_"), named);
+}
+
+#[test]
 fn match_typed_binding_of_the_whole_union_subject_lowers_as_binding() {
     // The binding names the same union as the subject, so there is no
     // tag to test and no value to re-tag.

@@ -70,12 +70,12 @@ test "decode gives each JSON type its own type"
       for item in items
         name =
           match item
-            _null: Null -> "null"
-            _flag: Bool -> "bool"
-            _number: Number -> "number"
-            _text: String -> "string"
-            _items: List<Value> -> "array"
-            _object: Object -> "object"
+            _: Null -> "null"
+            _: Bool -> "bool"
+            _: Number -> "number"
+            _: String -> "string"
+            _: List<Value> -> "array"
+            _: Object -> "object"
           end
 
         names = names.append(name)
