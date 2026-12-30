@@ -173,6 +173,7 @@ pub(super) fn resolve_pattern(
             resolve_tuple_pattern(elements, subject_ty, *span, resolver, diagnostics);
         }
         Pattern::TypedBinding {
+            discard,
             local_id,
             name,
             resolved_type,
@@ -187,7 +188,13 @@ pub(super) fn resolve_pattern(
                 diagnostics,
             );
             if let Some(bound) = bound {
-                let id = resolver.scope.declare(name.as_str(), bound.clone());
+                // A discard gets a slot with no name, so the arm
+                // body cannot read it.
+                let id = if *discard {
+                    resolver.scope.declare_anonymous(bound.clone())
+                } else {
+                    resolver.scope.declare(name.as_str(), bound.clone())
+                };
                 *local_id = Some(id);
                 *resolved_type = Some(bound);
             }

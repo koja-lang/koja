@@ -99,6 +99,7 @@ pub(super) fn seal_pattern(pattern: &Pattern, mode: SealMode) {
             resolved_type,
             type_expr,
             span,
+            ..
         } => {
             seal_type_expr(type_expr);
             if local_id.is_none() {

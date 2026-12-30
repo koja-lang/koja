@@ -128,6 +128,29 @@ fn locals_in_two_functions_do_not_share_a_key() {
 }
 
 #[test]
+fn typed_binding_discard_records_no_local() {
+    let checked = check(
+        r#"
+        def kind(value: Int | String) -> Int
+          match value
+            n: Int -> n
+            _: String -> 0
+          end
+        end
+        "#,
+    );
+    let analysis = checked.analysis();
+    let index = project_index(&analysis);
+    let main = file_id(&analysis, MAIN);
+
+    assert!(matches!(
+        at(&index, main, 3, 5).key,
+        SymbolKey::Local { .. }
+    ));
+    assert!(index.occurrence_at(main, 4, 5).is_none());
+}
+
+#[test]
 fn global_used_from_a_sibling_file() {
     let checked = check_files(&[
         (

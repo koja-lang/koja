@@ -620,7 +620,9 @@ impl<'ast> Visitor<'ast> for Builder<'_> {
             Pattern::Binding { local_id, name, .. } => {
                 self.record_local_binding(*local_id, name, None);
             }
+            // A discard has no name to index.
             Pattern::TypedBinding {
+                discard: false,
                 local_id,
                 name,
                 resolved_type,

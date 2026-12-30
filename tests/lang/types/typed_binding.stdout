@@ -6,6 +6,8 @@
 int 8
 bool true
 string sub
+an int
+not an int
 int 3
 count 4
 some 5

@@ -280,14 +280,16 @@ fn resolve_receive_arm(
 }
 
 /// Validate the arm pattern is a typed-binding against one of the
-/// admitted envelope types. Declares the bound name into scope and
-/// stamps `local_id` on the pattern. Other pattern shapes diagnose.
+/// admitted envelope types. Declares the bound name into scope, or a
+/// slot with no name for a discard, and stamps `local_id` on the
+/// pattern. Other pattern shapes diagnose.
 fn bind_receive_pattern(
     pattern: &mut Pattern,
     resolver: &mut Resolver<'_>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Option<ResolvedType> {
     let Pattern::TypedBinding {
+        discard,
         local_id,
         name,
         resolved_type,
@@ -324,7 +326,11 @@ fn bind_receive_pattern(
         ));
         return None;
     }
-    let id = resolver.scope.declare(name.as_str(), resolved.clone());
+    let id = if *discard {
+        resolver.scope.declare_anonymous(resolved.clone())
+    } else {
+        resolver.scope.declare(name.as_str(), resolved.clone())
+    };
     *local_id = Some(id);
     *resolved_type = Some(resolved.clone());
     Some(resolved)

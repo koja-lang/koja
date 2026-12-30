@@ -9,7 +9,7 @@ priv struct Encoder
 
   priv def encode_value(value: Value) -> String
     match value
-      _null: Null -> "null"
+      _: Null -> "null"
       flag: Bool -> flag ? "true" : "false"
       number: Number -> number.text
       text: String -> Encoder.encode_string(text)
@@ -76,7 +76,7 @@ priv struct Encoder
 
   priv def encode_value_pretty(value: Value, indent: Int) -> String
     match value
-      _null: Null ->
+      _: Null ->
         "null"
 
       flag: Bool ->

@@ -1295,6 +1295,15 @@ match pet
 end
 ```
 
+When the arm does not use the value, write `_` in place of the name:
+
+```koja
+match pet
+  _: Cat -> "cat"
+  _: Dog | Fish -> "not a cat"
+end
+```
+
 A struct pattern or an enum variant pattern also matches one member. The type in the pattern names the member, so the arm needs no binding first:
 
 ```koja
@@ -1535,7 +1544,7 @@ result =
   end
 ```
 
-Patterns: literals (integers, floats, booleans, strings), wildcards (`_`), variable bindings, nested patterns, enum and struct destructuring. Guards use `when`:
+Patterns: literals (integers, floats, booleans, strings), wildcards (`_`), variable bindings, typed bindings (`name: Type` or `_: Type`), nested patterns, enum and struct destructuring. Guards use `when`:
 
 ```koja
 match x

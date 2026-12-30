@@ -469,10 +469,10 @@ modifier = "signed" | "unsigned" | "big" | "little" ;
 (* ========================================================================== *)
 
 (* A string pattern has no interpolation. *)
-pattern = "_"                                                       (* wildcard *)
+pattern = binder , ":" , type_expr                                  (* typed binding *)
+        | "_"                                                       (* wildcard *)
         | literal                                                   (* literal *)
         | "-" , ( integer_lit | float_lit )                         (* negative number *)
-        | IDENT , ":" , type_expr                                   (* typed binding *)
         | IDENT                                                     (* binding *)
         | enum_pattern
         | struct_pattern

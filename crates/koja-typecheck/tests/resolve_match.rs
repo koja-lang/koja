@@ -1376,6 +1376,168 @@ fn match_typed_binding_of_a_sub_union_rejects_a_type_outside_the_subject() {
 }
 
 #[test]
+fn match_typed_binding_discard_arms_cover_a_union() {
+    // Each `_: T` arm covers its member, so the match needs no
+    // catch-all. Resolve stamps a slot that no name can reach.
+    let source = "
+          x: Int | String = 1
+          match x
+            _: Int -> \"int\"
+            _: String -> \"string\"
+          end
+        ";
+    let checked = typecheck(&dedent(source));
+    assert_eq!(trailing_resolution(&checked), string_type(&checked));
+    let ExprKind::Match { arms, .. } = &trailing_expr(&checked).kind else {
+        panic!("expected ExprKind::Match");
+    };
+    let expected = [int_type(&checked), string_type(&checked)];
+    for (arm, member) in arms.iter().zip(&expected) {
+        let Pattern::TypedBinding {
+            discard: true,
+            local_id,
+            resolved_type,
+            ..
+        } = &arm.pattern
+        else {
+            panic!("expected a discard, got {:?}", arm.pattern);
+        };
+        assert!(local_id.is_some(), "discard should carry a stamped LocalId");
+        assert_eq!(resolved_type.as_ref(), Some(member));
+    }
+    assert!(
+        warning_messages(&checked).is_empty(),
+        "expected no warning, got {:?}",
+        warning_messages(&checked),
+    );
+}
+
+#[test]
+fn match_typed_binding_discard_of_the_subject_type_is_a_catch_all() {
+    let source = "
+          match 7
+            _: Int -> 1
+          end
+        ";
+    let checked = typecheck(&dedent(source));
+    assert_eq!(trailing_resolution(&checked), int_type(&checked));
+}
+
+#[test]
+fn match_typed_binding_discard_against_non_union_diagnoses() {
+    let source = "
+          match 1
+            _: String -> 0
+            _ -> 1
+          end
+        ";
+    assert_script_fails_with(
+        source,
+        &["typed-binding pattern requires a union subject", "Int"],
+    );
+}
+
+#[test]
+fn match_typed_binding_discard_of_a_sub_union_covers_its_members() {
+    let source = "
+          x: Bool | Int | String = 1
+          match x
+            _: Int -> \"int\"
+            _: Bool | String -> \"rest\"
+          end
+        ";
+    let checked = typecheck(&dedent(source));
+    assert_eq!(trailing_resolution(&checked), string_type(&checked));
+}
+
+#[test]
+fn match_typed_binding_discard_leaves_other_members_missing() {
+    let source = "
+          x: Bool | Int | String = 1
+          match x
+            _: Int -> \"int\"
+            _: Bool -> \"bool\"
+          end
+        ";
+    assert_script_fails_with(source, &["Missing pattern(s) `String`"]);
+}
+
+#[test]
+fn match_typed_binding_discard_rejects_a_type_outside_the_subject() {
+    let source = "
+          x: Int | String = 1
+          match x
+            _: Float -> \"float\"
+            _ -> \"other\"
+          end
+        ";
+    assert_script_fails_with(
+        source,
+        &["type `Float` is not a member of union `Int | String`"],
+    );
+}
+
+#[test]
+fn match_arm_after_a_typed_binding_discard_of_its_member_warns_unreachable() {
+    let source = "
+          x: Int | String = 1
+          match x
+            _: Int -> \"int\"
+            n: Int -> \"again\"
+            _ -> \"other\"
+          end
+        ";
+    let checked = typecheck(&dedent(source));
+    let warnings = warning_messages(&checked);
+    assert!(
+        warnings.iter().any(|m| m.contains("unreachable")),
+        "expected an unreachable warning for the second `Int` arm, got {warnings:?}",
+    );
+}
+
+#[test]
+fn match_typed_binding_discard_in_an_enum_payload_covers_its_member() {
+    let source = "
+        def classify(found: Option<Int | String>) -> Int
+          match found
+            Option.Some(_: Int) -> 1
+            Option.Some(_: String) -> 2
+            Option.None -> 0
+          end
+        end
+
+          classify(Option.Some(1))
+        ";
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn match_typed_binding_discard_gives_the_value_no_name() {
+    let source = "
+          x: Int | String = 1
+          match x
+            _: Int -> _
+            _: String -> 0
+          end
+        ";
+    assert_script_fails_with(source, &["unknown identifier `_` in this scope"]);
+}
+
+#[test]
+fn match_typed_binding_with_an_underscore_name_stays_readable() {
+    // Only the bare `_` is a discard.
+    let source = "
+          x: Int | String = 1
+          match x
+            _n: Int -> _n
+            _: String -> 0
+          end
+        ";
+    let checked = typecheck(&dedent(source));
+    assert_eq!(trailing_resolution(&checked), int_type(&checked));
+}
+
+#[test]
 fn match_nested_enum_payload_arms_combine_into_outer_coverage() {
     // `Some(Red)` and `Some(Green)` together cover every `Some`, so
     // no catch-all is needed and nothing warns.

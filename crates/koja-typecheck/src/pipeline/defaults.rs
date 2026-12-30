@@ -524,7 +524,12 @@ fn pattern_bindings(pattern: &Pattern) -> HashSet<String> {
 
 fn collect_pattern_bindings(pattern: &Pattern, bindings: &mut HashSet<String>) {
     match pattern {
-        Pattern::Binding { name, .. } | Pattern::TypedBinding { name, .. } => {
+        Pattern::Binding { name, .. }
+        | Pattern::TypedBinding {
+            discard: false,
+            name,
+            ..
+        } => {
             bindings.insert(name.text.clone());
         }
         Pattern::Constructor { elements, .. }
@@ -551,6 +556,9 @@ fn collect_pattern_bindings(pattern: &Pattern, bindings: &mut HashSet<String>) {
             }
         }
         Pattern::UnionMember { pattern, .. } => collect_pattern_bindings(pattern, bindings),
-        Pattern::EnumUnit { .. } | Pattern::Literal { .. } | Pattern::Wildcard { .. } => {}
+        Pattern::EnumUnit { .. }
+        | Pattern::Literal { .. }
+        | Pattern::TypedBinding { discard: true, .. }
+        | Pattern::Wildcard { .. } => {}
     }
 }

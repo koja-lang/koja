@@ -245,6 +245,49 @@ fn match_short_bodies_stay_inline() {
 }
 
 #[test]
+fn match_typed_binding_discard_arms_are_stable() {
+    assert_unchanged(
+        r#"
+        def kind(pet: Cat | Dog) -> String
+          match pet
+            _: Cat -> "cat"
+            _: Dog -> "dog"
+          end
+        end
+
+        def found?(found: Option<Int | String>) -> Bool
+          match found
+            Option.Some(_: Int) -> true
+            _ -> false
+          end
+        end
+        "#,
+    );
+}
+
+#[test]
+fn match_typed_binding_discard_gets_one_space_after_the_colon() {
+    assert_fmt(
+        "
+        def f(x: Int | String) -> Int
+          match x
+            _:Int -> 1
+            _:   String -> 2
+          end
+        end
+        ",
+        "
+        def f(x: Int | String) -> Int
+          match x
+            _: Int -> 1
+            _: String -> 2
+          end
+        end
+        ",
+    );
+}
+
+#[test]
 fn match_ternary_body_breaks_arms_consistently() {
     // The `scan_error` shape: a ternary body overflows, so the short
     // sibling arm breaks consistently rather than staying inline.

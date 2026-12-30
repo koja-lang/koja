@@ -18,10 +18,10 @@ struct App: Process<App, AppMsg, String>
 
   def run(self) -> StopReason
     receive
-      envelope: (AppMsg, Option<ReplyTo<String>>) ->
+      _: (AppMsg, Option<ReplyTo<String>>) ->
         StopReason.Shutdown
 
-      event: Lifecycle ->
+      _: Lifecycle ->
         StopReason.Shutdown
     after 50
       IO.puts("timed out")
