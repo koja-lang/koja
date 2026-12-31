@@ -462,6 +462,30 @@ fn enclosing_type_function_wins_over_package_function() {
 }
 
 #[test]
+fn sibling_on_a_foreign_type_wins_over_package_function() {
+    // `doubler` returns `(String -> String)`, so the reference
+    // typechecks only when it names the sibling and not the package
+    // function.
+    typecheck_file(&dedent(
+        r#"
+        def doubled(value: String) -> Int
+          0
+        end
+
+        extend String
+          def doubler -> (String -> String)
+            &doubled/1
+          end
+
+          def doubled(value: String) -> String
+            value
+          end
+        end
+        "#,
+    ));
+}
+
+#[test]
 fn named_reference_preserves_deprecation_warning() {
     let checked = typecheck_file(&dedent(
         r#"

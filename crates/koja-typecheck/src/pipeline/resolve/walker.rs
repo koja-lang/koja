@@ -198,7 +198,7 @@ pub(crate) fn resolve_file(
     }
     if let Some(body) = file.body.as_mut() {
         let mut scope = LocalScope::new();
-        let mut resolver = env.make_resolver(None, None, &[], &mut scope);
+        let mut resolver = env.make_resolver(None, &[], &mut scope);
         // Scripts have no return channel. A bare `return` is a normal
         // early exit and a valued `return` is rejected (exit codes go
         // through `Kernel.exit`). Treating the body as Unit-returning
@@ -265,12 +265,7 @@ fn resolve_function(
         return;
     };
     {
-        let mut resolver = env.make_resolver(
-            enclosing_type,
-            enclosing_type_id,
-            &type_param_owners,
-            &mut scope,
-        );
+        let mut resolver = env.make_resolver(enclosing_type_id, &type_param_owners, &mut scope);
         resolver.error_channel = signature
             .as_ref()
             .and_then(|sig| channel_for_signature(sig, resolver.registry));

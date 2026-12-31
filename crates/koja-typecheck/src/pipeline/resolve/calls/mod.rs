@@ -113,7 +113,7 @@ pub(super) fn resolve_call(
         name,
         args.len(),
         resolver.package,
-        resolver.enclosing_type,
+        resolver.enclosing_type_id,
         resolver.file_aliases,
         resolver.registry,
     ) {
@@ -761,14 +761,16 @@ pub(super) fn emit_conflict(
 /// scope, then a file alias that binds `name`, then fall through
 /// to the package scope. Inside a struct/enum method,
 /// `Package.Enclosing.name` wins over `Package.name` when both
-/// exist. The escape hatch for callers who want the package-level
-/// function in the conflict case is to fully qualify
-/// (`Global.name()`), which goes through path-call resolution and
-/// never reaches this helper. Free functions and file bodies pass
-/// `enclosing_type = None` and skip the first step. Takes the
-/// registry directly (rather than the full [`Resolver`]) so the
-/// caller keeps `&mut` access for diagnostics and arg resolution
-/// on the not-found path.
+/// exist. The first step uses the package of the enclosing type, not
+/// the package of the file, so a method in an `extend` or `impl` of
+/// a type from another package finds its siblings. The escape hatch
+/// for callers who want the package-level function in the conflict
+/// case is to fully qualify (`Global.name()`), which goes through
+/// path-call resolution and never reaches this helper. Free functions
+/// and file bodies pass `enclosing_type_id = None` and skip the first
+/// step. Takes the registry directly (rather than the full
+/// [`Resolver`]) so the caller keeps `&mut` access for diagnostics
+/// and arg resolution on the not-found path.
 enum BareCalleeLookup<'a> {
     Found((GlobalRegistryId, &'a RegistryEntry)),
     Missing,
@@ -782,7 +784,7 @@ fn lookup_bare_callee<'a>(
     name: &str,
     arity: usize,
     package: &str,
-    enclosing_type: Option<&[String]>,
+    enclosing_type_id: Option<GlobalRegistryId>,
     aliases: &[AliasDecl],
     registry: &'a GlobalRegistry,
 ) -> BareCalleeLookup<'a> {
@@ -796,8 +798,12 @@ fn lookup_bare_callee<'a>(
         // caller diagnoses it as an invalid callee.
         FunctionLookup::NoFunctions => registry.lookup(&identifier).map(BareCalleeLookup::Found),
     };
-    if let Some(enclosing) = enclosing_type
-        && let Some(outcome) = lookup_in(Identifier::member(package, enclosing, name))
+    if let Some(owner) = enclosing_type_id.and_then(|id| registry.get(id))
+        && let Some(outcome) = lookup_in(Identifier::member(
+            owner.identifier.package(),
+            owner.identifier.path(),
+            name,
+        ))
     {
         return outcome;
     }
@@ -1263,7 +1269,7 @@ fn hidden_function<'a>(
         name,
         args.len(),
         resolver.package,
-        resolver.enclosing_type,
+        resolver.enclosing_type_id,
         resolver.file_aliases,
         resolver.registry,
     ) else {

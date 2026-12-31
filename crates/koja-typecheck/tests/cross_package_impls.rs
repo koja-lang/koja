@@ -464,6 +464,42 @@ fn distinct_instantiations_coexist_as_facts_but_collide_on_method_names() {
 }
 
 #[test]
+fn bare_call_reaches_a_sibling_on_a_type_from_another_package() {
+    check_packages(
+        &[
+            (
+                "Lib",
+                "lib.koja",
+                "
+                struct Point
+                  x: Int
+                end
+                ",
+            ),
+            (
+                PACKAGE,
+                "main.kojs",
+                "
+                extend Lib.Point
+                  def shifted(self) -> Int
+                    bump(self.x)
+                  end
+
+                  def bump(value: Int) -> Int
+                    value + 1
+                  end
+                end
+
+                Lib.Point{x: 1}.shifted().print()
+                ",
+            ),
+        ],
+        ParseMode::Script,
+    )
+    .expect("a bare call should reach a sibling in an `extend` of a foreign struct");
+}
+
+#[test]
 fn foreign_priv_target_rejected() {
     assert_packages_fail_with(
         &[

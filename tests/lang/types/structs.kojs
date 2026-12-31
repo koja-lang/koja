@@ -33,6 +33,22 @@ p2 = point.translate(1, 2)
 p2.x.print()
 p2.y.print()
 
+def doubled(s: String) -> String
+  "free #{s}"
+end
+
+extend String
+  def twice(self) -> String
+    doubled(self)
+  end
+
+  def doubled(s: String) -> String
+    "#{s}#{s}"
+  end
+end
+
+"ab".twice().print()
+
 # field_defaults
 
 struct Config

@@ -320,8 +320,12 @@ fn resolve_bare_reference<'a>(
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Option<(koja_ast::identifier::GlobalRegistryId, &'a RegistryEntry)> {
     let name = &path[0];
-    if let Some(enclosing) = resolver.enclosing_type {
-        let identifier = Identifier::member(resolver.package, enclosing, name);
+    let owner = resolver
+        .enclosing_type_id
+        .and_then(|id| resolver.registry.get(id));
+    if let Some(owner) = owner {
+        let identifier =
+            Identifier::member(owner.identifier.package(), owner.identifier.path(), name);
         match resolver.registry.function_lookup(&identifier, arity) {
             FunctionLookup::Found(id, entry) => return Some((id, entry)),
             FunctionLookup::WrongArity(arities) => {
