@@ -1,4 +1,4 @@
-a# HTTP: A Server, a Client, and One HTTP/2 Core
+# HTTP: A Server, a Client, and One HTTP/2 Core
 
 **Status: draft (2026-11-12).** This document argues a position for
 how Koja serves and sends HTTP in production. The standard library
