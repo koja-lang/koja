@@ -2,6 +2,7 @@
 
 use std::ffi::{CStr, c_char};
 use std::fs::{self, OpenOptions};
+use std::io;
 use std::os::fd::IntoRawFd;
 use std::path::Path;
 use std::slice;
@@ -23,6 +24,20 @@ unsafe fn cstr_path<'a>(ptr: *const u8) -> Result<&'a str, i64> {
     unsafe { CStr::from_ptr(ptr as *const c_char) }
         .to_str()
         .map_err(|_| FAILURE_INVALID_PATH)
+}
+
+/// Reads the names in the directory at `path` and sorts them in byte
+/// order. A name that is not valid UTF-8 is left out, so each name
+/// decodes as a `String` on the Koja side.
+fn sorted_names(path: &str) -> io::Result<Vec<String>> {
+    let mut names = Vec::new();
+    for entry in fs::read_dir(path)? {
+        if let Ok(name) = entry?.file_name().into_string() {
+            names.push(name);
+        }
+    }
+    names.sort_unstable();
+    Ok(names)
 }
 
 /// Closes a raw file descriptor. Returns 0, or the [`failure`] value of
@@ -130,6 +145,47 @@ pub unsafe extern "C" fn koja_file_is_dir(path_ptr: *const u8) -> i64 {
         return 0;
     };
     if Path::new(path).is_dir() { 1 } else { 0 }
+}
+
+/// Returns 1 if `path` is a regular file, 0 otherwise. A symbolic link
+/// counts as the file it points to.
+///
+/// # Safety
+/// `path_ptr` must point to a valid NUL-terminated UTF-8 string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn koja_file_is_regular(path_ptr: *const u8) -> i64 {
+    let Ok(path) = (unsafe { cstr_path(path_ptr) }) else {
+        return 0;
+    };
+    if Path::new(path).is_file() { 1 } else { 0 }
+}
+
+/// Lists the names in the directory at `path` as one Binary, in byte
+/// order, with a NUL byte after each name. Writes the Binary pointer
+/// through `out` and returns 0. On an error it returns the [`failure`]
+/// value and does not write `out`.
+///
+/// # Safety
+/// `path_ptr` must point to a valid NUL-terminated UTF-8 string, and
+/// `out` must point to a writable pointer.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn koja_file_ls(path_ptr: *const u8, out: *mut *const u8) -> i64 {
+    let path = match unsafe { cstr_path(path_ptr) } {
+        Ok(path) => path,
+        Err(invalid) => return invalid,
+    };
+    let names = match sorted_names(path) {
+        Ok(names) => names,
+        Err(e) => return failure(&e),
+    };
+
+    let mut packed = Vec::new();
+    for name in names {
+        packed.extend_from_slice(name.as_bytes());
+        packed.push(0);
+    }
+    unsafe { *out = alloc_binary(&packed) };
+    0
 }
 
 /// Creates a single directory. Errors if the parent is missing or the
@@ -259,6 +315,30 @@ pub unsafe extern "C" fn koja_file_rename(src_ptr: *const u8, dst_ptr: *const u8
     }
 }
 
+/// Removes the file at `path`, or the directory with all its contents.
+/// A symbolic link is removed and not followed, and a missing path
+/// succeeds. Returns 0, or the [`failure`] value of the error.
+///
+/// # Safety
+/// `path_ptr` must point to a valid NUL-terminated UTF-8 string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn koja_file_rm_rf(path_ptr: *const u8) -> i64 {
+    let path = match unsafe { cstr_path(path_ptr) } {
+        Ok(path) => path,
+        Err(invalid) => return invalid,
+    };
+    let removed = match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_dir() => fs::remove_dir_all(path),
+        Ok(_) => fs::remove_file(path),
+        Err(e) => Err(e),
+    };
+    match removed {
+        Ok(()) => 0,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => 0,
+        Err(e) => failure(&e),
+    }
+}
+
 /// Writes `content` to the file at `path`, creating or truncating it.
 /// Returns 0, or the [`failure`] value of the error.
 ///
@@ -302,10 +382,35 @@ pub extern "C" fn koja_io_block(fd: i32, interest: i64, timeout_ms: i64) -> i64 
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+    use std::ffi::CString;
     use std::io;
+    use std::os::unix::fs::symlink;
+    use std::process;
 
     use super::*;
     use crate::util::error_kind_code;
+
+    #[test]
+    fn rm_rf_removes_a_link_and_keeps_its_target() {
+        let scratch = env::temp_dir().join(format!("koja_fs_rm_rf_link_{}", process::id()));
+        let target = scratch.join("target");
+        let kept = target.join("kept.txt");
+        let link = scratch.join("link");
+        fs::create_dir_all(&target).expect("target directory");
+        fs::write(&kept, "kept").expect("file in the target");
+        symlink(&target, &link).expect("link to the target");
+
+        let link_path = CString::new(link.to_str().expect("UTF-8 path")).expect("no NUL in path");
+        let result = unsafe { koja_file_rm_rf(link_path.as_ptr().cast()) };
+        let link_is_gone = fs::symlink_metadata(&link).is_err();
+        let target_is_kept = kept.exists();
+        fs::remove_dir_all(&scratch).expect("scratch cleanup");
+
+        assert_eq!(result, 0);
+        assert!(link_is_gone);
+        assert!(target_is_kept);
+    }
 
     #[test]
     fn write_to_closed_pipe_fails_with_broken_pipe() {

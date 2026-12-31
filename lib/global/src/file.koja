@@ -55,6 +55,27 @@ struct File
   end
 
   @doc """
+  Returns the names in the directory at the given path, in byte order.
+  A name is not a full path, and a name that is not valid UTF-8 is
+  left out.
+  """
+  def ls(path: String) -> List<String> ! FileError
+    cs = try path_cstring(path)
+    out: CPtr<CPtr<UInt8>> = CPtr.alloc(1)
+    result = koja_file_ls(cs.ptr, out)
+    cs.free()
+
+    if result < 0
+      out.free()
+      fail FileError.from_failure(result)
+    end
+
+    ptr = out.read()
+    out.free()
+    packed_names(RuntimeBlock.adopt_binary(ptr))
+  end
+
+  @doc """
   Creates a single directory. Fails with `File.Error.NotFound` if the
   parent directory is missing and `File.Error.AlreadyExists` if the
   path exists. See `mkdir_p` for the recursive variant.
@@ -144,6 +165,17 @@ struct File
   end
 
   @doc """
+  Returns true if the given path is a regular file. A symbolic link
+  counts as the file it points to.
+  """
+  def regular?(path: String) -> Bool
+    cs = path_cstring(path) rescue _ -> return false end
+    result = koja_file_is_regular(cs.ptr)
+    cs.free()
+    result == 1
+  end
+
+  @doc """
   Renames (moves) a file from source to destination.
   """
   def rename(source: String, destination: String) ! FileError
@@ -157,6 +189,21 @@ struct File
     result = koja_file_rename(src_cs.ptr, dst_cs.ptr)
     src_cs.free()
     dst_cs.free()
+
+    if result < 0
+      fail FileError.from_failure(result)
+    end
+  end
+
+  @doc """
+  Removes the file at the given path, or the directory with all its
+  contents (like `rm -rf`). Removes a symbolic link and does not
+  follow it, and succeeds if the path does not exist.
+  """
+  def rm_rf(path: String) ! FileError
+    cs = try path_cstring(path)
+    result = koja_file_rm_rf(cs.ptr)
+    cs.free()
 
     if result < 0
       fail FileError.from_failure(result)
@@ -219,6 +266,21 @@ struct File
     end
   end
 
+  # Reads the names of `packed`, where a NUL byte ends each name.
+  priv def packed_names(packed: Binary) -> List<String>
+    names: List<String> = []
+    cursor = 0
+
+    while cursor < packed.byte_size()
+      stop = packed.find(<<0>>, cursor).or(packed.byte_size())
+      name = packed.slice(Range{start: cursor, stop: stop - 1})
+      names = names.append(name.to_string().unwrap())
+      cursor = stop + 1
+    end
+
+    names
+  end
+
   priv def path_cstring(path: String) -> CString ! FileError
     path.to_cstring() rescue _ -> fail FileError.InvalidPath end
   end
@@ -231,6 +293,12 @@ struct File
 
   @extern "C"
   priv def koja_file_is_dir(path: CPtr<UInt8>) -> Int64
+
+  @extern "C"
+  priv def koja_file_is_regular(path: CPtr<UInt8>) -> Int64
+
+  @extern "C"
+  priv def koja_file_ls(path: CPtr<UInt8>, out: CPtr<CPtr<UInt8>>) -> Int64
 
   @extern "C"
   priv def koja_file_mkdir(path: CPtr<UInt8>) -> Int64
@@ -247,6 +315,9 @@ struct File
 
   @extern "C"
   priv def koja_file_rename(src: CPtr<UInt8>, dst: CPtr<UInt8>) -> Int64
+
+  @extern "C"
+  priv def koja_file_rm_rf(path: CPtr<UInt8>) -> Int64
 
   @extern "C"
   priv def koja_file_rmdir(path: CPtr<UInt8>) -> Int64

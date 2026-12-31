@@ -225,3 +225,75 @@ test "dir? is false for regular files and missing paths"
   assert not File.dir?("/dev/null")
   assert not File.dir?("/tmp/koja_file_test_missing_dir_99999")
 end
+
+test "ls returns the names in a directory in byte order"
+  path = "/tmp/koja_file_test_ls"
+  File.rm_rf(path)
+
+  try require(File.mkdir_p("#{path}/alpha"))
+  try require(File.write("#{path}/Zed.txt", "z"))
+  try require(File.write("#{path}/.hidden", "h"))
+  names = File.ls(path)
+  empty = File.ls("#{path}/alpha")
+  File.rm_rf(path)
+
+  assert try require(names) == [".hidden", "Zed.txt", "alpha"]
+  assert (try require(empty)).empty?()
+end
+
+test "ls fails with NotFound for a missing path"
+  match File.ls("/tmp/koja_file_test_ls_missing_99999")
+    Result.Ok(_) -> fail "expected ls to fail"
+    Result.Err(FileError.NotFound) -> ()
+    Result.Err(e) -> fail "expected NotFound, got: #{e.message()}"
+  end
+end
+
+test "ls fails with NotDirectory for a file"
+  path = "/tmp/koja_file_test_ls_file.txt"
+
+  try require(File.write(path, "not a directory"))
+  result = File.ls(path)
+  File.delete(path)
+
+  match result
+    Result.Ok(_) -> fail "expected ls to fail"
+    Result.Err(FileError.NotDirectory) -> ()
+    Result.Err(e) -> fail "expected NotDirectory, got: #{e.message()}"
+  end
+end
+
+test "regular? is true only for a regular file"
+  path = "/tmp/koja_file_test_regular.txt"
+
+  try require(File.write(path, "plain"))
+  regular = File.regular?(path)
+  File.delete(path)
+
+  assert regular
+  assert not File.regular?("/tmp")
+  assert not File.regular?("/dev/null")
+  assert not File.regular?("/tmp/koja_file_test_missing_regular_99999")
+end
+
+test "rm_rf removes a directory with all its contents"
+  path = "/tmp/koja_file_test_rm_rf"
+
+  try require(File.mkdir_p("#{path}/a/b"))
+  try require(File.write("#{path}/top.txt", "top"))
+  try require(File.write("#{path}/a/b/deep.txt", "deep"))
+  try require(File.rm_rf(path))
+
+  assert not File.exists?(path)
+end
+
+test "rm_rf removes one file and succeeds for a missing path"
+  path = "/tmp/koja_file_test_rm_rf.txt"
+
+  try require(File.write(path, "remove me"))
+  try require(File.rm_rf(path))
+  removed = not File.exists?(path)
+  try require(File.rm_rf(path))
+
+  assert removed
+end

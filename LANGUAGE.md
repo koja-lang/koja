@@ -3260,11 +3260,14 @@ Functions:
 - `File.write(path: String, content: Binary | String) ! File.Error | IO.Error`: writes text or bytes (creates or truncates).
 - `File.exists?(path: String) -> Bool`: returns true if a file or directory exists at the path.
 - `File.dir?(path: String) -> Bool`: returns true only for directories (`exists?` covers both).
+- `File.regular?(path: String) -> Bool`: returns true only for regular files. A symbolic link counts as the file it points to.
 - `File.delete(path: String) ! File.Error`: deletes a file.
 - `File.rename(source: String, destination: String) ! File.Error`: renames (moves) a file.
 - `File.mkdir(path: String) ! File.Error`: creates a single directory, erroring if the parent is missing or the path already exists.
 - `File.mkdir_p(path: String) ! File.Error`: creates a directory and any missing parents (like `mkdir -p`), succeeding if it already exists.
 - `File.rmdir(path: String) ! File.Error`: removes an empty directory.
+- `File.rm_rf(path: String) ! File.Error`: removes a file, or a directory with all its contents (like `rm -rf`). It removes a symbolic link and does not follow it, and it succeeds if the path does not exist.
+- `File.ls(path: String) -> List<String> ! File.Error`: returns the names in a directory, in byte order. A name is not a full path, and a name that is not valid UTF-8 is left out.
 
 ```koja
 content = try File.read("config.txt")
