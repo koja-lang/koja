@@ -31,15 +31,14 @@ pub(super) struct ResolverEnv<'a> {
 
 impl<'a> ResolverEnv<'a> {
     /// Mint a per-function [`Resolver`] reborrowing this env's
-    /// shared state alongside the function's `enclosing_type` and
-    /// freshly-constructed local scope. `enclosing_type_id` is the
-    /// receiver type's [`GlobalRegistryId`] when the function is a
-    /// method on a known type (parallel to `enclosing_type`'s
-    /// name), `None` for top-level fns and file bodies. It anchors
-    /// the `priv def` type-private visibility check.
+    /// shared state alongside the function's freshly-constructed
+    /// local scope. `enclosing_type_id` is the receiver type's
+    /// [`GlobalRegistryId`] when the function is a method on a known
+    /// type, `None` for top-level fns and file bodies. It anchors
+    /// the bare-call lookup rule and the `priv def` type-private
+    /// visibility check.
     pub(super) fn make_resolver<'b>(
         &'b mut self,
-        enclosing_type: Option<&'b [String]>,
         enclosing_type_id: Option<GlobalRegistryId>,
         type_param_owners: &'b [GlobalRegistryId],
         scope: &'b mut LocalScope,
@@ -47,7 +46,6 @@ impl<'a> ResolverEnv<'a> {
         Resolver {
             bound_overlay: self.bound_overlay.as_ref(),
             current_return_type: None,
-            enclosing_type,
             enclosing_type_id,
             error_channel: None,
             file_aliases: self.file_aliases,
@@ -78,7 +76,7 @@ impl<'a> ResolverEnv<'a> {
 
 /// State a name lookup consults: the in-scope package, the global
 /// registry, the per-function [`LocalScope`], and the enclosing
-/// type's name when the function being resolved is a method.
+/// type's id when the function being resolved is a method.
 ///
 /// `scope` is the per-function locals map (every walker may bind
 /// new ids and look existing ones up). User-visible sinks (like
@@ -87,12 +85,10 @@ impl<'a> ResolverEnv<'a> {
 /// node (`Expr.literal_coercion`) so no resolver-level sink is
 /// needed.
 ///
-/// `enclosing_type` is the owner type's full path: `["Timestamp"]`
-/// for a method on `Global.Timestamp`, `["Process", "ExitSignal"]`
-/// for a method on a nested type, `None` for top-level free
-/// functions and file bodies. It drives the bare-call lookup rule
-/// (enclosing scope first, then package scope). The rule itself is
-/// documented on `lookup_bare_callee` in [`super::calls`].
+/// `enclosing_type_id` is the id of the owner type, or `None` for
+/// top-level free functions and file bodies. It drives the bare-call
+/// lookup rule (enclosing scope first, then package scope). The rule
+/// itself is documented on `lookup_bare_callee` in [`super::calls`].
 ///
 /// Helpers read fields directly (`resolver.registry`,
 /// `resolver.scope`) so each callee shows what it uses. The `impl`
@@ -117,11 +113,10 @@ pub(super) struct Resolver<'a> {
     /// (rather than `&'a ResolvedType`) so closure save/restore can
     /// `mem::replace` without a borrowed-vs-owned mismatch.
     pub current_return_type: Option<ResolvedType>,
-    pub enclosing_type: Option<&'a [String]>,
     /// Registry id of the enclosing type when the resolver is
-    /// walking a method body, parallel to `enclosing_type`'s name.
-    /// `None` for top-level functions and the file body. Anchors
-    /// the `priv def` type-private check. A `TypePrivate(owner)`
+    /// walking a method body. `None` for top-level functions and
+    /// the file body. Anchors the bare-call lookup and the
+    /// `priv def` type-private check. A `TypePrivate(owner)`
     /// callee is only callable when this equals `Some(owner)`.
     pub enclosing_type_id: Option<GlobalRegistryId>,
     /// The innermost function-shape's error channel, present when

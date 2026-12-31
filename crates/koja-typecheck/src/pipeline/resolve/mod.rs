@@ -102,7 +102,7 @@ pub(crate) fn resolve_in_declaring_scope(
         registry,
     };
     let mut scope = LocalScope::new();
-    let mut resolver = env.make_resolver(None, None, &[], &mut scope);
+    let mut resolver = env.make_resolver(None, &[], &mut scope);
     resolve_expr_with_expected(expr, expected, &mut resolver, diagnostics);
     expr.resolution.clone()
 }

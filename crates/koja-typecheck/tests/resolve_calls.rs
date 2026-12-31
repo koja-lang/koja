@@ -534,3 +534,91 @@ fn package_constant_called_as_function_diagnoses() {
         "expected constant-callee diagnostic, got {messages:?}",
     );
 }
+
+#[test]
+fn a_bare_call_reaches_a_sibling_in_an_extend_of_a_foreign_type() {
+    let source = "
+        extend String
+          def twice(self) -> String
+            doubled(self)
+          end
+
+          def doubled(s: String) -> String
+            \"#{s}#{s}\"
+          end
+        end
+
+        \"ab\".twice()
+        ";
+
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn a_bare_call_reaches_a_private_sibling_in_an_impl_of_a_foreign_type() {
+    let source = "
+        protocol Shout
+          def shout(self) -> String
+        end
+
+        impl Shout for String
+          def shout(self) -> String
+            loud(self)
+          end
+
+          priv def loud(s: String) -> String
+            \"#{s}!\"
+          end
+        end
+
+        \"ab\".shout()
+        ";
+
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn a_sibling_on_a_foreign_type_wins_over_a_package_function() {
+    // `twice` returns `String`, so the call typechecks only when it
+    // reaches the sibling and not the package function.
+    let source = "
+        def doubled(s: String) -> Int
+          0
+        end
+
+        extend String
+          def twice(self) -> String
+            doubled(self)
+          end
+
+          def doubled(s: String) -> String
+            \"#{s}#{s}\"
+          end
+        end
+
+        \"ab\".twice()
+        ";
+
+    typecheck(&dedent(source));
+}
+
+#[test]
+fn a_sibling_on_a_foreign_type_with_another_arity_hides_a_package_function() {
+    let source = "
+        def doubled(s: String, times: Int) -> String
+          s
+        end
+
+        extend String
+          def twice(self) -> String
+            doubled(self, 2)
+          end
+
+          def doubled(s: String) -> String
+            \"#{s}#{s}\"
+          end
+        end
+        ";
+
+    assert_script_fails_with(source, &["function `String.doubled` has no arity 2"]);
+}
