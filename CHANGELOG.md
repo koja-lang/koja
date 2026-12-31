@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A typed binding takes `_` in place of its name when the arm does not use the value, as in `_: Null -> "null"` in a `match` or `_: Lifecycle ->` in a `receive`.
+- `File.ls`, `File.rm_rf`, and `File.regular?` added to stdlib.
 - `Process.sleep` suspends the calling process for at least a `Duration`, as in `Process.sleep(Duration.new(50, Duration.Unit.Milliseconds))`. Messages wait in the mailbox until the sleep ends.
 - `System.Command` runs a child program and returns its exit code, stdout, and stderr, as in `System.Command{program: "git", args: ["status"]}.run()`.
 - `System.env()` returns every environment variable as a `Map<String, String>`. Edit the map and pass it as the `env` of a `System.Command` to change the environment of a child.
